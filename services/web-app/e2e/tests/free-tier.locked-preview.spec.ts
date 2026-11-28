@@ -440,8 +440,9 @@ for (const width of [390, 1440]) {
     await openLockedEntitledHome(page, 'Class Starter');
     await expect(page).toHaveURL(/\/app\/assignment-types\/[^/]+$/);
     // The homepage, locked: the tour and See how it works, nothing to create.
+    // (How to Teach It comes with the landing-v2 flag, which this run leaves off;
+    // its lock is covered by the route and component unit tests.)
     await expect(page.getByRole('link', { name: /See how it works/i })).toBeVisible();
-    await expect(page.getByTestId('how-to-teach-site-license-locked')).toBeVisible();
     if (width === 1440) {
       await capture(page, 'locked-class-starter-home-1440');
     }
