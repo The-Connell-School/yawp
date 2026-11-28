@@ -51,6 +51,10 @@ import { THESIS_ESSAY_DECKS_FLAG } from '~/domain/feature-flags/feature-flags';
 import { isFeatureFlagEnabled } from '~/domain/feature-flags/feature-flags.server';
 import { ThesisDeckLinks } from '~/components/thesis-essay-decks/thesis-deck-links';
 import {
+  HowToTeachLockMessageProvider,
+  howToTeachLockMessage,
+} from '~/components/free-tier/site-license-how-to-teach-lock';
+import {
   DAY_ONE_DECK,
   deckForModuleTitle,
   type ThesisDeckLink,
@@ -577,17 +581,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     throw new Response(null, { status: 404 });
   }
 
-  const { redirectLockedPreviewAssignmentTypeHomeToGuide } =
-    await import('~/domain/free-tier/locked-preview-assignment-type-routing.server');
-  await redirectLockedPreviewAssignmentTypeHomeToGuide({
-    userId,
-    assignmentType: {
-      id: assignmentType.id,
-      title: assignmentType.title,
-      kind: assignmentType.kind,
-      systemKey: assignmentType.systemKey,
-    },
-  });
+  const { assignmentTypeHomeTeachingLocked } = await import(
+    '~/domain/free-tier/locked-preview-assignment-type-home.server'
+  );
+  const teachingLocked = await assignmentTypeHomeTeachingLocked(userId);
 
   // Class Starter and Daily Pages share the open-ended prompt library; which
   // of the two this is decides the directions shown above it.
@@ -717,6 +714,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const thesisDecks =
     profile.role === 'TEACHER' &&
     isThesisEssay &&
+    !siteLicenseBrowse &&
+    !teachingLocked &&
     (await isFeatureFlagEnabled(THESIS_ESSAY_DECKS_FLAG, profile.organization.id))
       ? buildThesisDecks(assignmentType.assignmentModules, `/app/assignment-types/${assignmentType.id}`)
       : null;
@@ -829,6 +828,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     exitTicketRevisedBuilderEnabled,
     howToTeachItEnabled,
     siteLicenseBrowse,
+    teachingLocked,
+    // Waiting on approval or site-license only: How to Teach It shows, locked.
+    howToTeachAssetsLocked: siteLicenseBrowse || teachingLocked,
   });
 }
 export async function action({ request, params }: ActionFunctionArgs) {
@@ -971,7 +973,13 @@ export default function AppAssignmentTypesIdRoute() {
   const isTeacher = user.selectedMembership?.role === 'TEACHER';
   const { locked: pendingTeachingLock } = useTeachingAccess();
   const creationLocked =
-    pendingTeachingLock || data.siteLicenseBrowse === true;
+    pendingTeachingLock ||
+    data.teachingLocked === true ||
+    data.siteLicenseBrowse === true;
+  const howToTeachLockText = howToTeachLockMessage({
+    siteLicense: data.siteLicenseBrowse === true,
+    teachingLocked: pendingTeachingLock || data.teachingLocked === true,
+  });
   const hasModules = data.assignmentType.assignmentModules.length > 0;
   const modulesVisible = showModulesAccordion(
     data.assignmentType,
@@ -1449,15 +1457,17 @@ export default function AppAssignmentTypesIdRoute() {
           </div>
         </div>
         {landingPage ? (
-          <LandingSections
-            page={landingPage}
-            modules={data.assignmentType.assignmentModules}
-            lessonVideos={data.landingVideos}
-            lessonPlannerHref={
-              lessonPlannerEnabled ? '/app/lesson-planner' : undefined
-            }
-            howToTeachAssetsLocked={data.siteLicenseBrowse}
-          />
+          <HowToTeachLockMessageProvider message={howToTeachLockText}>
+            <LandingSections
+              page={landingPage}
+              modules={data.assignmentType.assignmentModules}
+              lessonVideos={data.landingVideos}
+              lessonPlannerHref={
+                lessonPlannerEnabled ? '/app/lesson-planner' : undefined
+              }
+              howToTeachAssetsLocked={data.howToTeachAssetsLocked}
+            />
+          </HowToTeachLockMessageProvider>
         ) : null}
         {/* Brian's landing page replaces every block from here to the
             library: the old directions and the Modules accordion. */}
@@ -1479,10 +1489,12 @@ export default function AppAssignmentTypesIdRoute() {
           <ApHistoryTeacherDirections />
         ) : null}
         {!landingPage && showTeachIt ? (
-          <HowToTeachIt
-            modules={data.assignmentType.assignmentModules}
-            assetsLocked={data.siteLicenseBrowse}
-          />
+          <HowToTeachLockMessageProvider message={howToTeachLockText}>
+            <HowToTeachIt
+              modules={data.assignmentType.assignmentModules}
+              assetsLocked={data.howToTeachAssetsLocked}
+            />
+          </HowToTeachLockMessageProvider>
         ) : !landingPage && showModules ? (
           <Accordion type="single" collapsible data-tour="type-modules">
             <AccordionItem value="modules">

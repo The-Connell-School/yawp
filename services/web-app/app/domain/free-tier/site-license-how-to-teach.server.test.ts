@@ -9,6 +9,11 @@ const requireUserId = mock();
 const requireMembership = mock();
 mock.module('~/utils/auth.server', () => ({ requireUserId, requireMembership }));
 
+const assignmentTypeHomeTeachingLocked = mock(async () => false);
+mock.module('./locked-preview-assignment-type-home.server', () => ({
+  assignmentTypeHomeTeachingLocked,
+}));
+
 const { isAssignmentTypeHowToTeachLockedForTeacher, shouldBlockSiteLicenseCourseAsset } =
   await import('./site-license-how-to-teach.server');
 
@@ -16,6 +21,7 @@ beforeEach(() => {
   findFirst.mockReset();
   requireUserId.mockReset();
   requireMembership.mockReset();
+  assignmentTypeHomeTeachingLocked.mockReset().mockResolvedValue(false);
 });
 
 describe('isAssignmentTypeHowToTeachLockedForTeacher', () => {
@@ -99,5 +105,13 @@ describe('shouldBlockSiteLicenseCourseAsset', () => {
         courseFile('04-introduction-paragraph.pptx')
       )
     ).toBe(false);
+  });
+
+  test('blocks the free files too while the teacher waits on approval (Brian, Nov 28)', async () => {
+    signedInAs('FREE_CLASSROOM');
+    assignmentTypeHomeTeachingLocked.mockResolvedValue(true);
+    for (const path of ['02-pre-writing.pptx', 'tutorials/02-pre-writing.mp4']) {
+      expect(await shouldBlockSiteLicenseCourseAsset(courseFile(path))).toBe(true);
+    }
   });
 });
