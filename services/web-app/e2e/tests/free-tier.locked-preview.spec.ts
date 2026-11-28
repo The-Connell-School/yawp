@@ -446,7 +446,12 @@ for (const width of [390, 1440]) {
     if (width === 1440) {
       await capture(page, 'locked-class-starter-home-1440');
     }
-    for (const label of ['Exit Ticket', '5-Paragraph Essay', 'C-E-R|CER Paragraph']) {
+    // Tile names use non-breaking hyphens (\u2011).
+    for (const label of [
+      'Exit Ticket',
+      '5[\u2011-]Paragraph Essay',
+      'C[\u2011-]E[\u2011-]R|CER Paragraph',
+    ]) {
       await page.goto('/app');
       await openLockedEntitledHome(page, label);
       await expect(page).toHaveURL(/\/app\/assignment-types\/[^/]+$/);
