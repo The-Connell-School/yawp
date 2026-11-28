@@ -16,7 +16,7 @@
  */
 import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type CSSProperties } from 'react';
 import { Link } from 'react-router';
-import { Check, ChevronLeft, CirclePlay, Pause, Play, X } from 'lucide-react';
+import { Check, ChevronLeft, CirclePlay, Maximize2, Minimize2, Pause, Play, X } from 'lucide-react';
 import { Button } from '~/components/ui/button';
 import { cn } from '~/utils/misc';
 
@@ -274,8 +274,18 @@ export function GuideOverviewVideo({
   captions,
 }: GuideVideo) {
   const accent = useAccent();
+  // Brian, Nov 28: the video opened full width and filled the screen. It now
+  // starts smaller; Expand widens it, and the player's own full-screen stays.
+  const [expanded, setExpanded] = useState(false);
   return (
-    <figure data-testid="guide-overview-video" className="flex flex-col gap-2">
+    <figure
+      data-testid="guide-overview-video"
+      data-expanded={expanded ? 'true' : 'false'}
+      className={cn(
+        'flex w-full flex-col gap-2 transition-[max-width]',
+        expanded ? 'max-w-full' : 'max-w-xl'
+      )}
+    >
       <GuideCard className={cn('p-2 md:p-3', !accent && 'shadow-lg')}>
         <video
           className="block h-auto w-full rounded-lg bg-black"
@@ -293,9 +303,28 @@ export function GuideOverviewVideo({
           ) : null}
         </video>
       </GuideCard>
-      <figcaption className={cn('text-xs', accent ? BODY : 'text-muted-foreground')}>
-        {note}
-      </figcaption>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <figcaption className={cn('text-xs', accent ? BODY : 'text-muted-foreground')}>
+          {note}
+        </figcaption>
+        <button
+          type="button"
+          data-testid="guide-overview-video-expand"
+          aria-pressed={expanded}
+          onClick={() => setExpanded((value) => !value)}
+          className={cn(
+            'inline-flex shrink-0 items-center gap-1 text-xs font-medium underline-offset-2 hover:underline',
+            accent ? BODY : 'text-muted-foreground'
+          )}
+        >
+          {expanded ? (
+            <Minimize2 className="size-3.5" aria-hidden />
+          ) : (
+            <Maximize2 className="size-3.5" aria-hidden />
+          )}
+          {expanded ? 'Make smaller' : 'Expand video'}
+        </button>
+      </div>
     </figure>
   );
 }
@@ -591,14 +620,16 @@ export function GuideFooter({
   startTo,
   startLabel,
 }: {
-  note: string;
+  note?: string;
   startTo: string;
   startLabel: string;
 }) {
   const accent = useAccent();
   return (
     <footer className="flex flex-col items-start gap-4 border-t pt-6">
-      <p className={cn('text-xs', accent ? BODY : 'text-muted-foreground')}>{note}</p>
+      {note ? (
+        <p className={cn('text-xs', accent ? BODY : 'text-muted-foreground')}>{note}</p>
+      ) : null}
       <Button asChild className={cn(accent && 'bg-[var(--page-accent)] text-white hover:bg-[var(--page-accent)] hover:opacity-90')}>
         <Link to={startTo}>{startLabel}</Link>
       </Button>
