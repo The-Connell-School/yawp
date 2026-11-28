@@ -13,4 +13,22 @@ describe('terms route', () => {
     expect(html).toContain('Free classroom access');
     expect(html).toContain('automated feedback');
   });
+
+  test('protects Yawp! intellectual property', () => {
+    const html = renderToStaticMarkup(<TermsRoute />);
+
+    expect(html).toContain('Ownership of Yawp!');
+    expect(html).toContain('The Connell School of Writing, LLC');
+    expect(html).toContain('limited license');
+    expect(html).toContain('keep ownership of the writing');
+    expect(html).toContain('Prohibited Uses');
+    expect(html).toContain('scrape, crawl');
+    expect(html).toContain('reverse engineer');
+    expect(html).toContain('competing product or AI model');
+    expect(html).toContain('on behalf of a competing business');
+    expect(html).toContain('Suspension and Termination');
+    expect(html).toContain('Remedies');
+    expect(html).toContain('injunction');
+    expect(html).toContain('November 28, 2026');
+  });
 });
