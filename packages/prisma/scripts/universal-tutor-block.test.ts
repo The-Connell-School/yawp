@@ -91,6 +91,7 @@ describe('UNIVERSAL_TUTOR_BLOCK', () => {
     expect(UNIVERSAL_TUTOR_BLOCK).toContain('Never talk down to a student.');
     expect(UNIVERSAL_TUTOR_BLOCK).toContain('never the same one twice in a conversation');
     expect(UNIVERSAL_TUTOR_BLOCK).toContain("Match the voice; don't reuse the words.");
+    expect(UNIVERSAL_TUTOR_BLOCK).toContain("never count against a limit on how many questions you ask");
     expect(UNIVERSAL_TUTOR_BLOCK).toContain('then one concrete note, never a full checklist');
   });
 
