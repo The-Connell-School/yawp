@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { checkDuringProblems, modelFirstProblems } from './shape-checks';
+import { checkDuringProblems, modelFirstProblems, startersProblems } from './shape-checks';
 
 /** A lesson in the planner's own form: `##` steps with minutes. */
 const lesson = (...steps: Array<[string, string]>) =>
@@ -89,5 +89,48 @@ describe('modelFirstProblems (S4: model first, then let them try)', () => {
   it('leaves alone a lesson where students neither close-read nor write at length', () => {
     const talk = lesson(['Starter (5 min)', 'Write a sentence.'], ['Seminar round 1 (20 min)', 'Discuss question 1.'], ['Seminar round 2 (20 min)', 'Discuss question 2.'], ['Exit (5 min)', 'Exit.']);
     expect(modelFirstProblems(talk)).toEqual([]);
+  });
+});
+
+describe('startersProblems (S5: every writing task gets two or three sentence starters; Gatsby, Nov 28)', () => {
+  const step = (extra = '') => `# Lesson
+
+## Read (15 min)
+Read.
+
+## Short Response (8 min) {type: daily_pages}
+
+Students write independently.
+
+\`\`\`yawp-daily-pages
+kind: daily-pages
+title: What the opening seems to say
+What does the opening seem to say about the world George and Lennie live in? Make a claim.
+\`\`\`
+${extra}
+## Closing (3 min)
+Exit.`;
+
+  it('finds a Short Response with no starters', () => {
+    const problems = startersProblems(step());
+    expect(problems).toHaveLength(1);
+    expect(problems[0]!.what).toContain('two or three sentence starters');
+    expect(problems[0]!.words).toBe('## Short Response (8 min) {type: daily_pages}');
+  });
+
+  it('is satisfied by a starters line or two stems', () => {
+    expect(startersProblems(step('\n**Sentence starters:** "The opening seems to say…" · "One detail that shows this is…"\n'))).toEqual([]);
+    expect(startersProblems(step('\nStems: The world of the novel seems… / This matters because…\n'))).toEqual([]);
+  });
+
+  it('counts starters in the step just before the writing, which carry into it (Frankenstein)', () => {
+    const before = step().replace('## Read (15 min)\nRead.', '## Discussion (12 min)\nTalk in pairs.\n\n**Sentence starters for discussion:**\n- "The word \'catastrophe\' suggests that Victor…"\n- "If Victor owes the creature anything, it is…"');
+    expect(startersProblems(before)).toEqual([]);
+  });
+
+  it('leaves a lesson with no Short Response alone, and a class starter', () => {
+    expect(startersProblems('# Lesson\n\n## Read (15 min)\nRead.\n\n## Talk (20 min)\nTalk.')).toEqual([]);
+    const starter = step().replace('kind: daily-pages', 'kind: class-starter').replace('## Short Response (8 min) {type: daily_pages}', '## Class starter (5 min) {type: class_starter}');
+    expect(startersProblems(starter)).toEqual([]);
   });
 });

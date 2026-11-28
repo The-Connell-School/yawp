@@ -81,3 +81,18 @@ describe('genreRulesSection: the genre\'s own set for the planner', () => {
     expect(research).toContain('[the class\'s research topic]');
   });
 });
+
+describe('genre sets after the fiction round (Nov 28): the world slide and spoilers, named', () => {
+  for (const genre of ['novel', 'play', 'story'] as const) {
+    it(`${genre}: a lesson that introduces the text has a world slide right after the map`, () => {
+      const text = genreRulesSection(genre).join('\n');
+      expect(text).toContain('`world` slide');
+      expect(text).toContain('right after the map');
+    });
+    it(`${genre}: no plot turn on a map pin, a timeline event, a cast card or a title`, () => {
+      const text = genreRulesSection(genre).join('\n');
+      expect(text).toContain('map pin');
+      expect(text).toContain('timeline event');
+    });
+  }
+});

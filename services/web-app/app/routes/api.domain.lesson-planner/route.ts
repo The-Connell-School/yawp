@@ -71,7 +71,7 @@ import { printedFromMemory } from '~/domain/lesson-planner/memory-quotes';
 import { careNoteProblems } from '~/domain/lesson-planner/care-notes';
 import { passageNotInHand } from '~/domain/lesson-planner/passage-in-hand';
 import { passageWithoutGlosses } from '~/domain/lesson-planner/passage-glosses';
-import { checkDuringProblems, modelFirstProblems } from '~/domain/lesson-planner/shape-checks';
+import { checkDuringProblems, modelFirstProblems, startersProblems } from '~/domain/lesson-planner/shape-checks';
 import { fileLaterHandout } from '~/domain/lesson-planner/file-later-handout.server';
 import { checkQuotations, preparedSourceOf, withQuotationCheck } from '~/domain/lesson-planner/quotation-check.server';
 import { withFactCheck } from '~/domain/lesson-planner/fact-check.server';
@@ -1035,6 +1035,8 @@ async function turnAction({ request }: ActionFunctionArgs) {
           // A check everyone answers, with a plan for a miss (S6); a model before students try (S4).
           ...checkDuringProblems(text),
           ...modelFirstProblems(text),
+          // Two or three sentence starters on every Short Response (S5).
+          ...startersProblems(text),
           // Care with hard content (S7): a commonly taught work, a full care note.
           ...careNoteProblems(text, askedSoFar),
           // Never quoted from memory (R24): a literature work Yawp! could not check.

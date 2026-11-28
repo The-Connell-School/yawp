@@ -94,3 +94,36 @@ export function modelFirstProblems(reply: string): ShapeProblem[] {
     },
   ];
 }
+
+/** "Sentence starters:", "Stems:", "Frames:": a list of them (never "Class starter:"). */
+const STARTERS_LINE = /\bsentence (?:starters?|stems?|frames?)\b|\b(?:stems|frames)\s*:/i;
+/** A stem: words that end on "…" or "...", or a blank to fill. */
+const STEM = /[A-Za-z][^.!?\n"“”]{3,80}(?:…|\.\.\.)|_{3,}/g;
+
+/**
+ * S5 (starters): every writing task gets two or three sentence starters. In
+ * the Nov 28 fiction round half the novel lessons had none (Gatsby's Short
+ * Response; Of Mice and Men's). A Short Response step with no starters line
+ * and fewer than two stems goes to the repair pass.
+ */
+export function startersProblems(reply: string): ShapeProblem[] {
+  if (isUnit(reply)) return [];
+  const problems: ShapeProblem[] = [];
+  // A list of starters anywhere in the lesson (the plan, a handout students
+  // write on) serves its writing (Frankenstein, Nov 28): one list is enough.
+  if (STARTERS_LINE.test(reply.replace(/```yawp-(?:slides|unit)[\s\S]*?```/g, ' '))) return [];
+  const steps = readPlanSteps(reply);
+  for (const [index, step] of steps.entries()) {
+    const writing = /```yawp-daily-pages\b[^`]*\bkind:\s*daily-pages\b/i.test(step.content) || /\bshort response\b/i.test(step.title);
+    if (!writing || /\b(?:class starter|starter|exit)\b/i.test(step.title)) continue;
+    // Starters in the step just before carry into the writing (Frankenstein, Nov 28).
+    const prose = `${steps[index - 1]?.content ?? ''}\n${step.content}`.replace(/```[\s\S]*?```/g, ' ');
+    if (STARTERS_LINE.test(prose) || (prose.match(STEM)?.length ?? 0) >= 2) continue;
+    problems.push({
+      what: `The writing task in "${step.title}" has no sentence starters: it needs two or three sentence starters. Under its prompt, add one line, "**Sentence starters:**", with two or three stems a student can finish ("The opening seems to say…", "One detail that shows this is…"), in students' words, never giving the claim away.`,
+      words: headingOf(reply, step),
+      note: `Add two or three sentence starters to the writing in “${step.title}”.`,
+    });
+  }
+  return problems.slice(0, 1);
+}

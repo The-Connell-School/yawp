@@ -64,8 +64,9 @@ const L1 = 'Meet the people first. Before the first read, the main characters ar
 const L2_PLAY = 'Hear it. The play is cast and spoken aloud. Say how this play\'s lines sound (the witches\' four-beat chant), not a general note on blank verse.';
 const L2_POEM = 'Hear it. The poem is heard at least twice before any analysis, and the lesson says how its lines sound.';
 const L3 = 'Short texts whole. A short story or poem in the public domain is printed whole, with paragraph or line numbers, from a named translation when it is translated.';
-const L4 = 'No spoilers. No plot turn (a twist, a death, an ending) is on a slide or in a prompt before students have read it.';
+const L4 = 'No spoilers. No plot turn (a twist, a death, a crime, an ending) is on a slide or in a prompt before students have read it: not on a map pin, a timeline event, a cast card, a title or a speaker note read aloud ("his first great crime", "his eventual nemesis", "the best shot in the county").';
 const L5 = 'Name the device, ask its effect. Form and devices are taught directly; what they do to the meaning is always asked.';
+const WORLD = 'Show the world. A lesson that introduces the text (day 1, or a context step) has one `world` slide right after the map: two to four pictures of what the place and time looked like (the place, its people, an object of the time), each with `wants` and a one-line note on why it matters to the text.';
 const L6 = 'Proportion: at most ten minutes of context. A map or timeline only when place or time is part of the meaning.';
 const N1 = 'The rhetorical situation first. Speaker, audience, occasion, purpose and what constrained the speaker go on one slide, with pictures of the occasion. This replaces a context day\'s map and world.';
 const N2 = 'The issue and the claim. Students find the author\'s claim and how it is made. A claim the author states outright may be quoted; how it works and whether it succeeds is asked.';
@@ -87,7 +88,7 @@ const NO_THEME = '"never tell": a skill lesson states its rule and its success c
 const SETS: Record<Genre, GenreSet> = {
   novel: {
     name: 'a novel',
-    own: [L1, L4, L5],
+    own: [L1, L4, L5, WORLD],
     off: [],
     read: [
       'The reading in hand: a novel is too long to print, so print the passage students mark (or a labeled slot for the teacher\'s pages) and say on the read slide where it starts and ends, by chapter and page.',
@@ -97,7 +98,7 @@ const SETS: Record<Genre, GenreSet> = {
   },
   play: {
     name: 'a play',
-    own: [L1, L2_PLAY, L4, L5],
+    own: [L1, L2_PLAY, L4, L5, WORLD],
     off: [],
     read: [
       'Tell who is who and what happens; never what a speech means.',
@@ -117,7 +118,7 @@ const SETS: Record<Genre, GenreSet> = {
   },
   story: {
     name: 'a short story',
-    own: [L1, L3, L4, L5, L6],
+    own: [L1, L3, L4, L5, L6, WORLD],
     off: [],
     read: [
       'A translated story is printed from a named public-domain translation, never recalled.',
