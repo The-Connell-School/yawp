@@ -1023,6 +1023,23 @@ async function turnAction({ request }: ActionFunctionArgs) {
         // and could not swap word for word goes to a repair pass, which fixes
         // every place the lesson relies on it. Only what it cannot fix is
         // left for the teacher.
+        // What code checks in the lesson's shape and materials (Nov 27–28): run
+        // before the repair, and again after it, so a repair that did not take
+        // is a note for the teacher, never silent (fiction retest, Nov 28).
+        const literature = isLiterature(askedSoFar);
+        const structural = (text: string): Array<Problem & { note: string }> => [
+          // No reading without the reading (R9, S1): a passage students mark is in their hands.
+          ...passageNotInHand(text),
+          // The passage's hard words glossed where students meet them (R5, S5).
+          ...passageWithoutGlosses(text, { literature }),
+          // A check everyone answers, with a plan for a miss (S6); a model before students try (S4).
+          ...checkDuringProblems(text),
+          ...modelFirstProblems(text),
+          // Care with hard content (S7): a commonly taught work, a full care note.
+          ...careNoteProblems(text, askedSoFar),
+          // Never quoted from memory (R24): a literature work Yawp! could not check.
+          ...printedFromMemory(text, { checked: against.kind !== 'none', literature }),
+        ];
         const problems: Array<Problem & { note: string }> = [
           ...quoted.misplaced.map((miss) => ({
             what: `The lesson places the quotation "${miss.quote.slice(0, 160)}" in ${miss.claimed}; it is in ${miss.actual}.`,
@@ -1035,19 +1052,8 @@ async function turnAction({ request }: ActionFunctionArgs) {
               const words = checkNoteWords(error.wrong);
               return { what: error.why, words: error.wrong, right: error.right, note: `“${words.slice(0, 80)}${words.length > 80 ? '…' : ''}”: ${error.why}` };
             }),
-          // No reading without the reading (R9, S1; Nov 24): a passage students
-          // mark that is nowhere in their hands.
-          ...passageNotInHand(reply),
-          // The passage's hard words glossed where students meet them (R5, S5).
-          ...passageWithoutGlosses(reply, { literature: isLiterature(askedSoFar) }),
-          // The shape of a lesson (section 1): a check everyone answers, with
-          // a plan for a miss (S6), and a model before students try (S4).
-          ...checkDuringProblems(reply),
-          ...modelFirstProblems(reply),
-          // Care with hard content (S7; Nov 28): a commonly taught work, a full care note.
-          ...careNoteProblems(reply, askedSoFar),
-          // Never quoted from memory (R24; Nov 28): a literature work Yawp! could not check.
-          ...printedFromMemory(reply, { checked: against.kind !== 'none', literature: isLiterature(askedSoFar) }),
+          // The lesson's shape and materials, checked in code (Nov 27–28): see structural().
+          ...structural(reply),
           // What the meaning check found, where the fact check left it.
           ...meaning.filter((problem) => reply.includes(problem.words) || reply.includes(JSON.stringify(problem.words).slice(1, -1))),
         ];
@@ -1070,6 +1076,8 @@ async function turnAction({ request }: ActionFunctionArgs) {
         reply = excerpts.reply;
         reply = withCheckNote(reply, [
           ...(repair.left as Array<Problem & { note?: string }>).map((problem) => problem.note ?? problem.what),
+          // Still there after the repair: the teacher is told.
+          ...structural(reply).map((problem) => problem.note),
           ...stillMisplaced.map((miss) => `“${miss.quote.slice(0, 80)}${miss.quote.length > 80 ? '…' : ''}” is in ${miss.actual}, not ${miss.claimed}.`),
         ]);
         // What the quotations were checked against, or that they were not and
@@ -1083,7 +1091,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
           verified: finalCheck.verified.length,
           corrected: quoted.corrections.length + (requoted?.corrections.length ?? 0),
           unverified: finalCheck.unverified.filter((miss) => !inCompanion(miss.quote)).length,
-        });
+        }, { held: companions.used.map((companion) => companion.title) });
         // Counts only, never the lesson: in the log, and to the client, which
         // shows nothing of it (it lets a test see the checks ran).
         checks = {

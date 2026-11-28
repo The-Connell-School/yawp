@@ -204,6 +204,14 @@ describe('what is never changed', () => {
     expect(result.flagged).toEqual([]);
   });
 
+  test('a note that says the fact is roughly right is not one for the teacher either (fiction retest, Nov 28)', async () => {
+    const result = await withFactCheck(
+      reply,
+      answering([{ wrong: 'The trials end in October 1692', right: 'The trials end in 1692', confidence: 'medium', why: 'Unemployment peaked around 25% in 1933, so this is roughly accurate.' }])
+    );
+    expect(result.flagged).toEqual([]);
+  });
+
   test('a quotation the quotation check verified is protected', async () => {
     const result = await withFactCheck(
       reply,

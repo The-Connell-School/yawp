@@ -24,8 +24,10 @@ describe('withCheckNote', () => {
       'The plan.\n\n**Check before class:**\n- A date.\n'
     );
     expect(withCheckNote('The plan.', [])).toBe('The plan.');
+    // Never two lists: a later note joins the one there (Nov 28: it used to be dropped).
     const once = withCheckNote('The plan.', ['A date.']);
-    expect(withCheckNote(once, ['Another.'])).toBe(once);
+    expect(withCheckNote(once, ['Another.'])).toBe('The plan.\n\n**Check before class:**\n- A date.\n- Another.\n');
+    expect(withCheckNote(once, ['A date.'])).toBe(once);
   });
 
   test('five at most, no repeats', () => {
@@ -50,5 +52,16 @@ describe('aboutSettledQuotation', () => {
   });
   test('a flag about something else is', () => {
     expect(aboutSettledQuotation({ wrong: 'The novel was published in 1924', why: 'It was published in April 1925.' }, [honest])).toBe(false);
+  });
+});
+
+describe('withCheckNote when the planner wrote its own "Check before class" (fiction run, Nov 28: the checks\' notes were dropped)', () => {
+  test('the checks\' notes join the planner\'s list, each once', () => {
+    const reply = '# Lesson\n\n## Step 1 (10 min)\nRead.\n\n**Check before class:**\n- Preview the clip.\n\nWant changes?';
+    const out = withCheckNote(reply, ['The 1817 date is 1818.', 'Preview the clip.', 'Add a care note.']);
+    expect(out).toContain('**Check before class:**\n- Preview the clip.\n- The 1817 date is 1818.\n- Add a care note.');
+    expect(out.match(/Preview the clip/g)!.length).toBe(1);
+    expect(out.match(/\*\*Check before class:\*\*/g)!.length).toBe(1);
+    expect(out.trimEnd().endsWith('Want changes?')).toBe(true);
   });
 });

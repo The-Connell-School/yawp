@@ -129,9 +129,15 @@ export function withQuotationsLabel(
   reply: string,
   checked: CheckedAgainst,
   /** `verified` counts every quotation found, the corrected ones too (as the check counts them). */
-  counts: { verified: number; corrected: number; unverified: number }
+  counts: { verified: number; corrected: number; unverified: number },
+  /** Works Yawp! holds as companion poems and checked as one: their own label says so (Nov 28). */
+  { held = [] }: { held?: string[] } = {}
 ): string {
   if (QUOTATIONS_MARK.test(reply) || !lessonQuotes(reply)) return reply;
+  if (checked.kind === 'none') {
+    const work = workNamedOnSlides(reply)?.replace(/[*“”"]/g, '').trim().toLowerCase();
+    if (work && held.some((title) => title.replace(/[“”"]/g, '').trim().toLowerCase() === work)) return reply;
+  }
   // A lesson with no work at its center (a grammar or argument lesson whose
   // examples Yawp! wrote) has nothing to check against: no line (types test, Nov 24).
   if (checked.kind === 'none' && !readsAWork(reply)) return reply;

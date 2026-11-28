@@ -20,7 +20,20 @@ export function withCheckNote(reply: string, items: string[]): string {
   const list = [
     ...new Set(items.map((item) => item.trim()).filter(Boolean)),
   ].slice(0, 5);
-  if (!list.length || reply.includes('**Check before class:**')) return reply;
+  if (!list.length) return reply;
+  // The planner wrote its own list: the checks' notes join it, each once
+  // (fiction run, Nov 28: they used to be dropped whenever it had).
+  const at = reply.indexOf('**Check before class:**');
+  if (at >= 0) {
+    const lines = reply.split('\n');
+    const head = reply.slice(0, at).split('\n').length - 1;
+    let last = head;
+    for (let i = head + 1; i < lines.length && /^\s*[-*]\s/.test(lines[i]!); i += 1) last = i;
+    const existing = lines.slice(head + 1, last + 1).join('\n').toLowerCase();
+    const added = list.filter((item) => !existing.includes(item.toLowerCase().slice(0, 60)));
+    if (!added.length) return reply;
+    return [...lines.slice(0, last + 1), ...added.map((item) => `- ${item}`), ...lines.slice(last + 1)].join('\n');
+  }
   const note = [
     '**Check before class:**',
     ...list.map((item) => `- ${item}`),

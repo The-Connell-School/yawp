@@ -94,6 +94,8 @@ describe('what the quotations were checked against, on every lesson that quotes'
     expect(out.startsWith('# The Porch')).toBe(true);
     expect(out).toContain('**Check before class:**\n- A date to confirm.\n- Quotations not checked: Yawp! doesn’t have *Their Eyes Were Watching God*. Add your pages with the paperclip');
     expect(out.trimEnd().endsWith('Want changes?')).toBe(true);
+    // The work is a poem Yawp! holds as a companion, checked as one: no "doesn't have" line beside "checked" (Ozymandias, Nov 28).
+    expect(withQuotationsLabel(reply, { kind: 'none' }, { verified: 0, corrected: 0, unverified: 0 }, { held: ['Their Eyes Were Watching God'] })).toBe(reply);
     // With nothing to check, one quiet line at the end.
     const quiet = withQuotationsLabel(`# The Porch\n\n${EXCERPT_DECK}\n\nWant changes?`, { kind: 'none' }, { verified: 0, corrected: 0, unverified: 0 });
     expect(quiet).toContain('*Quotations not checked:');
