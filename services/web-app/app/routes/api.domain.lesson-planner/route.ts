@@ -58,7 +58,7 @@ import { chooseCheckedAgainst, teacherPages, withCompanionsLabel, withQuotations
 import { getLessonPlannerReviewFlags } from '~/domain/feature-flags/feature-flags.server';
 import { withResolvedPictures } from '~/domain/lesson-planner/picture-lookup.server';
 import { withoutArtTalk } from '~/domain/lesson-planner/reply-art-talk';
-import { withoutProcessTalk, withoutRepeatedPurpose, withStartersOnDays, withUnitMapFirst } from '~/domain/lesson-planner/reply-shape';
+import { withoutProcessTalk, withoutRepeatedPurpose, withStartersOnDays, withUnitMapFirst, withUnitTail } from '~/domain/lesson-planner/reply-shape';
 import { visualKitFor } from '~/domain/lesson-planner/work-visuals';
 import { withoutRunawayBlanks } from '~/domain/lesson-planner/runaway-blanks';
 import { pictureModelCalls } from '~/domain/lesson-planner/picture-model.server';
@@ -66,6 +66,7 @@ import { withWriteSlidesAsFiled } from '~/domain/lesson-planner/write-slides-fil
 import { withDeckMatchingPlan } from '~/domain/lesson-planner/deck-plan-minutes';
 import { periodOf, planFittingPeriod } from '~/domain/lesson-planner/plan-fit';
 import { readGenre } from '~/domain/lesson-planner/genre-rules';
+import { claimStartersIn, STARTER_QUESTIONS_SCHEMA, starterQuestionsFor, withStarterQuestions } from '~/domain/lesson-planner/starter-questions.server';
 import { needsWorldSlide, WORLD_SLIDE_SCHEMA, withWorldSlideAdded, worldSlideFor } from '~/domain/lesson-planner/world-slide.server';
 import { isLiterature, meaningProblems } from '~/domain/lesson-planner/meaning-check.server';
 import { printedFromMemory, withMemorySlots } from '~/domain/lesson-planner/memory-quotes';
@@ -1019,10 +1020,15 @@ async function turnAction({ request }: ActionFunctionArgs) {
         // Show the world (L3, Nov 28 novel retest): a fiction lesson with a map
         // and no world slide gets one, written alongside the checks.
         const askWorld = needsWorldSlide(reply, genre) ? factCheckCall(attribution, { schema: WORLD_SLIDE_SCHEMA as unknown as Record<string, unknown>, feature: 'lesson-planner-world-slide', maxTokens: 1_500 }) : undefined;
-        const [facts, meaning, world] = await Promise.all([
+        // Class starters asked as open questions (R27, Nov 29): a unit's days,
+        // or a literature lesson whose every starter is a claim.
+        const startersToAsk = genreRules && (/```yawp-unit\b/.test(reply) || isLiterature(askedSoFar)) && claimStartersIn(reply).length > 0;
+        const askStarters = startersToAsk ? factCheckCall(attribution, { schema: STARTER_QUESTIONS_SCHEMA as unknown as Record<string, unknown>, feature: 'lesson-planner-starter-questions', maxTokens: 1_500 }) : undefined;
+        const [facts, meaning, world, starterQuestions] = await Promise.all([
           askFacts ? withFactCheck(reply, askFacts, { protect: [...quoted.verified, ...companions.verified] }) : Promise.resolve({ reply, applied: [], flagged: [] }),
           askMeaning ? meaningProblems(reply, askMeaning) : Promise.resolve([]),
           worldSlideFor(reply, genre, turn.message, askWorld),
+          starterQuestionsFor(reply, askStarters),
         ]);
         reply = facts.reply;
         // Fix it, don't flag it (plan item 1, Nov 22): what the checks found
@@ -1105,6 +1111,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
         const excerpts = checkedWork && !checkedWork.verifyOnly ? withExcerptsFromSource(reply, checkedSource) : { reply, rewritten: 0 };
         reply = excerpts.reply;
         if (world) reply = withWorldSlideAdded(reply, world);
+        reply = withStarterQuestions(reply, starterQuestions);
         reply = withCheckNote(reply, [
           // The shape is checked again below, so its problems are not carried over.
           ...(repair.left as Array<Problem & { note?: string }>).filter((problem) => !firstStructural.includes(problem as Problem & { note: string })).map((problem) => problem.note ?? problem.what),
@@ -1119,7 +1126,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
         const finalCheck = requoted ?? quoted;
         // A companion's lines were found in the companion: not "not found" in the work.
         const inCompanion = (quote: string) => companions.verified.some((line) => line.includes(quote.trim()) || quote.includes(line.trim()));
-        reply = withCompanionsLabel(reply, companions.used.map((companion) => ({ title: companion.title, year: companion.year })));
+        reply = withCompanionsLabel(reply, companions.printed.map((companion) => ({ title: companion.title, year: companion.year })));
         reply = withQuotationsLabel(reply, checkedSource ? against : against.kind === 'registered' ? { kind: 'unavailable', work: against.work } : { kind: 'none' }, {
           verified: finalCheck.verified.length,
           corrected: quoted.corrections.length + (requoted?.corrections.length ?? 0),
@@ -1138,6 +1145,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
           factsFlagged: facts.flagged.length,
           meaningFound: meaning.length,
           worldSlide: world ? 1 : 0,
+          starterQuestions: starterQuestions?.questions.length ?? 0,
           repaired,
           excerptsFromSource: excerpts.rewritten,
           companions: companions.used.map((companion) => companion.id).join(',') || 'none',
@@ -1231,6 +1239,8 @@ async function turnAction({ request }: ActionFunctionArgs) {
       // No narration of the planner's own process, and a unit's map before
       // its reasons (Kevin, Nov 23: "a wall of text").
       reply = withoutRepeatedPurpose(withStartersOnDays(withUnitMapFirst(withoutProcessTalk(reply))));
+      // Nothing after a unit's board but its questions; a care note above it (Nov 29 units).
+      if (genreRules) reply = withUnitTail(reply);
 
       // A link the catalog never handed back goes nowhere, and a teacher finds that
       // out in front of a class. Strip the href and keep the words. Done before the

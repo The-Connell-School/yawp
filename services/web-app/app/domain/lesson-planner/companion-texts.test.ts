@@ -83,4 +83,15 @@ describe('a companion’s lines are checked against the companion (C6)', () => {
     const named = 'Pair Macbeth with “Ozymandias” next week.';
     expect(withCompanionsChecked(named)).toMatchObject({ reply: named, used: [] });
   });
+
+  test('a companion only offered after a unit map is not "printed and checked" (Douglass unit, Nov 29)', () => {
+    const offer = '```yawp-unit\n{"title": "Narrative", "days": []}\n```\n\n**Before you build:**\n\n1. Three companion poems came back — "We Wear the Mask" (Dunbar, 1895, on identity and the face shown to the world). Want to add one?';
+    const checked = withCompanionsChecked(offer);
+    expect(checked.printed).toEqual([]);
+  });
+
+  test('a quoted companion is printed', () => {
+    const checked = withCompanionsChecked(lesson('“My name is Ozymandias, king of kings: Look on my works, ye Mighty, and despair!”'));
+    expect(checked.printed.map((entry) => entry.id)).toEqual(['ozymandias']);
+  });
 });

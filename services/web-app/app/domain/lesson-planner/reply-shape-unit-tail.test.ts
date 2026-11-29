@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'bun:test';
+import { withUnitTail } from './reply-shape';
+
+const board = '```yawp-unit\n{"title": "Of Mice and Men", "days": []}\n```';
+
+describe('withUnitTail: nothing after a unit board but its questions (Nov 29 units)', () => {
+  it('drops prose after the board, moves the care note above it, keeps the questions', () => {
+    const reply = `Here's the unit map. It runs 15 days.\n\n${board}\n\nThe recurring class starters below are drawn from the library — each one opens a thematic topic.\n\n**Care note for Day 1:** *Of Mice and Men* contains racial slurs. Students who find it distressing may speak with you privately.\n\n**Before you build:**\n\n1. Do these fifteen days cover the ground you want?\n2. Would you like a companion text?\n\nJust build Day 1 if the map looks right.`;
+    const out = withUnitTail(reply);
+    expect(out).not.toContain('recurring class starters below');
+    expect(out.indexOf('**Care note for Day 1:**')).toBeLessThan(out.indexOf('```yawp-unit'));
+    expect(out.indexOf("Here's the unit map.")).toBeLessThan(out.indexOf('**Care note'));
+    expect(out).toContain('**Before you build:**\n\n1. Do these fifteen days cover the ground you want?\n2. Would you like a companion text?');
+    expect(out.trim().endsWith('Just build Day 1 if the map looks right.')).toBe(true);
+  });
+
+  it('drops the reason for the arc said after the board (Douglass)', () => {
+    const reply = `Here's the unit map.\n\n${board}\n\nThe essay prompt is open enough for fifteen defensible theses; the recurring class starters let students mine their own thinking.\n\n**Before you build:**\n\n1. Does that pace work?`;
+    expect(withUnitTail(reply)).toBe(`Here's the unit map.\n\n${board}\n\n**Before you build:**\n\n1. Does that pace work?`);
+  });
+
+  it('leaves a reply with no board, or with only questions after it', () => {
+    const lesson = '# A lesson\n\nSome prose.';
+    expect(withUnitTail(lesson)).toBe(lesson);
+    const tidy = `Lead.\n\n${board}\n\n**Before you build:**\n\n1. Yes?`;
+    expect(withUnitTail(tidy)).toBe(tidy);
+  });
+});

@@ -23,7 +23,7 @@ const OPEN_PROMPT = /^\s*["“]?(?:describe|write about|think (?:of|about)|tell 
  * or an open prompt. "Power corrupts. Agree or disagree?" opens on a claim
  * (R27's own example); "Is free will real? Agree or disagree…" opens on a question.
  */
-function asks(text: string): boolean {
+export function asks(text: string): boolean {
   const sentences = text.trim().match(/[^.!?]+[.!?]+["”']?/g)?.map((sentence) => sentence.trim()) ?? [text.trim()];
   const first = sentences[0] ?? '';
   const last = sentences[sentences.length - 1] ?? '';

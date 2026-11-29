@@ -11,7 +11,7 @@ const ANSWER = JSON.stringify({
   title: 'Salinas Valley, 1930s',
   body: 'What work and travel looked like when the novel was written.',
   scenes: [
-    { label: 'Migrant workers, 1930s', note: 'Men like George and Lennie moved from farm to farm for work.', subject: 'Dorothea Lange migrant farm workers California 1936', shows: 'men working a field' },
+    { label: 'Migrant workers, 1930s', note: 'Men like George and Lennie moved from farm to farm for work.', subject: 'Dorothea Lange', shows: 'migrant farm workers in a field' },
     { label: 'A bunkhouse', note: 'Where ranch hands slept and kept what they owned.', subject: 'ranch bunkhouse 1930s California photograph', shows: 'rows of bunks' },
     { label: 'A bindle', note: 'Everything a worker owned, rolled in a blanket.', subject: 'hobo bindle 1930s photograph', shows: 'a man carrying a bedroll' },
   ],

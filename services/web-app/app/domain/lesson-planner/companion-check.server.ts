@@ -27,8 +27,10 @@ export function companionAsWork(companion: CompanionText): RegisteredWork {
 
 export type CompanionCheck = {
   reply: string;
-  /** The companions the lesson quotes. */
+  /** The companions the lesson names. */
   used: CompanionText[];
+  /** The companions whose lines it prints and Yawp! checked: only these are "printed and checked" (U2a, Nov 29: a poem only offered after a unit map was labeled printed). */
+  printed: CompanionText[];
   /** Quotations found in a companion (as written or as corrected). */
   verified: string[];
   corrected: number;
@@ -41,6 +43,7 @@ export function withCompanionsChecked(reply: string): CompanionCheck {
   const verified: string[] = [];
   let corrected = 0;
   let excerpts = 0;
+  const printed: CompanionText[] = [];
   for (const companion of used) {
     try {
       const source = prepareSource(companion.text!, 'poems');
@@ -48,6 +51,7 @@ export function withCompanionsChecked(reply: string): CompanionCheck {
       text = checked.reply;
       verified.push(...checked.verified);
       corrected += checked.corrections.length;
+      if (checked.verified.length || checked.corrections.length) printed.push(companion);
       const set = withExcerptsFromSource(text, source);
       text = set.reply;
       excerpts += set.rewritten;
@@ -55,5 +59,5 @@ export function withCompanionsChecked(reply: string): CompanionCheck {
       // A companion that cannot be checked is left as written.
     }
   }
-  return { reply: text, used, verified, corrected, excerpts };
+  return { reply: text, used, printed, verified, corrected, excerpts };
 }

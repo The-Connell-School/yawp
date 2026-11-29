@@ -260,3 +260,44 @@ export function withoutRepeatedPurpose(reply: string): string {
     });
   return changed ? joinParts(kept) : reply;
 }
+
+/** A care note for the teacher (U3), which belongs above the board. */
+const CARE_LINE = /^\s*\*\*Care note\b/i;
+/** The closing invitation: "Just build Day 1 if the map looks right." */
+const BUILD_LINE = /\bbuild day 1\b/i;
+
+/**
+ * Nothing after a unit's board but its questions (Nov 29 units: the Of Mice
+ * and Men map ended "The recurring class starters below are drawn from the
+ * library…" with no starters below, and Douglass's with "The essay prompt is
+ * open enough for fifteen defensible theses"). Plain prose after the board
+ * goes; a care note moves above it, under the lead; the **Before you build:**
+ * questions, the line inviting Day 1, lists and other blocks stay.
+ */
+export function withUnitTail(reply: string): string {
+  const parts = partsOf(reply);
+  const at = parts.findIndex((part) => part.fenced && /^\s*```yawp-unit\b/.test(part.text));
+  if (at < 0) return reply;
+  const care: Part[] = [];
+  const after: Part[] = [];
+  let changed = false;
+  for (const part of parts.slice(at + 1)) {
+    if (part.fenced) {
+      after.push(part);
+      continue;
+    }
+    const kept: string[] = [];
+    for (const paragraph of part.text.split(/\n[ \t]*\n/)) {
+      const text = paragraph.trim();
+      if (!text) continue;
+      if (CARE_LINE.test(text)) {
+        care.push({ fenced: false, text });
+        changed = true;
+      } else if (/^(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|\*\*Before you build|>|\|)/i.test(text) || BUILD_LINE.test(text)) kept.push(paragraph);
+      else changed = true;
+    }
+    after.push({ fenced: false, text: kept.join('\n\n') });
+  }
+  if (!changed) return reply;
+  return joinParts([...parts.slice(0, at), ...care, parts[at]!, ...after]);
+}
