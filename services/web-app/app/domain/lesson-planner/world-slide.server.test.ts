@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readSlideDeck } from './slide-deck';
-import { needsWorldSlide, readWorldSlide, withWorldSlideAdded, worldSlideFor } from './world-slide.server';
+import { needsWorldSlide, readWorldSlide, withWorldScenesPictured, withWorldSlideAdded, worldSlideFor } from './world-slide.server';
 
 // Of Mice and Men, day 1, from the Nov 28 novel retest: a map, no world slide.
 const MICE = readFileSync(join(import.meta.dir, 'fixtures/reply-mice-day-1-nov-28.md'), 'utf8');
@@ -64,5 +64,34 @@ describe('the world slide, in code (L3; Nov 28 novel retest: no world slide in f
     expect(await worldSlideFor(MICE, 'novel', 'Of Mice and Men day 1', async () => { throw new Error('down'); })).toBeNull();
     expect(await worldSlideFor(MICE, 'grammar', 'x', async () => ANSWER)).toBeNull();
     expect(await worldSlideFor(MICE, 'novel', 'Of Mice and Men day 1', async () => ANSWER)).not.toBeNull();
+  });
+});
+
+describe('withWorldScenesPictured: a world slide shows what was found (Of Mice and Men, Nov 29)', () => {
+  const pictured = (images: Array<string | null>) => {
+    const slide = readWorldSlide(ANSWER)!;
+    const scenes = slide.scenes as Array<Record<string, unknown>>;
+    images.forEach((image, i) => {
+      if (image && scenes[i]) scenes[i]!.image = image;
+    });
+    return withWorldSlideAdded(MICE, slide);
+  };
+  const worldOf = (reply: string) => {
+    const deck = readSlideDeck(reply);
+    return deck.kind === 'deck' ? deck.deck.slides.find((slide) => slide.layout === 'world') : undefined;
+  };
+
+  it('drops the scenes with no picture when two or more have one, and names them for the teacher', () => {
+    const out = withWorldScenesPictured(pictured(['cmx1b7g0y000x0ap3e4ew19wr', null, 'cmx1b7g0y000x0ap3e4ew19wq']));
+    const world = worldOf(out)!;
+    expect(world.scenes!.map((scene) => scene.label)).toEqual(['Migrant workers, 1930s', 'A bindle']);
+    expect(world.speakerNotes).toContain('Pictures to add if you want them (Yawp! found none it could use): A bunkhouse.');
+  });
+
+  it('leaves a slide with fewer than two pictures, or all of them', () => {
+    const one = pictured(['cmx1b7g0y000x0ap3e4ew19wr', null, null]);
+    expect(withWorldScenesPictured(one)).toBe(one);
+    const all = pictured(['cmx1b7g0y000x0ap3e4ew19wr', 'cmx1b7g0y000x0ap3e4ew19wq', 'cmx1b7g0y000x0ap3e4ew19wp']);
+    expect(withWorldScenesPictured(all)).toBe(all);
   });
 });

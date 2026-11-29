@@ -134,3 +134,30 @@ export async function worldSlideFor(reply: string, genre: Genre | null, request:
     return null;
   }
 }
+
+/**
+ * A world slide shows what was found (Nov 29: Of Mice and Men's world slide
+ * showed one picture beside three empty boxes). When two or more of its
+ * scenes have a picture, the scenes with none leave the slide, and the
+ * teacher's notes name them to add in the deck studio. With fewer than two,
+ * the slide is left for the teacher to fill.
+ */
+export function withWorldScenesPictured(reply: string): string {
+  const deck = deckOf(reply);
+  if (!deck) return reply;
+  let changed = false;
+  for (const slide of deck.slides) {
+    if (slide.layout !== 'world' || !Array.isArray(slide.scenes)) continue;
+    const scenes = slide.scenes as Array<{ label?: string; image?: string }>;
+    const pictured = scenes.filter((scene) => scene.image);
+    if (pictured.length < 2 || pictured.length === scenes.length) continue;
+    const missing = scenes.filter((scene) => !scene.image).map((scene) => scene.label).filter(Boolean);
+    slide.scenes = pictured;
+    const notes = typeof slide.speakerNotes === 'string' ? slide.speakerNotes : '';
+    slide.speakerNotes = `${notes}${notes ? '\n\n' : ''}Pictures to add if you want them (Yawp! found none it could use): ${missing.join('; ')}.`.slice(0, 2_000);
+    changed = true;
+  }
+  if (!changed) return reply;
+  const out = reply.replace(deck.match[0], `\`\`\`yawp-slides\n${JSON.stringify(deck.deck, null, 2)}\n\`\`\``);
+  return readSlideDeck(reply).kind === 'deck' && readSlideDeck(out).kind !== 'deck' ? reply : out;
+}

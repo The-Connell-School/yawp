@@ -67,7 +67,7 @@ import { withDeckMatchingPlan } from '~/domain/lesson-planner/deck-plan-minutes'
 import { periodOf, planFittingPeriod } from '~/domain/lesson-planner/plan-fit';
 import { readGenre } from '~/domain/lesson-planner/genre-rules';
 import { claimStartersIn, STARTER_QUESTIONS_SCHEMA, starterQuestionsFor, withStarterQuestions } from '~/domain/lesson-planner/starter-questions.server';
-import { needsWorldSlide, WORLD_SLIDE_SCHEMA, withWorldSlideAdded, worldSlideFor } from '~/domain/lesson-planner/world-slide.server';
+import { needsWorldSlide, WORLD_SLIDE_SCHEMA, withWorldScenesPictured, withWorldSlideAdded, worldSlideFor } from '~/domain/lesson-planner/world-slide.server';
 import { isLiterature, meaningProblems } from '~/domain/lesson-planner/meaning-check.server';
 import { printedFromMemory, withMemorySlots } from '~/domain/lesson-planner/memory-quotes';
 import { careNoteProblems, withCareNote } from '~/domain/lesson-planner/care-notes';
@@ -1205,6 +1205,8 @@ async function turnAction({ request }: ActionFunctionArgs) {
             }
           );
           reply = pictured.reply;
+          // A world slide shows what was found, never empty boxes (Nov 29).
+          if (genreRules) reply = withWorldScenesPictured(reply);
           foundPictureIds.push(...pictured.ids);
           // Counts and reasons only, never the lesson: why a picture was not
           // found is otherwise invisible outside the server's log.

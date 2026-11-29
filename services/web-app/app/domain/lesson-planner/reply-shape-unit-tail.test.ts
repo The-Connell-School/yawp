@@ -26,3 +26,13 @@ describe('withUnitTail: nothing after a unit board but its questions (Nov 29 uni
     expect(withUnitTail(tidy)).toBe(tidy);
   });
 });
+
+describe('withoutProcessTalk on unit leads (Nov 29)', () => {
+  it('takes out "is public domain, so…" and "I have the library results"', async () => {
+    const { withoutProcessTalk } = await import('./reply-shape');
+    const douglass = "Here's the unit map. The *Narrative* is public domain, so key passages can go directly on slides and handouts.";
+    expect(withoutProcessTalk(douglass)).toBe("Here's the unit map.");
+    const macbeth = 'Good — I have the library results, the assignment types, and the companion options.\n\nHere is the map.';
+    expect(withoutProcessTalk(macbeth)).toBe('Here is the map.');
+  });
+});
