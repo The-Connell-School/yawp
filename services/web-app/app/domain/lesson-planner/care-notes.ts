@@ -55,6 +55,8 @@ const headingOf = (reply: string) => reply.split('\n').find((line) => /^\s{0,3}#
 export function careNoteProblems(reply: string, asked: string[]): CareProblem[] {
   const hard = hardContentOf(asked);
   if (!hard || /```yawp-unit\b/.test(reply)) return [];
+  // A lesson, with its headings: never a reply that only asks the teacher something.
+  if (!/^\s{0,3}#{1,3}\s+\S/m.test(reply.replace(/```[\s\S]*?```/g, ' '))) return [];
   const hasNote = CARE_NOTE.test(reply);
   const full = hasNote && OPT_OUT.test(reply) && COUNSELOR.test(reply);
   if (full) return [];
@@ -84,6 +86,7 @@ function proseMatch(reply: string, pattern: RegExp): RegExpExecArray | null {
  * missing a part gets that part added at its end. Teacher-facing only.
  */
 export function withCareNote(reply: string, asked: string[]): string {
+  if (/```yawp-unit\b/.test(reply)) return unitWithCareNote(reply, asked);
   if (!careNoteProblems(reply, asked).length) return reply;
   const hard = hardContentOf(asked)!;
   const masked = reply.replace(/```[\s\S]*?```/g, (fence) => ' '.repeat(fence.length));
@@ -104,4 +107,21 @@ export function withCareNote(reply: string, asked: string[]): string {
   if (!heading) return `${text}\n\n${reply}`;
   const at = heading.index + heading[0].length;
   return `${reply.slice(0, at)}\n\n${text}${reply.slice(at)}`;
+}
+
+/** A unit map that names the book's hard content, or warns of it, anywhere: its prose or its days. */
+const UNIT_CARE = /\bcare note\b|\bcontent (?:note|warning|advisory)\b|\bsensitive (?:content|material)\b|\bhard content\b|\bslurs?\b|\btrigger warning\b/i;
+
+/**
+ * Care for the whole book (U3): a unit map on a work with hard content says so
+ * once, above the board, for day 1 to warn of it with respectful words to use.
+ * The map's days are the board; the line goes in the prose before it.
+ */
+function unitWithCareNote(reply: string, asked: string[]): string {
+  const hard = hardContentOf(asked);
+  if (!hard || UNIT_CARE.test(reply)) return reply;
+  const at = reply.search(/```yawp-unit\b/);
+  const slur = /\bslurs?\b/i.test(hard.content) ? ' Students never read a slur aloud.' : '';
+  const text = `**Care note:** ${hard.work} contains ${hard.content}. On day 1, tell students plainly what is in the book and why the class is reading it, give them respectful words to use, and say how a student can step out of a hard scene or talk to you or the school counselor.${slur}`;
+  return `${reply.slice(0, at).replace(/\s*$/, at > 0 ? '\n\n' : '')}${text}\n\n${reply.slice(at)}`;
 }
