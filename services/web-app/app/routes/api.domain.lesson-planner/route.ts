@@ -69,6 +69,7 @@ import { readGenre } from '~/domain/lesson-planner/genre-rules';
 import { isLiterature, meaningProblems } from '~/domain/lesson-planner/meaning-check.server';
 import { printedFromMemory } from '~/domain/lesson-planner/memory-quotes';
 import { careNoteProblems } from '~/domain/lesson-planner/care-notes';
+import { claimStarterProblems, withCastRelationsOnly, withQuestionStarters } from '~/domain/lesson-planner/fiction-cleanups';
 import { passageNotInHand } from '~/domain/lesson-planner/passage-in-hand';
 import { passageWithoutGlosses } from '~/domain/lesson-planner/passage-glosses';
 import { checkDuringProblems, modelFirstProblems, startersProblems } from '~/domain/lesson-planner/shape-checks';
@@ -1041,7 +1042,12 @@ async function turnAction({ request }: ActionFunctionArgs) {
           ...careNoteProblems(text, askedSoFar),
           // Never quoted from memory (R24): a literature work Yawp! could not check.
           ...printedFromMemory(text, { checked: against.kind !== 'none', literature }),
+          // Every class starter a claim: the repair pass asks it as a question (R27).
+          ...(literature ? claimStarterProblems(text) : []),
         ];
+        // A literature lesson opens on a question, and its cast card gives
+        // relationships, not traits (R27, L1; Nov 28 novel retest): in code.
+        if (literature) reply = withCastRelationsOnly(withQuestionStarters(reply));
         const problems: Array<Problem & { note: string }> = [
           ...quoted.misplaced.map((miss) => ({
             what: `The lesson places the quotation "${miss.quote.slice(0, 160)}" in ${miss.claimed}; it is in ${miss.actual}.`,
