@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import { printedFromMemory } from './memory-quotes';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { MEMORY_SLOT, printedFromMemory, withMemorySlots } from './memory-quotes';
 
 // To Kill a Mockingbird ch. 10 and The Outsiders ch. 1 (fiction run, Nov 28):
 // handouts printed passages recalled from memory, one "paraphrased from memory".
@@ -42,5 +44,37 @@ describe('printedFromMemory (R24: a work Yawp! cannot check is never quoted from
     expect(printedFromMemory(handout('> "Atticus was feeble: he was nearly fifty."'), { checked: false, literature: true })).toEqual([]);
     const model = handout(RECALLED).replace('title: Chapter 10 — The Mad Dog', 'title: Model paragraph, written for practice');
     expect(printedFromMemory(model, { checked: false, literature: true })).toEqual([]);
+  });
+});
+
+describe('withMemorySlots: what the repair pass left, done in code (Their Eyes, N7d, Nov 28)', () => {
+  it('puts a labeled slot where the recalled passage was, and keeps its questions', () => {
+    const { reply, slots } = withMemorySlots(handout(RECALLED), { checked: false, literature: true });
+    expect(slots).toBe(1);
+    expect(reply).not.toContain('Atticus was feeble');
+    expect(reply).toContain(MEMORY_SLOT);
+    expect(reply).toContain('1. What does Scout notice about her father?');
+    expect(printedFromMemory(reply, { checked: false, literature: true })).toEqual([]);
+  });
+
+  it('takes a passage printed as plain paragraphs out whole, for one slot', () => {
+    const prose = RECALLED.replace(/^> "/, '').replace(/"$/, '');
+    const long = `${prose}\n\n${prose.replace('Atticus was feeble', 'Our father was feeble')}\n\n${prose.replace('Atticus was feeble', 'Calpurnia was feeble')}`;
+    const { reply, slots } = withMemorySlots(handout(long), { checked: false, literature: true });
+    expect(slots).toBe(1);
+    expect(reply).not.toContain('feeble');
+    expect(reply.match(/print it here/g)).toHaveLength(1);
+  });
+
+  it('replaces the garbled pear-tree passage in the real lesson, and the check is then satisfied', () => {
+    const lesson = readFileSync(join(import.meta.dir, 'fixtures/reply-their-eyes-ch-2-nov-28.md'), 'utf8');
+    expect(printedFromMemory(lesson, { checked: false, literature: true })).toHaveLength(1);
+    const { reply, slots } = withMemorySlots(lesson, { checked: false, literature: true });
+    expect(slots).toBeGreaterThan(0);
+    expect(printedFromMemory(reply, { checked: false, literature: true })).toEqual([]);
+  });
+
+  it('changes nothing when the work was checked', () => {
+    expect(withMemorySlots(handout(RECALLED), { checked: true, literature: true })).toEqual({ reply: handout(RECALLED), slots: 0 });
   });
 });

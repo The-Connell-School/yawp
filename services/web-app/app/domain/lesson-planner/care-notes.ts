@@ -70,3 +70,38 @@ export function careNoteProblems(reply: string, asked: string[]): CareProblem[] 
     },
   ];
 }
+
+/** The first match of `pattern` in the reply's prose, outside its code fences. */
+function proseMatch(reply: string, pattern: RegExp): RegExpExecArray | null {
+  const masked = reply.replace(/```[\s\S]*?```/g, (fence) => ' '.repeat(fence.length));
+  return new RegExp(pattern.source, pattern.flags.replace('g', '')).exec(masked);
+}
+
+/**
+ * The care note the repair pass did not write, written in code (N7d, Nov 28:
+ * the repair fixed four problems and left Their Eyes Were Watching God with no
+ * care note). With no note, a full one goes under the lesson's title; a note
+ * missing a part gets that part added at its end. Teacher-facing only.
+ */
+export function withCareNote(reply: string, asked: string[]): string {
+  if (!careNoteProblems(reply, asked).length) return reply;
+  const hard = hardContentOf(asked)!;
+  const masked = reply.replace(/```[\s\S]*?```/g, (fence) => ' '.repeat(fence.length));
+  const frame = 'Before students read, name this plainly and say why the class is reading it.';
+  const optOut = 'A student who needs to may step out of the read-aloud or read an alternative passage; let them tell you privately.';
+  const counselor = 'If a student is upset by it, check in with them after class and involve the school counselor.';
+  const slur = /\bslurs?\b/i.test(hard.content) ? ' Students never read a slur aloud: read past it, or say only that the word is there.' : '';
+  const note = proseMatch(reply, CARE_NOTE);
+  if (note) {
+    // The end of the note's paragraph.
+    const end = masked.indexOf('\n\n', note.index);
+    const at = end < 0 ? reply.length : end;
+    const missing = [...(OPT_OUT.test(masked) ? [] : [optOut]), ...(COUNSELOR.test(masked) ? [] : [counselor])].join(' ');
+    return `${reply.slice(0, at).replace(/\s+$/, '')} ${missing}${reply.slice(at)}`;
+  }
+  const text = `**Care note:** ${hard.work} contains ${hard.content}. ${frame} ${optOut} ${counselor}${slur}`;
+  const heading = /^\s{0,3}#{1,3}\s+\S[^\n]*$/m.exec(masked);
+  if (!heading) return `${text}\n\n${reply}`;
+  const at = heading.index + heading[0].length;
+  return `${reply.slice(0, at)}\n\n${text}${reply.slice(at)}`;
+}

@@ -255,7 +255,7 @@ export async function withFactCheck(
 // A note that says it is not an error is not one for the teacher (Kevin, Nov 23:
 // "this is not a real error, so ignore" under Check before class).
 function notAnError({ why }: FactError): boolean {
-  return /\b(?:roughly|largely|broadly|essentially|basically|approximately) (?:accurate|correct|right)\b|\b(?:is|are) (?:correct|accurate|right) as written\b|\bwording is fine\b|\bonly a clarification\b|\bno (?:change|correction) (?:is )?needed\b|\bthis is accurate\b|\bnot a clear error\b|\bslightly loose\b|\bnot (?:a|an) (?:real |actual |factual |true )?error\b|\bso ignore\b|\b(?:can|may|should) (?:safely )?be ignored\b|\bignore (?:it|this)\b/i.test(why);
+  return /\b(?:roughly|largely|broadly|essentially|basically|approximately) (?:accurate|correct|right)\b|\b(?:is|are) (?:correct|accurate|right) as written\b|\bwording is fine\b|\bonly a clarification\b|\bno (?:change|correction) (?:is )?needed\b|\bthis is accurate\b|\bnot a clear error\b|\bslightly loose\b|\bnot (?:a|an) (?:real |actual |factual |true )?error\b|\bso ignore\b|\b(?:can|may|should) (?:safely )?be ignored\b|\bignore (?:it|this)\b|\bdisregard(?:ed)?\b|\bno error\b|\bnot wrong\b|\b(?:the )?original (?:\w+ )?(?:is|was) (?:correct|accurate|right)\b/i.test(why);
 }
 
 /**

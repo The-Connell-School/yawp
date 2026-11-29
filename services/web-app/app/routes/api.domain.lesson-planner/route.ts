@@ -66,9 +66,10 @@ import { withWriteSlidesAsFiled } from '~/domain/lesson-planner/write-slides-fil
 import { withDeckMatchingPlan } from '~/domain/lesson-planner/deck-plan-minutes';
 import { periodOf, planFittingPeriod } from '~/domain/lesson-planner/plan-fit';
 import { readGenre } from '~/domain/lesson-planner/genre-rules';
+import { needsWorldSlide, WORLD_SLIDE_SCHEMA, withWorldSlideAdded, worldSlideFor } from '~/domain/lesson-planner/world-slide.server';
 import { isLiterature, meaningProblems } from '~/domain/lesson-planner/meaning-check.server';
-import { printedFromMemory } from '~/domain/lesson-planner/memory-quotes';
-import { careNoteProblems } from '~/domain/lesson-planner/care-notes';
+import { printedFromMemory, withMemorySlots } from '~/domain/lesson-planner/memory-quotes';
+import { careNoteProblems, withCareNote } from '~/domain/lesson-planner/care-notes';
 import { claimStarterProblems, withCastRelationsOnly, withQuestionStarters } from '~/domain/lesson-planner/fiction-cleanups';
 import { passageNotInHand } from '~/domain/lesson-planner/passage-in-hand';
 import { passageWithoutGlosses } from '~/domain/lesson-planner/passage-glosses';
@@ -1015,9 +1016,13 @@ async function turnAction({ request }: ActionFunctionArgs) {
         // Never tell students what the work means (R28, R29): a literature
         // lesson's student-facing words are read alongside the fact check.
         const askMeaning = isLiterature(askedSoFar) ? factCheckCall(attribution, { feature: 'lesson-planner-meaning-check' }) : undefined;
-        const [facts, meaning] = await Promise.all([
+        // Show the world (L3, Nov 28 novel retest): a fiction lesson with a map
+        // and no world slide gets one, written alongside the checks.
+        const askWorld = needsWorldSlide(reply, genre) ? factCheckCall(attribution, { schema: WORLD_SLIDE_SCHEMA as unknown as Record<string, unknown>, feature: 'lesson-planner-world-slide', maxTokens: 1_500 }) : undefined;
+        const [facts, meaning, world] = await Promise.all([
           askFacts ? withFactCheck(reply, askFacts, { protect: [...quoted.verified, ...companions.verified] }) : Promise.resolve({ reply, applied: [], flagged: [] }),
           askMeaning ? meaningProblems(reply, askMeaning) : Promise.resolve([]),
+          worldSlideFor(reply, genre, turn.message, askWorld),
         ]);
         reply = facts.reply;
         // Fix it, don't flag it (plan item 1, Nov 22): what the checks found
@@ -1048,6 +1053,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
         // A literature lesson opens on a question, and its cast card gives
         // relationships, not traits (R27, L1; Nov 28 novel retest): in code.
         if (literature) reply = withCastRelationsOnly(withQuestionStarters(reply));
+        const firstStructural = structural(reply);
         const problems: Array<Problem & { note: string }> = [
           ...quoted.misplaced.map((miss) => ({
             what: `The lesson places the quotation "${miss.quote.slice(0, 160)}" in ${miss.claimed}; it is in ${miss.actual}.`,
@@ -1061,16 +1067,32 @@ async function turnAction({ request }: ActionFunctionArgs) {
               return { what: error.why, words: error.wrong, right: error.right, note: `“${words.slice(0, 80)}${words.length > 80 ? '…' : ''}”: ${error.why}` };
             }),
           // The lesson's shape and materials, checked in code (Nov 27–28): see structural().
-          ...structural(reply),
+          ...firstStructural,
           // What the meaning check found, where the fact check left it.
           ...meaning.filter((problem) => reply.includes(problem.words) || reply.includes(JSON.stringify(problem.words).slice(1, -1))),
         ];
         const askRepair = problems.length ? factCheckCall(attribution, { schema: LESSON_REPAIR_SCHEMA, feature: 'lesson-planner-repair', timeoutMs: 35_000, maxTokens: 6_000 }) : undefined;
-        const repair = askRepair ? await withLessonRepair(reply, problems, askRepair, { protect: [...quoted.verified, ...companions.verified] }) : { reply, repaired: [], left: problems };
+        const protect = [...quoted.verified, ...companions.verified];
+        const repair = askRepair ? await withLessonRepair(reply, problems, askRepair, { protect }) : { reply, repaired: [], left: problems };
+        let repaired = repair.repaired.length;
+        let repairedReply = repair.reply;
+        // What the repair left in the lesson's shape (N7d, Nov 28: four of
+        // eight left): code writes what it can (the care note; a slot for a
+        // passage printed from memory), and the rest gets a second repair
+        // (with the rules by genre).
+        repairedReply = withCareNote(repairedReply, askedSoFar);
+        const slotted = withMemorySlots(repairedReply, { checked: against.kind !== 'none', literature });
+        repairedReply = slotted.reply;
+        const leftover = structural(repairedReply);
+        if (leftover.length && askRepair && genreRules) {
+          const second = await withLessonRepair(repairedReply, leftover, askRepair, { protect });
+          repairedReply = second.reply;
+          repaired += second.repaired.length;
+        }
         let requoted: Awaited<ReturnType<typeof withQuotationCheck>> | null = null;
-        if (repair.repaired.length) {
+        if (repairedReply !== reply) {
           // A repair may quote: it is checked against the work like the rest.
-          requoted = await checkQuotes(repair.reply);
+          requoted = await checkQuotes(repairedReply);
           reply = requoted.reply;
         }
         const stillMisplaced = (requoted?.misplaced ?? []).filter((miss) => !quoted.misplaced.some((was) => was.quote === miss.quote));
@@ -1082,10 +1104,13 @@ async function turnAction({ request }: ActionFunctionArgs) {
         const checkedSource = against.kind === 'pages' ? against.source : checkedWork ? preparedSourceOf(checkedWork) : null;
         const excerpts = checkedWork && !checkedWork.verifyOnly ? withExcerptsFromSource(reply, checkedSource) : { reply, rewritten: 0 };
         reply = excerpts.reply;
+        if (world) reply = withWorldSlideAdded(reply, world);
         reply = withCheckNote(reply, [
-          ...(repair.left as Array<Problem & { note?: string }>).map((problem) => problem.note ?? problem.what),
+          // The shape is checked again below, so its problems are not carried over.
+          ...(repair.left as Array<Problem & { note?: string }>).filter((problem) => !firstStructural.includes(problem as Problem & { note: string })).map((problem) => problem.note ?? problem.what),
           // Still there after the repair: the teacher is told.
           ...structural(reply).map((problem) => problem.note),
+          ...(slotted.slots ? ['The handout has a slot where the passage goes: Yawp! could not check it against the book, so print it from your copy.'] : []),
           ...stillMisplaced.map((miss) => `“${miss.quote.slice(0, 80)}${miss.quote.length > 80 ? '…' : ''}” is in ${miss.actual}, not ${miss.claimed}.`),
         ]);
         // What the quotations were checked against, or that they were not and
@@ -1112,7 +1137,8 @@ async function turnAction({ request }: ActionFunctionArgs) {
           factsCorrected: facts.applied.length,
           factsFlagged: facts.flagged.length,
           meaningFound: meaning.length,
-          repaired: repair.repaired.length,
+          worldSlide: world ? 1 : 0,
+          repaired,
           excerptsFromSource: excerpts.rewritten,
           companions: companions.used.map((companion) => companion.id).join(',') || 'none',
           companionVerified: companions.verified.length,

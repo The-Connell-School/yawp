@@ -212,6 +212,25 @@ describe('what is never changed', () => {
     expect(result.flagged).toEqual([]);
   });
 
+  test('a note that says to disregard it, or that the original is correct, is not one for the teacher (Things Fall Apart, Nov 28)', async () => {
+    for (const why of [
+      'The original text is not wrong here, so this should be disregarded; no error.',
+      'Disregard: the Southern Nigeria Protectorate was proclaimed in 1900, so the original is correct.',
+      'The original line number is correct, so this should be disregarded.',
+    ]) {
+      const result = await withFactCheck(reply, answering([{ wrong: 'The trials end in October 1692', right: 'The trials end in 1692', confidence: 'medium', why }]));
+      expect(result.flagged).toEqual([]);
+    }
+  });
+
+  test('a real correction that mentions the original is still one', async () => {
+    const result = await withFactCheck(
+      reply,
+      answering([{ wrong: 'The trials end in October 1692', right: 'The trials end in May 1693', confidence: 'medium', why: 'The original date is wrong: the last trials were in May 1693.' }])
+    );
+    expect(result.flagged).toHaveLength(1);
+  });
+
   test('a quotation the quotation check verified is protected', async () => {
     const result = await withFactCheck(
       reply,

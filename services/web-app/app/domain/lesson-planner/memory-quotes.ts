@@ -13,7 +13,7 @@
  * teacher to compare it with their copy.
  */
 import { readLessonMaterials } from './lesson-material';
-import { proseRuns } from './passage-in-hand';
+import { isProse, proseRuns } from './passage-in-hand';
 
 export type MemoryProblem = { what: string; words: string; note: string };
 
@@ -48,4 +48,52 @@ export function printedFromMemory(reply: string, { checked, literature }: { chec
       note: `A passage on the handout was printed from memory and could not be checked: compare it with your copy, or print the pages instead.`,
     },
   ];
+}
+
+/** A handout's printed passages as the blocks they are written in: each passage's paragraphs, as in the reply. */
+function printedBlocks(content: string): string[][] {
+  const passages: string[][] = [];
+  let run: string[] = [];
+  const endRun = () => {
+    if (run.length && words(run.join(' ')) >= 120) passages.push(run);
+    run = [];
+  };
+  for (const block of content.split(/\n[ \t]*\n/)) {
+    const lines = block.split('\n').filter((line) => line.trim());
+    if (lines.length && lines.every((line) => /^\s{0,3}>/.test(line))) {
+      endRun();
+      if (words(block.replace(/^\s{0,3}>\s?/gm, '')) >= MIN_WORDS) passages.push([block]);
+    } else if (isProse(block)) run.push(block);
+    else if (!/^\s*(?:---|\*{3})\s*$/.test(block)) endRun();
+  }
+  endRun();
+  return passages;
+}
+
+export const MEMORY_SLOT = '[The passage: print it here from your copy of the book.]';
+
+/**
+ * What the repair pass left, done in code (Their Eyes, N7d, Nov 28: the handout
+ * kept a garbled pear-tree passage from memory). Each passage printed from
+ * memory gives way to a labeled slot, and its questions stay. The teacher is
+ * told the slot is there.
+ */
+export function withMemorySlots(reply: string, { checked, literature }: { checked: boolean; literature: boolean }): { reply: string; slots: number } {
+  if (!printedFromMemory(reply, { checked, literature }).length) return { reply, slots: 0 };
+  let out = reply;
+  let slots = 0;
+  for (const material of readLessonMaterials(reply).materials.filter((m) => !OWN_WRITING.test(m.title))) {
+    const start = out.indexOf(material.content);
+    if (start < 0) continue;
+    let content = material.content;
+    for (const passage of printedBlocks(material.content)) {
+      const first = content.indexOf(passage[0]!);
+      if (first < 0) continue;
+      content = content.slice(0, first) + MEMORY_SLOT + content.slice(first + passage[0]!.length);
+      for (const block of passage.slice(1)) content = content.replace(new RegExp(`\\n[ \\t]*\\n${block.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), '');
+      slots += 1;
+    }
+    out = out.slice(0, start) + content + out.slice(start + material.content.length);
+  }
+  return { reply: out, slots };
 }
