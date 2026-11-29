@@ -264,8 +264,8 @@ export function withoutRepeatedPurpose(reply: string): string {
   return changed ? joinParts(kept) : reply;
 }
 
-/** A care note for the teacher (U3), which belongs above the board. */
-const CARE_LINE = /^\s*\*\*Care note\b/i;
+/** A care note for the teacher (U3): a paragraph headed so, or one that warns of the book's content. */
+const CARE_LINE = /^\s*\*\*Care note\b|\b(?:content (?:note|warning|advisory)|sensitive (?:content|material)|trigger warning|racial slurs?|counsel(?:l)?(?:or|ing))\b/i;
 /** The closing invitation: "Just build Day 1 if the map looks right." */
 const BUILD_LINE = /\bbuild day 1\b/i;
 
@@ -274,8 +274,11 @@ const BUILD_LINE = /\bbuild day 1\b/i;
  * and Men map ended "The recurring class starters below are drawn from the
  * library…" with no starters below, and Douglass's with "The essay prompt is
  * open enough for fifteen defensible theses"). Plain prose after the board
- * goes; a care note moves above it, under the lead; the **Before you build:**
- * questions, the line inviting Day 1, lists and other blocks stay.
+ * goes; the **Before you build:**
+ * questions, the line inviting Day 1, lists and other blocks stay. A care
+ * note, or a paragraph that warns of the book's content, is kept, right after
+ * the board (the page draws the board under its lead only when the lead is
+ * short).
  */
 export function withUnitTail(reply: string): string {
   const parts = partsOf(reply);
@@ -302,5 +305,6 @@ export function withUnitTail(reply: string): string {
     after.push({ fenced: false, text: kept.join('\n\n') });
   }
   if (!changed) return reply;
-  return joinParts([...parts.slice(0, at), ...care, parts[at]!, ...after]);
+  // The care note right after the board, before its questions: above it, a long lead pushes the board down the page.
+  return joinParts([...parts.slice(0, at), parts[at]!, ...care, ...after]);
 }

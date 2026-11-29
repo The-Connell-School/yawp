@@ -63,16 +63,17 @@ describe('withCareNote: the care note the repair pass left, written in code (The
 describe('withCareNote on a unit map (U3: day 1 warns of hard content anywhere in the book)', () => {
   const asked = ['Build a three-week unit plan for 10th grade on Of Mice and Men, 50-minute periods, ending in an argument essay.'];
   const map = 'Here is the map: fifteen days, ending in an essay.\n\n```yawp-unit\n{"title": "Of Mice and Men", "days": []}\n```\n\n**Before you build:**\n1. Is this the ending you want?';
-  it('puts one care line above the board, never inside it', () => {
+  it('puts one care line right after the board, never inside it or above it (a long lead pushes the board down: U1b)', () => {
     const out = withCareNote(map, asked);
-    expect(out).toContain('Here is the map: fifteen days, ending in an essay.\n\n**Care note:** Of Mice and Men contains a racial slur');
+    expect(out).toContain('```\n\n**Care note:** Of Mice and Men contains a racial slur');
+    expect(out.indexOf('**Care note')).toBeLessThan(out.indexOf('**Before you build:**'));
     expect(out).toContain('respectful words');
     expect(out).toContain('```yawp-unit\n{"title": "Of Mice and Men", "days": []}\n```');
     expect(withCareNote(out, asked)).toBe(out);
   });
 
   it('leaves a map that already warns of it, and a book not on the list', () => {
-    const warned = map.replace('ending in an essay.', 'ending in an essay. The novel uses a racial slur: day 1 sets how we talk about it.');
+    const warned = map.replace('ending in an essay.', 'ending in an essay.\n\n**Care note:** The novel uses a racial slur: day 1 sets how we talk about it.');
     expect(withCareNote(warned, asked)).toBe(warned);
     expect(withCareNote(map, ['Build a two-week poetry unit for 9th grade'])).toBe(map);
   });
@@ -82,4 +83,21 @@ it('asks nothing of a reply that only asks the teacher a question (the intake ca
   const ask = 'Which class is this for?\n\n```yawp-ask\nclasses\n```';
   expect(careNoteProblems(ask, ['Teach chapter 2 of Their Eyes Were Watching God'])).toEqual([]);
   expect(withCareNote(ask, ['Teach chapter 2 of Their Eyes Were Watching God'])).toBe(ask);
+});
+
+it('a unit map that only mentions a slur, or has one on a day, still gets its care line (U2b, Nov 29)', () => {
+  const asked = ["Build a unit plan for 11th grade: a three-week nonfiction unit on Frederick Douglass's Narrative"];
+  const map = 'Here is the map.\n\n```yawp-unit\n{"title": "Narrative", "days": [{"day": 2, "title": "Why the slur is in the book", "students": "x"}]}\n```';
+  expect(withCareNote(map, asked)).toContain('**Care note:** Narrative of the Life of Frederick Douglass contains');
+});
+
+it('a care note never gives away what happens (L4): Of Mice and Men names no death', () => {
+  const out = withCareNote('# Day 1\n\n## Read (15 min)\nRead.', ['Build day 1 of an Of Mice and Men unit for 10th grade']);
+  expect(out).not.toMatch(/Lennie|Candy/);
+  expect(out).toContain('without giving away what happens');
+});
+
+it('reads a planner\'s own note that says "counseling" and "a different prompt" as complete', () => {
+  const reply = '# Day 1\n\n**Care note:** The novel has a slur and violence. A student who needs distance can write to a different prompt. Follow your school\'s counseling referral process.\n\n## Read';
+  expect(careNoteProblems(reply, ['Build day 1 of an Of Mice and Men unit for 10th grade'])).toEqual([]);
 });

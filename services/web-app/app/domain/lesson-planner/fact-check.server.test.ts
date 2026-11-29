@@ -232,6 +232,15 @@ describe('what is never changed', () => {
     expect(result.flagged).toHaveLength(1);
   });
 
+  test('a correction that is advice to the teacher is a note, never written into the lesson (poetry unit, Nov 29)', async () => {
+    const result = await withFactCheck(
+      reply,
+      answering([{ wrong: 'The trials end in October 1692', right: 'The trials end in October 1692 (a short story, so not a poem; replace it with a short poem)', confidence: 'high', why: 'This is a story, not a poem.' }])
+    );
+    expect(result.reply).toBe(reply);
+    expect(result.flagged).toHaveLength(1);
+  });
+
   test('a quotation the quotation check verified is protected', async () => {
     const result = await withFactCheck(
       reply,

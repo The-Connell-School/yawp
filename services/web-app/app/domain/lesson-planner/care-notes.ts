@@ -13,15 +13,15 @@ export type HardContent = { work: string; content: string };
 
 /** Commonly taught works, by the names a request uses, and what in them needs care. */
 const WORKS: Array<{ names: RegExp; work: string; content: string }> = [
-  { names: /\bof mice and men\b/i, work: 'Of Mice and Men', content: 'a racial slur, the shooting of Candy\'s dog and of Lennie, and Lennie\'s disability' },
+  { names: /\bof mice and men\b/i, work: 'Of Mice and Men', content: 'a racial slur, ableist language, and violence, including killings' },
   { names: /\bto kill a mockingbird\b|\bmockingbird\b/i, work: 'To Kill a Mockingbird', content: 'racial slurs, an accusation of rape, and racist violence' },
   { names: /\btheir eyes were watching god\b/i, work: 'Their Eyes Were Watching God', content: 'sexual violence (Nanny\'s and Leafy\'s stories), a racial slur, and domestic violence' },
-  { names: /\bthe outsiders\b/i, work: 'The Outsiders', content: 'gang violence and the deaths of teenagers' },
-  { names: /\bthings fall apart\b/i, work: 'Things Fall Apart', content: 'violence, the killing of a child (Ikemefuna), and suicide' },
+  { names: /\bthe outsiders\b/i, work: 'The Outsiders', content: 'gang violence and death' },
+  { names: /\bthings fall apart\b/i, work: 'Things Fall Apart', content: 'violence, including against a child, and suicide' },
   { names: /\bmacbeth\b/i, work: 'Macbeth', content: 'murder, including of children, and suicide' },
   { names: /\bhamlet\b/i, work: 'Hamlet', content: 'suicide and murder' },
   { names: /\bromeo and juliet\b/i, work: 'Romeo and Juliet', content: 'suicide' },
-  { names: /\blord of the flies\b/i, work: 'Lord of the Flies', content: 'the killing of children' },
+  { names: /\blord of the flies\b/i, work: 'Lord of the Flies', content: 'violence among children, including killings' },
   { names: /\bnight\b.*\bwiesel\b|\bwiesel\b.*\bnight\b|\belie wiesel\b/i, work: 'Night', content: 'genocide and the deaths of children' },
   { names: /\bbeloved\b/i, work: 'Beloved', content: 'infanticide, sexual violence and the violence of slavery' },
   { names: /\bthe kite runner\b/i, work: 'The Kite Runner', content: 'sexual assault of a child and violence' },
@@ -30,6 +30,7 @@ const WORKS: Array<{ names: RegExp; work: string; content: string }> = [
   { names: /\bhuckleberry finn\b|\bhuck finn\b/i, work: 'Adventures of Huckleberry Finn', content: 'racial slurs' },
   { names: /\bthe glass castle\b/i, work: 'The Glass Castle', content: 'neglect and abuse' },
   { names: /\bcaged bird sings\b/i, work: 'I Know Why the Caged Bird Sings', content: 'sexual abuse of a child' },
+  { names: /\brichard cory\b/i, work: 'Richard Cory', content: 'suicide' },
   { names: /\b1984\b|\bnineteen eighty-four\b/i, work: '1984', content: 'torture' },
   { names: /\bnarrative of the life\b|\bfrederick douglass\b/i, work: 'Narrative of the Life of Frederick Douglass', content: 'the violence of slavery, whipping and a racial slur' },
 ];
@@ -44,8 +45,8 @@ export function hardContentOf(messages: string[]): HardContent | null {
 }
 
 const CARE_NOTE = /\bcare note\b|\bcontent (?:note|warning|advisory)\b|\bsensitive (?:content|material)\b|\bbefore (?:you )?read(?:ing)?\b[^.\n]{0,60}\b(?:warn|let (?:students|them) know)\b/i;
-const OPT_OUT = /\bopt(?:s|ing)?[- ]out\b|\bstep out\b|\bsit out\b|\balternative (?:reading|assignment|passage)\b|\bmay leave\b/i;
-const COUNSELOR = /\bcounsel(?:l)?or\b|\bschool psychologist\b|\bsocial worker\b/i;
+const OPT_OUT = /\bopt(?:s|ing)?[- ]out\b|\bstep(?:s|ping)? (?:out|away|outside)\b|\bsit out\b|\b(?:alternative|different|another) (?:reading|assignment|passage|prompt|text)\b|\bmay leave\b|\bbe excused\b|\bneeds? (?:some )?distance\b/i;
+const COUNSELOR = /\bcounsel(?:l)?(?:or|ing)\b|\bschool psychologist\b|\bsocial worker\b/i;
 
 export type CareProblem = { what: string; words: string; note: string };
 
@@ -66,7 +67,7 @@ export function careNoteProblems(reply: string, asked: string[]): CareProblem[] 
     {
       what:
         `This lesson is on ${hard.work}, which contains ${hard.content}. ${hasNote ? 'Its care note is missing a part. ' : ''}` +
-        'Under the lesson\'s title, add (or complete) a short **Care note** for the teacher: how to frame the hard content before students meet it, a way for a student to opt out (a different passage, stepping out of the read-aloud), when to involve the school counselor, and respectful words to use (a slur is never read aloud by students). Keep it to three or four sentences, in the teacher\'s voice.',
+        (hasNote ? 'Complete the lesson\'s own care note where it stands; never write a second one. It needs' : 'Under the lesson\'s title, add a short **Care note** for the teacher:') + '  how to frame the hard content before students meet it, a way for a student to opt out (a different passage, stepping out of the read-aloud), when to involve the school counselor, and respectful words to use (a slur is never read aloud by students). Keep it to three or four sentences, in the teacher\'s voice.',
       words,
       note: `${hard.work} contains ${hard.content}: add a care note (framing, a way to opt out, when to involve a counselor) before class.`,
     },
@@ -90,7 +91,7 @@ export function withCareNote(reply: string, asked: string[]): string {
   if (!careNoteProblems(reply, asked).length) return reply;
   const hard = hardContentOf(asked)!;
   const masked = reply.replace(/```[\s\S]*?```/g, (fence) => ' '.repeat(fence.length));
-  const frame = 'Before students read, name this plainly and say why the class is reading it.';
+  const frame = 'Before students read, tell them in general terms what kind of hard content is coming, without giving away what happens, and why the class reads it.';
   const optOut = 'A student who needs to may step out of the read-aloud or read an alternative passage; let them tell you privately.';
   const counselor = 'If a student is upset by it, check in with them after class and involve the school counselor.';
   const slur = /\bslurs?\b/i.test(hard.content) ? ' Students never read a slur aloud: read past it, or say only that the word is there.' : '';
@@ -110,7 +111,7 @@ export function withCareNote(reply: string, asked: string[]): string {
 }
 
 /** A unit map that names the book's hard content, or warns of it, anywhere: its prose or its days. */
-const UNIT_CARE = /\bcare note\b|\bcontent (?:note|warning|advisory)\b|\bsensitive (?:content|material)\b|\bhard content\b|\bslurs?\b|\btrigger warning\b/i;
+const UNIT_CARE = /\bcare note\b|\bcontent (?:note|warning|advisory)\b|\bsensitive (?:content|material)\b|\btrigger warning\b/i;
 
 /**
  * Care for the whole book (U3): a unit map on a work with hard content says so
@@ -119,9 +120,13 @@ const UNIT_CARE = /\bcare note\b|\bcontent (?:note|warning|advisory)\b|\bsensiti
  */
 function unitWithCareNote(reply: string, asked: string[]): string {
   const hard = hardContentOf(asked);
-  if (!hard || UNIT_CARE.test(reply)) return reply;
-  const at = reply.search(/```yawp-unit\b/);
+  // A care note outside the board: the map's days never carry one.
+  if (!hard || UNIT_CARE.test(reply.replace(/```[\s\S]*?```/g, ' '))) return reply;
+  // Right after the board, before its questions: above it, a long lead pushes the board down the page (U1b, Nov 29).
+  const fence = /```yawp-unit\b[\s\S]*?```/.exec(reply)!;
+  const at = fence.index + fence[0].length;
   const slur = /\bslurs?\b/i.test(hard.content) ? ' Students never read a slur aloud.' : '';
-  const text = `**Care note:** ${hard.work} contains ${hard.content}. On day 1, tell students plainly what is in the book and why the class is reading it, give them respectful words to use, and say how a student can step out of a hard scene or talk to you or the school counselor.${slur}`;
-  return `${reply.slice(0, at).replace(/\s*$/, at > 0 ? '\n\n' : '')}${text}\n\n${reply.slice(at)}`;
+  const text = `**Care note:** ${hard.work} contains ${hard.content}. On day 1, tell students in general terms what kind of hard content is in the book, without giving away what happens, and why the class reads it; give them respectful words to use, and say how a student can step out of a hard scene or talk to you or the school counselor.${slur}`;
+  const rest = reply.slice(at).replace(/^\s*/, '');
+  return `${reply.slice(0, at)}\n\n${text}${rest ? `\n\n${rest}` : '\n'}`;
 }

@@ -37,6 +37,15 @@ describe('withQuestionStarters (R27: a literature lesson opens on the topic as a
   });
 });
 
+describe('withQuestionStarters keeps the count it offers true (Nov 29: "Pick one of the three prompts below" over one)', () => {
+  it('says "Use the prompt" when one is left, and "one of the two" when two are', () => {
+    const three = (a: string, b: string, c: string) =>
+      lesson(`${starter('FW-1', 'A', a)}\n\n${starter('FW-2', 'B', b)}\n\n${starter('FW-3', 'C', c)}`).replace('Pick one of these.', 'Pick one of the three prompts below.');
+    expect(withQuestionStarters(three(CLAIM, 'Power corrupts.', QUESTION))).toContain('Use the prompt below.');
+    expect(withQuestionStarters(three(CLAIM, 'When have you needed help you did not ask for?', QUESTION))).toContain('Pick one of the two prompts below.');
+  });
+});
+
 describe('what counts as a claim: the starter\'s first sentence (R27\'s own example, "Power corrupts. Agree or disagree?")', () => {
   const kept = (text: string) => claimStarterProblems(lesson(starter('X-1', 'x', text), text)).length === 0;
   it('a starter that opens on a question, or an open prompt, is not a claim', () => {

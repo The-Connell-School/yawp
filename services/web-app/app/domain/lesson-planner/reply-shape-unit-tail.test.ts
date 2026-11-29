@@ -4,12 +4,12 @@ import { withUnitTail } from './reply-shape';
 const board = '```yawp-unit\n{"title": "Of Mice and Men", "days": []}\n```';
 
 describe('withUnitTail: nothing after a unit board but its questions (Nov 29 units)', () => {
-  it('drops prose after the board, moves the care note above it, keeps the questions', () => {
+  it('drops prose after the board, keeps the care note right after it, and the questions', () => {
     const reply = `Here's the unit map. It runs 15 days.\n\n${board}\n\nThe recurring class starters below are drawn from the library — each one opens a thematic topic.\n\n**Care note for Day 1:** *Of Mice and Men* contains racial slurs. Students who find it distressing may speak with you privately.\n\n**Before you build:**\n\n1. Do these fifteen days cover the ground you want?\n2. Would you like a companion text?\n\nJust build Day 1 if the map looks right.`;
     const out = withUnitTail(reply);
     expect(out).not.toContain('recurring class starters below');
-    expect(out.indexOf('**Care note for Day 1:**')).toBeLessThan(out.indexOf('```yawp-unit'));
-    expect(out.indexOf("Here's the unit map.")).toBeLessThan(out.indexOf('**Care note'));
+    expect(out.indexOf('**Care note for Day 1:**')).toBeGreaterThan(out.indexOf('```yawp-unit'));
+    expect(out.indexOf('**Care note for Day 1:**')).toBeLessThan(out.indexOf('**Before you build:**'));
     expect(out).toContain('**Before you build:**\n\n1. Do these fifteen days cover the ground you want?\n2. Would you like a companion text?');
     expect(out.trim().endsWith('Just build Day 1 if the map looks right.')).toBe(true);
   });
@@ -35,4 +35,9 @@ describe('withoutProcessTalk on unit leads (Nov 29)', () => {
     const macbeth = 'Good — I have the library results, the assignment types, and the companion options.\n\nHere is the map.';
     expect(withoutProcessTalk(macbeth)).toBe('Here is the map.');
   });
+});
+
+it('keeps a warning that is not headed "Care note" (it may be the map\'s only one)', () => {
+  const reply = `Lead.\n\n${board}\n\nThe Narrative includes graphic whippings and a racial slur; talk with students on day 1 and point them to the school counselor.\n\n**Before you build:**\n\n1. Yes?`;
+  expect(withUnitTail(reply)).toContain('graphic whippings and a racial slur');
 });

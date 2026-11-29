@@ -224,8 +224,10 @@ export async function withFactCheck(
       const { confidence, ...fact } = error;
       if (confidence === 'low') continue;
       if (notAnError(fact)) continue;
+      // A correction that is advice to the teacher ("…, so not a poem; replace
+      // it with…") is never written into the lesson: it is a note (U4b, Nov 29).
       const placed =
-        confidence === 'high' ? placeEdits(reply, fact, fences) : null;
+        confidence === 'high' && !ADVICE.test(fact.right) ? placeEdits(reply, fact, fences) : null;
       const clashes =
         placed &&
         placed.some((edit) =>
@@ -254,6 +256,9 @@ export async function withFactCheck(
  */
 // A note that says it is not an error is not one for the teacher (Kevin, Nov 23:
 // "this is not a real error, so ignore" under Check before class).
+/** Words for the teacher, not for the lesson: an instruction to change it. */
+const ADVICE = /\b(?:replace|remove|delete|drop|swap|cut) (?:it|this|that|them)\b|\b(?:consider|you (?:may|might|could|should)) (?:replacing|removing|using|changing)\b|\bso not an?\b/i;
+
 function notAnError({ why }: FactError): boolean {
   return /\b(?:roughly|largely|broadly|essentially|basically|approximately) (?:accurate|correct|right)\b|\b(?:is|are) (?:correct|accurate|right) as written\b|\bwording is fine\b|\bonly a clarification\b|\bno (?:change|correction) (?:is )?needed\b|\bthis is accurate\b|\bnot a clear error\b|\bslightly loose\b|\bnot (?:a|an) (?:real |actual |factual |true )?error\b|\bso ignore\b|\b(?:can|may|should) (?:safely )?be ignored\b|\bignore (?:it|this)\b|\bdisregard(?:ed)?\b|\b(?:a |only a |slightly )?loose (?:label|term|wording|phrase)\b|\bno error\b|\bnot wrong\b|\b(?:the )?original (?:\w+ )?(?:is|was) (?:correct|accurate|right)\b/i.test(why);
 }

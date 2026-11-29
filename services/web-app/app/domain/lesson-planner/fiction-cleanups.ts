@@ -72,6 +72,12 @@ export function withQuestionStarters(reply: string): string {
   if (!question || !claims.length) return reply;
   let out = reply;
   for (const claim of claims) out = out.replace(new RegExp(`\\n*${claim.block.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), '');
+  // "Pick one of the three prompts below" now offers what is left (Nov 29: one or two).
+  const left = starters.length - claims.length;
+  out = out.replace(/\b(?:any |one )?of the (?:three|3|two|2) (?:class[- ]starter )?(prompts|starters|options)\b/gi, (_, noun: string) =>
+    left === 1 ? `the ${noun.replace(/s$/, '')}` : `one of the ${left === 2 ? 'two' : String(left)} ${noun}`
+  );
+  out = out.replace(/\bPick the (prompt|starter|option) below\b/g, 'Use the $1 below');
   return withDeck(out, (deck) => {
     let changed = false;
     for (const slide of deck.slides) {
