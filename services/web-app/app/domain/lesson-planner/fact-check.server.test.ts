@@ -300,3 +300,17 @@ describe('the fact check also reads for invented sources and terms taught wrong 
     expect(FACT_CHECK_SYSTEM).toContain('labeled ethos');
   });
 });
+
+describe('placeEdits on a pretty-printed deck (Nov 28: "1919 · Prohibition begins" flagged and left on the slide)', () => {
+  const deckReply = `# Gatsby\n\n\`\`\`yawp-slides\n${JSON.stringify({ slides: [{ layout: 'timeline', title: 'When', events: [{ date: '1919', title: 'Prohibition begins' }, { date: '1922', title: 'The summer of the novel' }] }] }, null, 2)}\n\`\`\``;
+  test('a correction quoted as one line of the deck\'s JSON is placed on the fields it names', async () => {
+    const result = await withFactCheck(
+      deckReply,
+      answering([{ wrong: '"date": "1919", "title": "Prohibition begins"', right: '"date": "1920", "title": "Prohibition begins"', confidence: 'high', why: 'The 18th Amendment took effect in January 1920.' }])
+    );
+    expect(result.applied).toHaveLength(1);
+    expect(result.reply).toContain('"date": "1920"');
+    expect(result.reply).not.toContain('"date": "1919"');
+    expect(result.reply).toContain('"date": "1922"');
+  });
+});

@@ -258,6 +258,44 @@ function notAnError({ why }: FactError): boolean {
   return /\b(?:roughly|largely|broadly|essentially|basically|approximately) (?:accurate|correct|right)\b|\b(?:is|are) (?:correct|accurate|right) as written\b|\bwording is fine\b|\bonly a clarification\b|\bno (?:change|correction) (?:is )?needed\b|\bthis is accurate\b|\bnot a clear error\b|\bslightly loose\b|\bnot (?:a|an) (?:real |actual |factual |true )?error\b|\bso ignore\b|\b(?:can|may|should) (?:safely )?be ignored\b|\bignore (?:it|this)\b/i.test(why);
 }
 
+/**
+ * Fields of a slide quoted as one line of the deck's JSON (`"date": "1919",
+ * "title": "Prohibition begins"`) when the deck is written one field to a line
+ * (Nov 28: the correction never found its slide). Matched with any spacing,
+ * once, inside the deck; placed only when both sides read as JSON fields, so
+ * the deck still parses.
+ */
+function jsonFragmentEdit(
+  reply: string,
+  { wrong, right }: Pick<FactError, 'wrong' | 'right'>,
+  fences: Fence[]
+): Array<{ start: number; end: number; text: string }> | null {
+  if (!/"[\w-]+"\s*:/.test(wrong) || !/"[\w-]+"\s*:/.test(right)) return null;
+  const fields = (text: string) => {
+    try {
+      const parsed = JSON.parse(`{${text.trim().replace(/,\s*$/, '')}}`) as unknown;
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch {
+      return null;
+    }
+  };
+  if (!fields(wrong) || !fields(right)) return null;
+  const pattern = new RegExp(
+    wrong
+      .trim()
+      .split(/\s+/)
+      .map((token) => token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('\\s*'),
+    'g'
+  );
+  const hits = [...reply.matchAll(pattern)];
+  if (hits.length !== 1) return null;
+  const at = hits[0]!.index!;
+  const fence = fenceAt(fences, at);
+  if (fence?.lang !== 'yawp-slides') return null;
+  return [{ start: at, end: at + hits[0]![0].length, text: right.trim().replace(/,\s*$/, hits[0]![0].trim().endsWith(',') ? ',' : '') }];
+}
+
 /** The most places one sure correction is made: the plan and its slide often say the same thing. */
 const MAX_PLACES = 3;
 
@@ -290,7 +328,8 @@ export function placeEdits(
           (q) => Math.abs(q.at - p.at) < Math.max(q.form.length, p.form.length)
         )
   );
-  if (!distinct.length || distinct.length > MAX_PLACES) return null;
+  if (!distinct.length) return jsonFragmentEdit(reply, { wrong, right }, fences);
+  if (distinct.length > MAX_PLACES) return null;
   // Short words found more than once may mean different things in different places.
   if (distinct.length > 1 && wrong.trim().split(/\s+/).length < 4) return null;
   const edits: Array<{ start: number; end: number; text: string }> = [];
