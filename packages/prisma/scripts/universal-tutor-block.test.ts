@@ -91,8 +91,14 @@ describe('UNIVERSAL_TUTOR_BLOCK', () => {
     expect(UNIVERSAL_TUTOR_BLOCK).toContain('Never use these five patterns');
   });
 
-  test('bans the double hyphen the Tutor uses in place of an em dash', () => {
-    expect(UNIVERSAL_TUTOR_BLOCK).toContain('never stand in for one with a double hyphen (--)');
+  test('keeps the Tutor off its own opinions, certifying, and finishing the interpretation', () => {
+    expect(UNIVERSAL_TUTOR_BLOCK).toContain("Don't give your own opinion of the book, movie, or experience");
+    expect(UNIVERSAL_TUTOR_BLOCK).toContain("that's exactly what you mean");
+    expect(UNIVERSAL_TUTOR_BLOCK).toContain("Don't finish the student's interpretation for them");
+  });
+
+  test('stops asking once it tells the student the work is ready to submit', () => {
+    expect(UNIVERSAL_TUTOR_BLOCK).toContain('ready to submit, stop there, with no new question after it');
   });
 
   test('contains no em dashes, which the Tutor would copy into its replies', () => {
