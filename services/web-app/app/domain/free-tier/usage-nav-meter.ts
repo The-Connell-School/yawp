@@ -3,9 +3,8 @@ import { lessonPlannerMonthlyUsage } from './inapp-usage';
 
 /**
  * Meter A: the sidebar "Usage" row and its "Usage this month" popover
- * (Claude Design, Nov 2 2026). Line bars only, no rings. The bar shows what
- * is left, so it empties as it is used. The status names the remaining
- * count and the cap.
+ * (Claude Design, Nov 2 2026). Plain words and line bars only, no rings and
+ * no N-of-N counters. The bar shows what is left, so it empties as it is used.
  */
 export type UsageMeterFeature = 'lesson-planner' | 'reporter';
 export type UsageMeterLevel = 'plenty' | 'few' | 'all-used';
@@ -34,9 +33,15 @@ export function usageMeterLevel(count: UsageCount): UsageMeterLevel {
   return 'plenty';
 }
 
-/** Remaining and cap, so "a few left" is a number a teacher can plan around. */
-export function usageMeterStatus(count: UsageCount): string {
-  return `${count.remaining} of ${count.total} left`;
+export function usageMeterStatus(level: UsageMeterLevel): string {
+  switch (level) {
+    case 'all-used':
+      return 'All used';
+    case 'few':
+      return 'A few left';
+    default:
+      return 'Plenty left';
+  }
 }
 
 /** "Renews Dec 1": first day of next month, read in UTC like the quota window. */
@@ -59,7 +64,7 @@ function row(
     feature,
     label,
     level,
-    status: usageMeterStatus(count),
+    status: usageMeterStatus(level),
     percentLeft: usageMeterPercentLeft(count),
   };
 }

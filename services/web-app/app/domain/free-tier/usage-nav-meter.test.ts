@@ -49,9 +49,9 @@ describe('usage meter levels', () => {
     expect(usageMeterLevel(count(4, 5))).toBe('few');
     expect(usageMeterLevel(count(5, 5))).toBe('all-used');
     expect(usageMeterLevel(count(1, 2))).toBe('few');
-    expect(usageMeterStatus(count(0, 5))).toBe('5 of 5 left');
-    expect(usageMeterStatus(count(4, 5))).toBe('1 of 5 left');
-    expect(usageMeterStatus(count(5, 5))).toBe('0 of 5 left');
+    expect(usageMeterStatus('plenty')).toBe('Plenty left');
+    expect(usageMeterStatus('few')).toBe('A few left');
+    expect(usageMeterStatus('all-used')).toBe('All used');
   });
 
   it('labels the renew date as a short UTC month', () => {
@@ -65,8 +65,8 @@ describe('usageMeterRows', () => {
   it('shows Lesson Planner and Reporter when both are available', () => {
     const rows = usageMeterRows(usage(), { lessonPlannerAvailable: true });
     expect(rows.map((r) => [r.label, r.status, r.percentLeft])).toEqual([
-      ['Lesson Planner', '4 of 5 left', 80],
-      ['Reporter', '2 of 2 left', 100],
+      ['Lesson Planner', 'Plenty left', 80],
+      ['Reporter', 'Plenty left', 100],
     ]);
   });
 

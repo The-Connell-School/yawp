@@ -185,7 +185,7 @@ test('monthly dashboard guidance, classes, advocate pack and keyboard/mobile dia
   await expect(meter).toContainText(/Renews [A-Z][a-z]{2} 1/);
   await expect(page.getByTestId('usage-meter-row-lesson-planner')).toBeVisible();
   await expect(page.getByTestId('usage-meter-row-reporter')).toBeVisible();
-  await expect(meter).toContainText(/\d+ of \d+ left/);
+  await expect(meter).not.toContainText(/\d+ of \d+/);
   await expect(page.getByTestId('usage-nav-ring-lesson-planner')).toHaveCount(0);
   await shot(page, 'monthly-dashboard-sidebar-meter-a');
   await page.keyboard.press('Escape');
