@@ -633,7 +633,7 @@ function TourSpotlight({
     width: window.innerWidth,
     height: window.innerHeight,
   }));
-  const [cardNode, setCardNode] = useState<HTMLDivElement | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(
     document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -725,7 +725,10 @@ function TourSpotlight({
   }, [highlightTargets.join('|'), cardTarget]);
 
   // Text wraps differently from step to step, so measure the card as drawn.
+  // A plain ref, not a callback ref kept in state: Radix hands the content a
+  // new composed ref on each render, which would set state on every render.
   useEffect(() => {
+    const cardNode = cardRef.current;
     if (!cardNode) return;
     const read = () => {
       const width = cardNode.offsetWidth;
@@ -741,7 +744,7 @@ function TourSpotlight({
     const ro = new ResizeObserver(read);
     ro.observe(cardNode);
     return () => ro.disconnect();
-  }, [cardNode]);
+  }, []);
 
   const anchor = rects[0] ?? null;
   const placement = stepCardPlacement(anchor, viewSize, cardSize, step.side);
@@ -789,7 +792,7 @@ function TourSpotlight({
       </PopoverPrimitive.Anchor>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
-          ref={setCardNode}
+          ref={cardRef}
           data-testid="guided-tour-step"
           aria-labelledby={titleId}
           side={placement === 'corner' ? 'top' : placement}
