@@ -131,6 +131,65 @@ export const TUTOR_TRADE =
  * is turned on. Only the parts that describe the form differ; the pedagogy,
  * the scale and the tutor copy are shared.
  */
+/**
+ * Teacher-facing copy when `exit-ticket-grading-v2` is on: the simplified
+ * builder and Reflection / Check Grading Assistants (whole points, not bands).
+ */
+export const GRADING_V2_ABOUT_COPY = {
+  twoWaysIntro:
+    'Hit New → Assignment, pick Reflection or Check for understanding, and edit the Prompt box until it says exactly what students will see.',
+  twoWays: [
+    {
+      mode: 'Reflection',
+      detail:
+        'What I learned, Most interesting, or Write your own. Graded reflections earn full credit for any honest answer (partial credit only when you set a minimum length).',
+    },
+    {
+      mode: 'Check for understanding',
+      detail:
+        'Explain a concept, Understand a text or source, or Write your own. Say whether there is a single correct answer; grading follows the answer or notes you enter.',
+    },
+  ],
+  reflectionIntro: 'A reflection starts from one of:',
+  focusIntro: 'A check starts from one of:',
+  desiredResponseLead:
+    'A check asks whether there is a single correct answer.',
+  desiredResponseDetail:
+    'Yes means the Grading Assistant matches one answer (with the rules in Part B). No means it judges content and reasoning against your notes, or against the question when you leave notes blank.',
+  scoringIntro:
+    'Every response gets feedback from the Reflection or Check Grading Assistant. What you choose is whether that score counts in the gradebook.',
+  scoringModes: [
+    {
+      label: 'Ungraded (the default)',
+      detail:
+        'Keeps it out of the gradebook. Students still get a comment, and you still see who engaged.',
+    },
+    {
+      label: 'Graded',
+      detail:
+        'Scores are whole points out of the total you set (default 5). Reflections are all-or-nothing unless you set a minimum length. Checks with one correct answer use full, half (for hedges), or zero credit.',
+    },
+  ],
+  scoringScaleIntro:
+    'Scores are points, not the old four-band Understanding scale. Existing tickets graded before the flag flipped keep their stored scores; new grading uses the assistants below.',
+  scoringScale: [
+    {
+      label: 'Reflection',
+      text: 'Full credit for honest engagement (partial only by minimum length). Zero for blank, placeholders, or topic-name-only replies.',
+    },
+    {
+      label: 'Check, single answer',
+      text: 'Full for the correct answer, half for hedging between answers, zero for a miss.',
+    },
+    {
+      label: 'Check, open',
+      text: 'Any whole number from zero through the point total, based on accuracy and reasoning.',
+    },
+  ],
+  lessonNotesNote:
+    'The simplified builder does not collect lesson notes; grading uses the prompt and the correct-answer or strong-answer box you fill in.',
+} as const;
+
 export const QUICK_BUILDER_COPY = {
   twoWaysIntro:
     'You never write the prompt from scratch. Hit New → Assignment, pick a reflection or a check, and the prompt students see is composed for you.',
