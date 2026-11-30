@@ -31,6 +31,8 @@ const WORKS: Array<{ names: RegExp; work: string; content: string }> = [
   { names: /\bthe glass castle\b/i, work: 'The Glass Castle', content: 'neglect and abuse' },
   { names: /\bcaged bird sings\b/i, work: 'I Know Why the Caged Bird Sings', content: 'sexual abuse of a child' },
   { names: /\brichard cory\b/i, work: 'Richard Cory', content: 'suicide' },
+  { names: /\bdulce et decorum est\b/i, work: 'Dulce et Decorum Est', content: 'a soldier\'s death in a gas attack, described closely' },
+  { names: /\bout,? out\b/i, work: '“Out, Out—”', content: 'a child\'s death in an accident' },
   { names: /\b1984\b|\bnineteen eighty-four\b/i, work: '1984', content: 'torture' },
   { names: /\bnarrative of the life\b|\bfrederick douglass\b/i, work: 'Narrative of the Life of Frederick Douglass', content: 'the violence of slavery, whipping and a racial slur' },
 ];

@@ -6,7 +6,7 @@
 import { describe, expect, test } from 'bun:test';
 import { checkQuotations } from './quotation-check.server';
 import type { RegisteredWork } from './source-texts-data';
-import { chooseCheckedAgainst, lessonQuotes, quotedPassagesIn, teacherPages, withCompanionsLabel, withQuotationsLabel, workNamedOnSlides } from './teacher-pages.server';
+import { checkedAgainstAvailable, chooseCheckedAgainst, lessonQuotes, quotedPassagesIn, teacherPages, withCompanionsLabel, withQuotationsLabel, workNamedOnSlides } from './teacher-pages.server';
 
 const PAGES = `Ships at a distance have every man's wish on board. For some they come in with the tide. For others they sail forever on the horizon, never out of sight, never landing until the Watcher turns his eyes away in resignation, his dreams mocked to death by Time. That is the life of men.
 
@@ -84,6 +84,14 @@ describe('the teacher’s pages as the text', () => {
     expect(chooseCheckedAgainst(dickinson, pages).kind).toBe('pages');
     expect(chooseCheckedAgainst(dickinson, null)).toEqual({ kind: 'registered', work: dickinson });
     expect(chooseCheckedAgainst(null, null)).toEqual({ kind: 'none' });
+  });
+
+  test('the teacher’s pages when Yawp!’s own copy cannot be had (Gatsby, Nov 30: Gutenberg down, the pages attached)', async () => {
+    const pages = teacherPages([upload()]);
+    expect((await checkedAgainstAvailable(registered(), pages, async () => null)).kind).toBe('pages');
+    expect((await checkedAgainstAvailable(registered(), pages, async () => ({ text: 'held' }))).kind).toBe('registered');
+    // No pages: the registered work stays, and its "could not get" line says so.
+    expect((await checkedAgainstAvailable(registered(), null, async () => null)).kind).toBe('registered');
   });
 });
 

@@ -121,15 +121,17 @@ function draftDay(days: Day[]): number | null {
  * counterclaim when no criterion grades it (Nov 30: both argument units
  * dropped it, so nothing was flagged).
  */
-export function untaughtCriteria(reply: string): { criteria: string[]; draft: number } | null {
+export function untaughtCriteria(reply: string): { criteria: string[]; draft: number | null } | null {
   const found = mapOf(reply);
   if (!found || !Array.isArray(found.map.rubric)) return null;
+  // No single drafting day when the essay is written a part a day (Of Mice and Men, Nov 30): only the counterclaim is checked.
   const draft = draftDay(found.map.days ?? []);
-  if (!draft) return null;
   const rubric = found.map.rubric as Array<{ criterion?: unknown; taughtOn?: unknown }>;
-  const criteria = rubric
-    .filter((item) => typeof item?.criterion === 'string' && !(typeof item.taughtOn === 'number' && item.taughtOn >= 1 && item.taughtOn < draft))
-    .map((item) => item.criterion as string);
+  const criteria = draft
+    ? rubric
+        .filter((item) => typeof item?.criterion === 'string' && !(typeof item.taughtOn === 'number' && item.taughtOn >= 1 && item.taughtOn < draft))
+        .map((item) => item.criterion as string)
+    : [];
   const argument = /\bargument(?:ative)?\b|\bpersuasive\b/i.test(text(found.map.endsWith));
   if (argument && !rubric.some((item) => /\bcounter/i.test(text(item?.criterion)))) criteria.push('A counterclaim answered (an argument essay needs one, and the rubric does not grade it)');
   return criteria.length ? { criteria, draft } : null;
@@ -143,7 +145,7 @@ export function withUntaughtNote(reply: string): string {
   if (!untaught || reply.includes(UNTAUGHT_LABEL)) return reply;
   const found = mapOf(reply)!;
   const at = found.match.index + found.match[0].length;
-  const line = `${UNTAUGHT_LABEL} ${untaught.criteria.map((criterion) => criterion.replace(/\.$/, '')).join('; ')}. Give each a day, or a named part of one, before Day ${untaught.draft}, or take it off the rubric.`;
+  const line = `${UNTAUGHT_LABEL} ${untaught.criteria.map((criterion) => criterion.replace(/\.$/, '')).join('; ')}. ${untaught.criteria.length > 1 ? 'Give each' : 'Give it'} a day, or a named part of one, before ${untaught.draft ? `Day ${untaught.draft}` : 'students draft'}, or take it off the rubric.`;
   const rest = reply.slice(at).replace(/^\s*/, '');
   return `${reply.slice(0, at)}\n\n${line}${rest ? `\n\n${rest}` : '\n'}`;
 }

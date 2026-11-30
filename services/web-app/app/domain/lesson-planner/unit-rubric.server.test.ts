@@ -80,3 +80,11 @@ it('an argument essay whose rubric grades no counterclaim is told so (Of Mice an
   const answered = withRubric(MICE.replace(/"endsWith": "[^"]*"/, '"endsWith": "An argument essay on the novel"'), [{ criterion: 'An arguable thesis', taughtOn: 10 }, { criterion: 'A counterclaim answered', taughtOn: 11 }]);
   expect(untaughtCriteria(answered)).toBeNull();
 });
+
+it('an essay written a part a day, with no drafting day, is still told it grades no counterclaim (Of Mice and Men, Nov 30)', () => {
+  const parts = readFileSync(join(import.meta.dir, 'fixtures/reply-mice-unit-e-nov-30.md'), 'utf8');
+  const untaught = untaughtCriteria(parts)!;
+  expect(untaught.draft).toBeNull();
+  expect(untaught.criteria).toEqual(['A counterclaim answered (an argument essay needs one, and the rubric does not grade it)']);
+  expect(withUntaughtNote(parts)).toContain('Give it a day, or a named part of one, before students draft, or take it off the rubric.');
+});

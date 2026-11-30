@@ -77,6 +77,23 @@ export function chooseCheckedAgainst(registered: RegisteredWork | null, pages: T
   return { kind: 'none' };
 }
 
+/**
+ * The teacher's pages when Yawp!'s own copy cannot be had (Nov 30: Project
+ * Gutenberg was down, the teacher attached the opening of The Great Gatsby,
+ * and the lesson still said "Add your pages with the paperclip"). A work
+ * Yawp! holds is checked against its own copy first; when that copy cannot be
+ * fetched in time, against the pages the teacher gave.
+ */
+export async function checkedAgainstAvailable(
+  registered: RegisteredWork | null,
+  pages: TeacherPages | null,
+  load: (work: RegisteredWork) => Promise<unknown | null>
+): Promise<CheckedAgainst> {
+  const chosen = chooseCheckedAgainst(registered, pages);
+  if (chosen.kind !== 'registered' || !pages) return chosen;
+  return (await load(chosen.work)) ? chosen : { kind: 'pages', ...pages };
+}
+
 const FENCE = /^\s*(```|~~~)/;
 
 /**

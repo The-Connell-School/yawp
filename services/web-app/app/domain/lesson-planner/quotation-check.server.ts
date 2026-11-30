@@ -1571,6 +1571,15 @@ async function preparedWork(
 }
 
 /** The work's text as the last check prepared it, if it is still kept. */
+/** The work's text, fetched and prepared now (kept for the check that follows), or null when it cannot be had. */
+export async function preparedWorkNow(work: RegisteredWork, options: { fetch?: Fetch; timeoutMs?: number } = {}): Promise<PreparedSource | null> {
+  try {
+    return await preparedWork(work, options);
+  } catch {
+    return null;
+  }
+}
+
 export function preparedSourceOf(work: RegisteredWork): PreparedSource | null {
   return prepared.get(work.id) ?? null;
 }

@@ -55,7 +55,7 @@ import {
   verifyLessonLinks,
 } from '~/domain/lesson-planner/lesson-links';
 import { verifyLessonResources } from '~/domain/lesson-planner/lesson-resource';
-import { chooseCheckedAgainst, teacherPages, withCompanionsLabel, withQuotationsLabel } from '~/domain/lesson-planner/teacher-pages.server';
+import { checkedAgainstAvailable, teacherPages, withCompanionsLabel, withQuotationsLabel } from '~/domain/lesson-planner/teacher-pages.server';
 import { getLessonPlannerReviewFlags } from '~/domain/feature-flags/feature-flags.server';
 import { withResolvedPictures } from '~/domain/lesson-planner/picture-lookup.server';
 import { withoutArtTalk } from '~/domain/lesson-planner/reply-art-talk';
@@ -78,7 +78,7 @@ import { passageNotInHand } from '~/domain/lesson-planner/passage-in-hand';
 import { passageWithoutGlosses } from '~/domain/lesson-planner/passage-glosses';
 import { checkDuringProblems, modelFirstProblems, startersProblems } from '~/domain/lesson-planner/shape-checks';
 import { fileLaterHandout } from '~/domain/lesson-planner/file-later-handout.server';
-import { checkQuotations, preparedSourceOf, withQuotationCheck } from '~/domain/lesson-planner/quotation-check.server';
+import { checkQuotations, preparedSourceOf, preparedWorkNow, withQuotationCheck } from '~/domain/lesson-planner/quotation-check.server';
 import { withFactCheck } from '~/domain/lesson-planner/fact-check.server';
 import { factCheckCall } from '~/domain/lesson-planner/fact-check-model.server';
 import { fetchWorkText, sourceTextFailure, warmSourceTexts, workForText } from '~/domain/lesson-planner/source-texts.server';
@@ -997,7 +997,8 @@ async function turnAction({ request }: ActionFunctionArgs) {
         // The teacher's own pages (plan item 12, Nov 23): for a work Yawp! does
         // not hold whole, what the teacher uploaded is the text, and every
         // quotation is checked and corrected against it.
-        const against = chooseCheckedAgainst(registeredWork, teacherPages(sources));
+        // Yawp!'s own copy first; the teacher's pages when it cannot be had (Nov 30).
+        const against = await checkedAgainstAvailable(registeredWork, teacherPages(sources), (work) => preparedWorkNow(work));
         const checkedWork = against.kind === 'none' ? null : against.work;
         const checkQuotes = async (text: string) =>
           against.kind === 'pages'
