@@ -14,7 +14,6 @@ import {
   Check,
   ChevronRight,
   Copy,
-  Heart,
   Lock,
   Microscope,
   Plus,
@@ -51,6 +50,7 @@ import {
   useFreeTierAssignmentCarousel,
 } from '~/components/free-tier/free-tier-assignment-carousel';
 import { LockedTeachingControl } from '~/components/free-tier/locked-teaching-control';
+import { FreeTierAnnouncements } from '~/components/free-tier/free-tier-announcements';
 import { FreeTierGettingStartedTimeline } from '~/components/free-tier/free-tier-getting-started-timeline';
 import {
   FREE_TIER_NEEDS_GRADING_DOCUMENTS_HREF,
@@ -1034,29 +1034,6 @@ export function lessonPlannerPausedPlaceholder(usage: FreeAccountUsage): string 
   return `Lesson Planner is paused until ${renews}.`;
 }
 
-export function AdvocatePackEntry() {
-  return (
-    <section
-      className="rounded-xl border bg-popover p-5 shadow-sm"
-      data-testid="free-tier-advocate-rail"
-    >
-      <span
-        aria-hidden
-        className="mb-3 flex size-10 items-center justify-center rounded-full bg-secondary"
-      >
-        <Heart size={18} className="text-foreground/80" />
-      </span>
-      <p className="text-sm leading-snug text-foreground">
-        Loving what Yawp! is doing for your students? Tell a colleague. They can
-        start their own free classroom.
-      </p>
-      <Button asChild variant="secondary" block className="mt-4">
-        <Link to="/app/advocate-pack">Share with a colleague</Link>
-      </Button>
-    </section>
-  );
-}
-
 export function FreeAccountRail({
   usage,
   classStarterAssignmentTypeId,
@@ -1078,7 +1055,7 @@ export function FreeAccountRail({
           classStarterAssignmentTypeId={classStarterAssignmentTypeId}
         />
       ) : null}
-      {showAdvocatePack ? <AdvocatePackEntry /> : null}
+      {showAdvocatePack ? <FreeTierAnnouncements /> : null}
     </div>
   );
 }
