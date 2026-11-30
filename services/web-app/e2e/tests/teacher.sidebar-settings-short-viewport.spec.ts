@@ -55,9 +55,9 @@ test.describe('App sidebar on short desktop viewports', () => {
 
       await page.getByText('Settings', { exact: true }).click();
       await expect(
-        page.getByRole('button', { name: 'Logout', exact: true })
+        page.getByRole('button', { name: 'Log out', exact: true })
       ).toBeVisible();
-      await page.getByRole('button', { name: 'Logout', exact: true }).click();
+      await page.getByRole('button', { name: 'Log out', exact: true }).click();
       await page.waitForURL('**/auth/login');
     });
   }
@@ -84,11 +84,11 @@ test.describe('App sidebar on short desktop viewports', () => {
 
     await page.getByTestId('app-nav-settings').click({ force: true });
     await expect(
-      page.getByRole('button', { name: 'Logout', exact: true })
+      page.getByRole('button', { name: 'Log out', exact: true })
     ).toBeVisible();
   });
 
-  test('collapse arrow and labels row toggle, and reload keeps the preference', async ({
+  test('collapse arrow toggles, and reload keeps the preference', async ({
     page,
     signIn,
     e2eContext,
@@ -122,22 +122,37 @@ test.describe('App sidebar on short desktop viewports', () => {
     await expanded;
     await expect(nav).not.toHaveClass(/items-center/);
 
-    const hidden = waitForNavPost();
-    await page.getByRole('button', { name: 'Hide labels' }).click();
-    await hidden;
-    await expect(nav).toHaveClass(/items-center/);
     await page.reload();
-    await expect(nav).toHaveClass(/items-center/);
-
-    const shown = waitForNavPost();
-    await page.getByRole('button', { name: 'Show labels' }).click();
-    await shown;
     await expect(nav).not.toHaveClass(/items-center/);
-    await page.reload();
+    await expect(page.getByRole('button', { name: 'Hide labels' })).toHaveCount(0);
     await expect(nav).not.toHaveClass(/items-center/);
   });
 
-  test('Need help opens Gmail, mail app, and copy actions', async ({
+  test('footer has only Help and Settings; Settings holds Log out', async ({
+    page,
+    signIn,
+    e2eContext,
+  }) => {
+    await signIn(e2eContext.teacherEmail, TEACHER_PASSWORD);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/app');
+    const footer = page.locator('[data-app-shell] > nav > div.flex.shrink-0');
+    await expect(footer.getByRole('button', { name: 'Help', exact: true })).toBeVisible();
+    await expect(footer.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
+    await expect(footer.getByRole('button')).toHaveCount(2);
+    await expect(page.getByRole('button', { name: 'Need help?' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Hide labels' })).toHaveCount(0);
+
+    await page.getByTestId('app-nav-settings').click();
+    await expect(
+      page.getByText(
+        'Shows only this year’s classes and grading. Students always keep their earlier work.'
+      )
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Log out', exact: true })).toBeVisible();
+  });
+
+  test('Help opens Gmail, mail app, and copy actions', async ({
     page,
     signIn,
     e2eContext,
@@ -152,7 +167,7 @@ test.describe('App sidebar on short desktop viewports', () => {
     await expect(page.locator('a[href="mailto:support@yawp.school"]')).toHaveCount(
       0
     );
-    await page.getByRole('button', { name: 'Need help?' }).click();
+    await page.getByRole('button', { name: 'Help', exact: true }).click();
     const gmail = page.getByTestId('app-nav-need-help-gmail');
     await expect(gmail).toBeVisible();
     await expect(gmail).toHaveAttribute('href', /mail\.google\.com/);

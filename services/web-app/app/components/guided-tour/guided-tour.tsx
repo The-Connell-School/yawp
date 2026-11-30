@@ -61,7 +61,7 @@ const STEP_CARD_HEIGHT = 240;
 const STEP_CARD_WIDTH = 396;
 /** Room left around the spotlighted element, in pixels. */
 const SPOTLIGHT_PADDING = 8;
-/** Sent by the "Tour this page" button in the sidebar. */
+/** Sent by the "Tour this page" item in the sidebar Settings menu. */
 const START_EVENT = 'yawp:page-tour-start';
 /** Sent by "Restart all tours" once the server has forgotten them. */
 const RESET_EVENT = 'yawp:page-tour-reset';
@@ -744,7 +744,7 @@ function TourSpotlight({
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             if (returnFocusRef.current?.isConnected) returnFocusRef.current.focus();
-            else document.querySelector<HTMLElement>('[aria-label="Tour this page"], [data-testid="document-actions-menu"]')?.focus();
+            else document.querySelector<HTMLElement>('[aria-label="Tour this page"], button[aria-label="Settings"], [data-testid="document-actions-menu"]')?.focus();
           }}
           onInteractOutside={(event) => event.preventDefault()}
           className="z-50 w-[min(380px,calc(100vw-32px))] rounded-xl border bg-popover p-5 text-popover-foreground shadow-lg outline-none animate-in fade-in-0 zoom-in-95 motion-reduce:animate-none print:hidden"

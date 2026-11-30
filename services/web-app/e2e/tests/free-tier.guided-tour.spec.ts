@@ -324,6 +324,7 @@ test.describe.serial('Free tier guided tour', () => {
       page.getByRole('dialog', { name: /Welcome to My Classes/i })
     ).toHaveCount(0);
 
+    await page.getByTestId('app-nav-settings').click();
     await shot(page, 'page-replay-control');
     await page.getByRole('button', { name: 'Tour this page' }).click();
     await expect(page.getByTestId('guided-tour-step')).toContainText(
@@ -632,16 +633,18 @@ test.describe.serial('Free tier guided tour', () => {
     await expect(welcome).toBeVisible();
     expect(await welcome.evaluate(el => getComputedStyle(el).animationName)).toBe('none');
     await welcome.getByRole('button', { name: 'Skip', exact: true }).click();
+    await page.getByTestId('app-nav-settings').click();
     const replay = page.getByRole('button', { name: 'Tour this page', exact: true });
     await replay.focus();
     await page.keyboard.press('Enter');
+    await expect(replay).toHaveCount(0);
     const step = page.getByTestId('guided-tour-step');
     await expect(step.getByRole('button', { name: 'Next', exact: true })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(step.getByRole('button', { name: 'Close tour' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(step).toBeHidden();
-    await expect(replay).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeFocused();
   });
 
   test('read-only impersonation hides controls and rejects completion and reset', async ({ page, context }) => {
@@ -677,6 +680,7 @@ test.describe.serial('Free tier guided tour', () => {
     await expect(page.getByTestId('guided-tour-welcome')).toHaveCount(0);
     await page.goto('/app/assignments');
     await expect(page.getByTestId('guided-tour-welcome')).toHaveCount(0);
+    await page.getByTestId('app-nav-settings').click();
     await page.getByRole('button', { name: 'Tour this page' }).click();
     await expect(page.getByTestId('guided-tour-spotlight')).toBeVisible();
   });

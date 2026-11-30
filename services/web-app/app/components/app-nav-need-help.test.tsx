@@ -43,16 +43,9 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-function AppShellFooter({
-  withUsage,
-  navExpanded,
-}: {
-  withUsage: boolean;
-  navExpanded: boolean;
-}) {
+function AppShellFooter({ navExpanded }: { navExpanded: boolean }) {
   return (
     <div className="flex shrink-0 flex-col justify-end">
-      {withUsage ? <div data-testid="free-tier-sidebar-usage" /> : null}
       <AppNavNeedHelp navExpanded={navExpanded} />
       <div data-testid="app-nav-settings">Settings</div>
     </div>
@@ -64,10 +57,11 @@ describe('AppNavNeedHelp', () => {
     const container = renderTree(<AppNavNeedHelp navExpanded />);
     const row = footerLink(container);
     expect(row).not.toBeNull();
-    expect(row!.textContent).toContain('Need help?');
+    expect(row!.textContent).toContain('Help');
+    expect(row!.textContent).not.toContain('Need help?');
     const trigger = row!.closest('button');
     expect(trigger).not.toBeNull();
-    expect(trigger!.getAttribute('aria-label')).toBe('Need help?');
+    expect(trigger!.getAttribute('aria-label')).toBe('Help');
     expect(trigger!.getAttribute('aria-haspopup')).toBe('dialog');
     expect(container.querySelector('a[href^="mailto:"]')).toBeNull();
   });
@@ -81,8 +75,8 @@ describe('AppNavNeedHelp', () => {
     const container = renderTree(<AppNavNeedHelp navExpanded={false} />);
     const row = footerLink(container);
     expect(row).not.toBeNull();
-    expect(row!.textContent).not.toContain('Need help?');
-    expect(row!.closest('button')!.getAttribute('aria-label')).toBe('Need help?');
+    expect(row!.textContent).not.toContain('Help');
+    expect(row!.closest('button')!.getAttribute('aria-label')).toBe('Help');
   });
 
   test('menu offers Gmail, the mail app, and copy', () => {
@@ -156,23 +150,14 @@ describe('AppNavNeedHelp', () => {
     ).toContain('Copied!');
   });
 
-  test('renders above Settings with or without the free-tier Usage row', () => {
-    for (const withUsage of [true, false] as const) {
-      const container = renderTree(
-        <AppShellFooter withUsage={withUsage} navExpanded />
-      );
-      const ids = [...container.querySelectorAll('[data-testid]')].map((el) =>
-        el.getAttribute('data-testid')
-      );
-      const needHelpIndex = ids.indexOf('app-nav-need-help');
-      const settingsIndex = ids.indexOf('app-nav-settings');
-      expect(needHelpIndex).toBeGreaterThan(-1);
-      expect(settingsIndex).toBeGreaterThan(needHelpIndex);
-      if (withUsage) {
-        const usageIndex = ids.indexOf('free-tier-sidebar-usage');
-        expect(usageIndex).toBeGreaterThan(-1);
-        expect(needHelpIndex).toBeGreaterThan(usageIndex);
-      }
-    }
+  test('renders above Settings as one of the two footer rows', () => {
+    const container = renderTree(<AppShellFooter navExpanded />);
+    const ids = [...container.querySelectorAll('[data-testid]')].map((el) =>
+      el.getAttribute('data-testid')
+    );
+    const helpIndex = ids.indexOf('app-nav-need-help');
+    const settingsIndex = ids.indexOf('app-nav-settings');
+    expect(helpIndex).toBeGreaterThan(-1);
+    expect(settingsIndex).toBeGreaterThan(helpIndex);
   });
 });
