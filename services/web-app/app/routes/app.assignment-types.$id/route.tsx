@@ -1500,7 +1500,9 @@ export default function AppAssignmentTypesIdRoute() {
         {/* Brian's landing page replaces every block from here to the
             library: the old directions and the Modules accordion. */}
         {!landingPage && data.showAboutExitTicket ? (
-          <AboutExitTicket />
+          <AboutExitTicket
+            gradingV2={data.exitTicketRevisedBuilderEnabled}
+          />
         ) : null}
         {!landingPage && data.promptLibrary ? (
           <div data-tour="type-directions">
