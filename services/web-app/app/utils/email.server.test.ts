@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 
 const sesSend = mock();
@@ -39,6 +41,7 @@ const envKeys = [
   'NODE_ENV',
   'RESEND_API_KEY',
   'RESEND_FROM_EMAIL',
+  'SES_CONFIGURATION_SET',
   'SES_FROM_EMAIL',
   'YAWP_ENVIRONMENT',
 ] as const;
@@ -150,6 +153,39 @@ describe('sendEmail', () => {
       },
     });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test('stamps the SES configuration set so a bounce can reach the events endpoint', async () => {
+    process.env.EMAIL_PROVIDER = 'ses';
+    process.env.AWS_REGION = 'us-east-1';
+    process.env.RESEND_FROM_EMAIL = 'info@yawp.school';
+    process.env.SES_CONFIGURATION_SET = 'yawp-production-mail';
+    sesSend.mockResolvedValue({ MessageId: 'ses-message-id' });
+
+    await sendEmail({
+      to: 'admin@school.example',
+      subject: 'Please approve',
+      html: '<p>Approve</p>',
+      text: 'Approve',
+    });
+
+    const command = sesSend.mock.calls[0]?.[0] as MockSendEmailCommand;
+    expect(command.input).toMatchObject({
+      ConfigurationSetName: 'yawp-production-mail',
+    });
+
+    const infra = readFileSync(
+      join(import.meta.dir, '../../../../infra/main.tf'),
+      'utf8',
+    );
+    expect(infra).toContain('SES_CONFIGURATION_SET');
+    expect(infra).toContain('aws_sesv2_configuration_set');
+    expect(infra).toContain('aws_sesv2_configuration_set_event_destination');
+    expect(infra).toContain('aws_sns_topic_subscription');
+    expect(infra).toContain('/api/email/events');
+    expect(infra).toContain('"BOUNCE"');
+    expect(infra).toContain('"COMPLAINT"');
+    expect(infra).toContain('"REJECT"');
   });
 
   test('logs email_delivery_failed when SES rejects without throwing', async () => {
