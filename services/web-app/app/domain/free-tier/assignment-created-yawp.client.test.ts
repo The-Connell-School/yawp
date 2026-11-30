@@ -33,7 +33,7 @@ describe('assignment-created-yawp.client', () => {
   });
 
   test('does nothing on the server', () => {
-    expect(celebrateAssignmentCreated(undefined)).toBe(false);
-    expect(() => onAssignmentCreatedYawp(() => {}, undefined)()).not.toThrow();
+    expect(celebrateAssignmentCreated(null)).toBe(false);
+    expect(() => onAssignmentCreatedYawp(() => {}, null)()).not.toThrow();
   });
 });

@@ -10,12 +10,12 @@
  */
 export const ASSIGNMENT_CREATED_YAWP_EVENT = 'yawp:assignment-created';
 
-function browserTarget(): EventTarget | undefined {
-  return typeof window === 'undefined' ? undefined : window;
+function browserTarget(): EventTarget | null {
+  return typeof window === 'undefined' ? null : window;
 }
 
 export function celebrateAssignmentCreated(
-  target: EventTarget | undefined = browserTarget()
+  target: EventTarget | null = browserTarget()
 ): boolean {
   if (!target) return false;
   target.dispatchEvent(new Event(ASSIGNMENT_CREATED_YAWP_EVENT));
@@ -24,7 +24,7 @@ export function celebrateAssignmentCreated(
 
 export function onAssignmentCreatedYawp(
   listener: () => void,
-  target: EventTarget | undefined = browserTarget()
+  target: EventTarget | null = browserTarget()
 ): () => void {
   if (!target) return () => {};
   target.addEventListener(ASSIGNMENT_CREATED_YAWP_EVENT, listener);
