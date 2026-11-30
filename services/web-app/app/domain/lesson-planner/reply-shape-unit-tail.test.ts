@@ -41,3 +41,8 @@ it('keeps a warning that is not headed "Care note" (it may be the map\'s only on
   const reply = `Lead.\n\n${board}\n\nThe Narrative includes graphic whippings and a racial slur; talk with students on day 1 and point them to the school counselor.\n\n**Before you build:**\n\n1. Yes?`;
   expect(withUnitTail(reply)).toContain('graphic whippings and a racial slur');
 });
+
+it('keeps the line naming what is graded and not yet taught (S8)', () => {
+  const reply = `Lead.\n\n${board}\n\n**Not yet taught before students draft:** Quotations woven into your own sentences. Give each a day before Day 12.\n\n**Before you build:**\n\n1. Yes?`;
+  expect(withUnitTail(reply)).toBe(reply);
+});

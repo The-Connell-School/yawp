@@ -294,3 +294,22 @@ test('a unit says what it is built for, and every day built from it carries it (
   expect(outcome.unit.builtFor).toBe('Leave with: a claim about when the law should be defied · mostly writing');
   expect(buildDayRequest(outcome.unit, outcome.unit.days[0]!)).toContain('The unit is built for: Leave with: a claim about when the law should be defied');
 });
+
+describe('a unit map\'s rubric (S8: built backward, every criterion taught before it is graded; Nov 29)', () => {
+  const map = (rubric: unknown) => JSON.stringify({ title: 'Of Mice and Men', days: [{ day: 1, title: 'Open', objective: 'o', students: 's' }], rubric });
+
+  test('reads criteria with the day each is taught, and bare lines as criteria', () => {
+    const read = validateUnitPlan(map([{ criterion: 'An arguable claim', taughtOn: 9 }, 'Quotations woven into your sentences', { skill: 'A counterclaim answered', day: '11' }]));
+    expect(read.ok && read.unit.rubric).toEqual([
+      { criterion: 'An arguable claim', taughtOn: 9 },
+      { criterion: 'Quotations woven into your sentences' },
+      { criterion: 'A counterclaim answered', taughtOn: 11 },
+    ]);
+  });
+
+  test('never costs the map: a rubric it cannot read is left off', () => {
+    const read = validateUnitPlan(map('a rubric in prose'));
+    expect(read.ok).toBe(true);
+    expect(read.ok && read.unit.rubric).toBeUndefined();
+  });
+});

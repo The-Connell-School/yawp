@@ -195,6 +195,7 @@ const SETS: Record<Genre, GenreSet> = {
       'Every chapter accounted for. Each chapter is assigned, or skipped with a reason, at a pace a class can keep (about 15 to 20 pages a night).',
       'A tracker across the unit: a topic tracker for literature, an argument tracker for nonfiction (claim, evidence, appeal to the audience of the time). Students turn it into their own statement before they draft.',
       'Care for the whole book. Day 1 warns of hard content anywhere in the book, with respectful words to use.',
+      'Built backward (S8). The map carries `rubric`: three to five criteria the final piece is graded on, in students\' words ("An arguable claim about the novel", "Quotations woven into your own sentences", "A counterclaim answered"), each with `taughtOn`, the day it is first taught with a model and practised: `"rubric": [{ "criterion": "…", "taughtOn": 9 }]`. Every criterion is taught before students draft: each move the final piece needs (an arguable claim, choosing and integrating a quotation, analysing it, a counterclaim) has a day, or a named part of one, before the drafting day. A day that only says "draft" or "revise" teaches nothing new.',
     ],
     off: [],
     read: ['The map\'s day titles and the essay prompt never state a theme; the tracker collects what students find.'],

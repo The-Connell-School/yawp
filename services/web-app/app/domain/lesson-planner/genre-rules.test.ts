@@ -96,3 +96,12 @@ describe('genre sets after the fiction round (Nov 28): the world slide and spoil
     });
   }
 });
+
+describe('the unit set after the Nov 29 units: built backward, with a rubric', () => {
+  it('asks for a rubric with the day each criterion is taught, every one before the drafting day', () => {
+    const unit = genreRulesSection('unit').join('\n');
+    expect(unit).toContain('`rubric`');
+    expect(unit).toContain('`taughtOn`');
+    expect(unit).toContain('before the drafting day');
+  });
+});

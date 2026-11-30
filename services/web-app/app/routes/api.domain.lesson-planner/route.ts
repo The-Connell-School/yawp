@@ -66,6 +66,7 @@ import { withWriteSlidesAsFiled } from '~/domain/lesson-planner/write-slides-fil
 import { withDeckMatchingPlan } from '~/domain/lesson-planner/deck-plan-minutes';
 import { periodOf, planFittingPeriod } from '~/domain/lesson-planner/plan-fit';
 import { readGenre } from '~/domain/lesson-planner/genre-rules';
+import { needsRubric, RUBRIC_SCHEMA, rubricFor, withRubric, withUntaughtNote } from '~/domain/lesson-planner/unit-rubric.server';
 import { claimStartersIn, STARTER_QUESTIONS_SCHEMA, starterQuestionsFor, withStarterQuestions } from '~/domain/lesson-planner/starter-questions.server';
 import { needsWorldSlide, WORLD_SLIDE_SCHEMA, withWorldScenesPictured, withWorldSlideAdded, worldSlideFor } from '~/domain/lesson-planner/world-slide.server';
 import { isLiterature, meaningProblems } from '~/domain/lesson-planner/meaning-check.server';
@@ -1024,11 +1025,14 @@ async function turnAction({ request }: ActionFunctionArgs) {
         // or a literature lesson whose every starter is a claim.
         const startersToAsk = genreRules && (/```yawp-unit\b/.test(reply) || isLiterature(askedSoFar)) && claimStartersIn(reply).length > 0;
         const askStarters = startersToAsk ? factCheckCall(attribution, { schema: STARTER_QUESTIONS_SCHEMA as unknown as Record<string, unknown>, feature: 'lesson-planner-starter-questions', maxTokens: 1_500 }) : undefined;
-        const [facts, meaning, world, starterQuestions] = await Promise.all([
+        // A unit built backward (S8, Nov 29): a map with no rubric gets one.
+        const askRubric = genreRules && needsRubric(reply) ? factCheckCall(attribution, { schema: RUBRIC_SCHEMA as unknown as Record<string, unknown>, feature: 'lesson-planner-unit-rubric', maxTokens: 1_200 }) : undefined;
+        const [facts, meaning, world, starterQuestions, rubric] = await Promise.all([
           askFacts ? withFactCheck(reply, askFacts, { protect: [...quoted.verified, ...companions.verified] }) : Promise.resolve({ reply, applied: [], flagged: [] }),
           askMeaning ? meaningProblems(reply, askMeaning) : Promise.resolve([]),
           worldSlideFor(reply, genre, turn.message, askWorld),
           starterQuestionsFor(reply, askStarters),
+          rubricFor(reply, askRubric),
         ]);
         reply = facts.reply;
         // Fix it, don't flag it (plan item 1, Nov 22): what the checks found
@@ -1112,6 +1116,8 @@ async function turnAction({ request }: ActionFunctionArgs) {
         reply = excerpts.reply;
         if (world) reply = withWorldSlideAdded(reply, world);
         reply = withStarterQuestions(reply, starterQuestions);
+        // What the rubric grades and no day before drafting teaches, said once after the board.
+        if (genreRules) reply = withUntaughtNote(withRubric(reply, rubric));
         reply = withCheckNote(reply, [
           // The shape is checked again below, so its problems are not carried over.
           ...(repair.left as Array<Problem & { note?: string }>).filter((problem) => !firstStructural.includes(problem as Problem & { note: string })).map((problem) => problem.note ?? problem.what),
@@ -1146,6 +1152,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
           meaningFound: meaning.length,
           worldSlide: world ? 1 : 0,
           starterQuestions: starterQuestions?.questions.length ?? 0,
+          rubricWritten: rubric?.length ?? 0,
           repaired,
           excerptsFromSource: excerpts.rewritten,
           companions: companions.used.map((companion) => companion.id).join(',') || 'none',

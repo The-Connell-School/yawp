@@ -99,6 +99,37 @@ const unitPlanSchema = z
      * the companion texts. Shown on the board and carried into every day.
      */
     builtFor: cell.optional(),
+    /**
+     * What the final piece is graded on, and the day each part is taught
+     * (S8, Nov 29 units: no map had a rubric, and each graded a skill it
+     * never taught). A criterion written as a bare line is a criterion.
+     */
+    rubric: z
+      .preprocess(
+        (value) =>
+          Array.isArray(value)
+            ? value.map((item) =>
+                typeof item === 'string'
+                  ? { criterion: item }
+                  : item && typeof item === 'object'
+                    ? rename(item as Record<string, unknown>, { skill: 'criterion', name: 'criterion', text: 'criterion', day: 'taughtOn', taught: 'taughtOn' })
+                    : item
+              )
+            : value,
+        z
+          .array(
+            z
+              .object({
+                criterion: cell,
+                taughtOn: z.coerce.number().int().min(1).max(MAX_DAYS).optional(),
+              })
+              .strip()
+          )
+          .min(1)
+          .max(6)
+      )
+      .optional()
+      .catch(undefined),
     days: z.array(daySchema).min(1).max(MAX_DAYS),
   })
   .strip();
@@ -140,6 +171,7 @@ const UNIT_ALIASES: Record<string, string> = {
   finalAssignment: 'endsWith',
   summative: 'endsWith',
   endsIn: 'endsWith',
+  criteria: 'rubric',
 };
 
 function rename(

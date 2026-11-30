@@ -299,7 +299,7 @@ export function withUnitTail(reply: string): string {
       if (CARE_LINE.test(text)) {
         care.push({ fenced: false, text });
         changed = true;
-      } else if (/^(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|\*\*Before you build|>|\|)/i.test(text) || BUILD_LINE.test(text)) kept.push(paragraph);
+      } else if (/^(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|\*\*Before you build|\*\*Not yet taught|>|\|)/i.test(text) || BUILD_LINE.test(text)) kept.push(paragraph);
       else changed = true;
     }
     after.push({ fenced: false, text: kept.join('\n\n') });

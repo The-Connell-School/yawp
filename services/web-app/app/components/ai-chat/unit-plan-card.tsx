@@ -15,6 +15,7 @@ import {
   Flag,
   Gavel,
   Hammer,
+  ListChecks,
   MessagesSquare,
   PenLine,
   Presentation,
@@ -203,6 +204,23 @@ export function UnitPlanCard({
             {unit.endsWith}
           </span>
         </p>
+      ) : null}
+      {unit.rubric?.length ? (
+        // What the final piece is graded on, and the day each part is taught (S8, Nov 29).
+        <div data-testid="unit-rubric" className="border-t border-primary/20 bg-primary/[0.03] px-4 py-2.5 text-xs text-muted-foreground">
+          <p className="flex items-center gap-2 font-medium text-foreground">
+            <ListChecks size={13} className="shrink-0 text-primary" aria-hidden />
+            Graded on
+          </p>
+          <ul className="mt-1 space-y-0.5 pl-5">
+            {unit.rubric.map((item) => (
+              <li key={item.criterion} className="list-disc">
+                {item.criterion}
+                {item.taughtOn ? <span className="text-muted-foreground/80"> · taught Day {item.taughtOn}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
     </div>
   );
