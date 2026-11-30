@@ -72,6 +72,7 @@ import { exitTicketsFor, exitTicketsToAdd, EXIT_TICKETS_SCHEMA, withExitTicketAn
 import { withShortQuotesInTextForm } from '~/domain/lesson-planner/short-quotes';
 import { companionDays, withCareOnDayOne, withTaughtOnChecked, withTrackerOnReadingDays, withUnitNotes } from '~/domain/lesson-planner/unit-shape';
 import { COMPANION_TEXTS } from '~/domain/lesson-planner/companion-texts-data';
+import { clipAskedNotGiven, companionWritingProblems, withBuiltForWhenNotAsked } from '~/domain/lesson-planner/companion-lesson-checks';
 import { needsRubric, RUBRIC_SCHEMA, rubricFor, withRubric, withUntaughtNote } from '~/domain/lesson-planner/unit-rubric.server';
 import { claimStartersIn, STARTER_QUESTIONS_SCHEMA, starterQuestionsFor, withStarterQuestions } from '~/domain/lesson-planner/starter-questions.server';
 import { needsWorldSlide, WORLD_SLIDE_SCHEMA, withWorldScenesPictured, withWorldSlideAdded, worldSlideFor } from '~/domain/lesson-planner/world-slide.server';
@@ -1065,7 +1066,10 @@ async function turnAction({ request }: ActionFunctionArgs) {
         // A registered work whose copy could not be had checked nothing (Gatsby, Nov 30:
         // Gutenberg down, a passage printed from memory and corrupted went out unflagged).
         const textInHand = against.kind === 'pages' || (against.kind === 'registered' && preparedSourceOf(against.work) !== null);
+        // A companion the teacher chose or asked for: its lesson's writing uses both texts (D3, Nov 30).
+        const pairedCompanions = companionNotChosen ? [] : companions.used.map((companion) => companion.title);
         const structural = (text: string): Array<Problem & { note: string }> => [
+          ...companionWritingProblems(text, pairedCompanions),
           // No reading without the reading (R9, S1): a passage students mark is in their hands.
           ...passageNotInHand(text),
           // The passage's hard words glossed where students meet them (R5, S5).
@@ -1138,6 +1142,8 @@ async function turnAction({ request }: ActionFunctionArgs) {
         reply = excerpts.reply;
         if (world) reply = withWorldSlideAdded(reply, world);
         reply = withStarterQuestions(reply, starterQuestions);
+        // The card was due and the lesson came without it: it says so (D2, Nov 30).
+        reply = withBuiltForWhenNotAsked(reply, Boolean(askPurpose));
         reply = withExitTickets(withCastLines(reply, castLines), exitTickets);
         // Short quotations in the text's own words (B8, Nov 30: "reserves all judgments").
         const shortQuotes = withShortQuotesInTextForm(reply, checkedSource?.text ?? null);
@@ -1158,6 +1164,8 @@ async function turnAction({ request }: ActionFunctionArgs) {
           ...structural(reply).map((problem) => problem.note),
           ...(slotted.slots ? ['The handout has a slot where the passage goes: Yawp! could not check it against the book, so print it from your copy.'] : []),
           ...stillMisplaced.map((miss) => `“${miss.quote.slice(0, 80)}${miss.quote.length > 80 ? '…' : ''}” is in ${miss.actual}, not ${miss.claimed}.`),
+          // A clip asked for, and a text given (D1, Nov 30).
+          ...(clipAskedNotGiven(askedSoFar, reply) ? [clipAskedNotGiven(askedSoFar, reply)!] : []),
         ]);
         // What the quotations were checked against, or that they were not and
         // how to fix it (Kevin, Nov 23). A text that could not be had in time
@@ -1196,6 +1204,8 @@ async function turnAction({ request }: ActionFunctionArgs) {
           companionCorrected: companions.corrected,
           leftForTeacher: repair.left.length + stillMisplaced.length,
           ms: Date.now() - checkedAt,
+          // How long the planner took to write it, before the checks (E3, Nov 30).
+          writeMs: checkedAt - startedAt,
         };
         // eslint-disable-next-line no-console
         console.info(
