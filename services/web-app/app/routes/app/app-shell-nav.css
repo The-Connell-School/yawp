@@ -78,7 +78,16 @@
   --tw-ring-color: #1d1d1b;
 }
 
+/* Hover: a soft grey pill behind the link (restores the light hover tint the
+   menu had before the Nov 14 app-shell restyle). The current page stays white. */
+[data-app-shell] > nav .app-sidebar-link {
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
 [data-app-shell] > nav .app-sidebar-link:hover {
+  background: rgba(29, 29, 27, 0.06) !important;
   color: #1d1d1b;
 }
 
