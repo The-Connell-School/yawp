@@ -1,4 +1,8 @@
 import { useFreeAccountUsage } from '~/components/free-account-usage';
+import {
+  CALENDAR_DATE_MAX,
+  CALENDAR_DATE_MIN,
+} from '~/utils/calendar-date';
 import { freeAssignmentKindUsageMeta } from '~/domain/free-tier/inapp-usage';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type * as React from 'react';
@@ -1777,6 +1781,8 @@ export function AssignmentCreationSheetContent({
               id="assignment-create-post-at"
               name="postAt"
               type="date"
+              min={CALENDAR_DATE_MIN}
+              max={CALENDAR_DATE_MAX}
               value={postAt}
               onChange={(event) => setPostAt(event.target.value)}
               disabled={isSaving}
@@ -1790,6 +1796,8 @@ export function AssignmentCreationSheetContent({
               id="assignment-create-due-at"
               name="dueAt"
               type="date"
+              min={CALENDAR_DATE_MIN}
+              max={CALENDAR_DATE_MAX}
               value={dueAt}
               onChange={(event) => setDueAt(event.target.value)}
               disabled={isSaving}

@@ -1,5 +1,6 @@
 import { ClassCodeInput } from '~/components/class-code-input';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { classManageSheetShouldClose } from './class-manage-sheet-close';
 import { useFetcher } from 'react-router';
 import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
@@ -65,6 +66,14 @@ export function ClassManageSheet({
   const fetcher = useFetcher({
     key: editingClass ? `edit-${editingClass.id}` : 'create',
   });
+  // Set only when this opening of the sheet submits. A previous success stays
+  // on the fetcher, and must not close the sheet the next time it opens.
+  const awaitingResult = useRef(false);
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (open && !wasOpen.current) awaitingResult.current = false;
+    wasOpen.current = open;
+  }, [open]);
   const [schoolId, setSchoolId] = useState('');
   const [schoolYear, setSchoolYear] = useState(defaultSchoolYear());
   const [grade, setGrade] = useState('');
@@ -98,10 +107,19 @@ export function ClassManageSheet({
   }, [editingClass, open, schools, preferredSchoolYear]);
 
   useEffect(() => {
-    if (fetcher.state === 'idle' && fetcher.data && !fetcher.data.error) {
-      onOpenChange(false);
-      onSuccess?.();
+    if (
+      !classManageSheetShouldClose({
+        awaitingResult: awaitingResult.current,
+        state: fetcher.state,
+        hasData: Boolean(fetcher.data),
+        hasError: Boolean(fetcher.data?.error),
+      })
+    ) {
+      return;
     }
+    awaitingResult.current = false;
+    onOpenChange(false);
+    onSuccess?.();
   }, [fetcher.state, fetcher.data, onOpenChange, onSuccess]);
 
   const createBlocked = !editingClass && Boolean(classCreateBlockedMessage);
@@ -120,6 +138,7 @@ export function ClassManageSheet({
     formData.append('code', code);
     if (classCodeUniqueEnabled && !editingClass && code === generatedCode) formData.append('codeWasGenerated', 'true');
     setSubmittedCode(code);
+    awaitingResult.current = true;
     fetcher.submit(formData, { method: 'POST', action: actionUrl });
   };
 

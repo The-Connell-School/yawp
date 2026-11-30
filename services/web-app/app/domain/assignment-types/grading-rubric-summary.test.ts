@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { summarizeGradingRubric } from './grading-rubric-summary';
+import {
+  rubricCategoryWeightPercent,
+  summarizeGradingRubric,
+} from './grading-rubric-summary';
 
 describe('summarizeGradingRubric', () => {
   test('describes a library rubric with band labels', () => {
@@ -33,6 +36,34 @@ describe('summarizeGradingRubric', () => {
       '11–20 · SHOWED UP',
       '21–30 · ALL IN',
     ]);
+    expect(summary.categories[0]?.weightPercent).toBe(100);
+  });
+
+  test('a weight already stored as a percent is not multiplied by 100 again', () => {
+    expect(rubricCategoryWeightPercent(1)).toBe(100);
+    expect(rubricCategoryWeightPercent(0.25)).toBe(25);
+    expect(rubricCategoryWeightPercent(100)).toBe(100);
+    expect(rubricCategoryWeightPercent(10000)).toBe(100);
+
+    const summary = summarizeGradingRubric(
+      {
+        source: 'class-starter-default',
+        label: 'Class Starter',
+        scoringType: 'points_scale',
+        minScore: 0,
+        maxScore: 3,
+        rubricCategories: [
+          {
+            key: 'engagement',
+            label: 'Engagement',
+            weight: 100,
+          },
+        ],
+      },
+      { libraryRubricTitle: null }
+    );
+
+    expect(summary.categories[0]?.weightPercent).toBe(100);
   });
 
   test('never shows an internal rubric key as the source', () => {
