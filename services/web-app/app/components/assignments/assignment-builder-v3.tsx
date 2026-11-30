@@ -115,6 +115,8 @@ export type AssignmentBuilderV3Props = {
   priorAssignmentCount?: number;
   /** Exit tickets open their own builder instead (exit-ticket-grading-v2). */
   exitTicketBuilderEnabled?: boolean;
+  /** AP History library entry to snapshot on create (read-only prompt). */
+  apHistoryLibraryEntryId?: string | null;
 };
 
 function strictnessHelper(level: GradingAssistantStrictnessLevel) {
@@ -190,6 +192,7 @@ export function AssignmentBuilderV3({
   editing,
   priorAssignmentCount = 1,
   exitTicketBuilderEnabled = false,
+  apHistoryLibraryEntryId = null,
 }: AssignmentBuilderV3Props) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -475,6 +478,9 @@ export function AssignmentBuilderV3({
     if (postAt) fd.set('postAt', postAt);
     if (dueAt) fd.set('dueAt', dueAt);
     if (pdfFile) fd.set('promptAttachment', pdfFile);
+    if (apHistoryLibraryEntryId?.trim()) {
+      fd.set('apHistoryLibraryEntryId', apHistoryLibraryEntryId.trim());
+    }
     return fd;
   }
 
@@ -636,8 +642,8 @@ export function AssignmentBuilderV3({
 
           {isExitTicket ? (
             <p className="abv3-subcopy" style={{ marginTop: 16 }}>
-              Exit tickets use the dedicated builder in the assignment sheet for
-              now. Pick another type here, or create an exit ticket from My
+              Exit tickets use the dedicated builder on the Exit Ticket page.
+              Pick another type here, or open that type from Assignments or My
               Classes.
             </p>
           ) : null}
