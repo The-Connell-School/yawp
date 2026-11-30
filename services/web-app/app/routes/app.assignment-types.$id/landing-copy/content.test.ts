@@ -453,6 +453,23 @@ describe('landingPageFor (Brian, Nov 17)', () => {
     );
   });
 
+  test('with grading v2, the Exit Ticket landing says points, not the four-band scale', () => {
+    const how = landingPageFor('exit-ticket', {
+      exitTicketNoTutor: false,
+      exitTicketGradingV2: true,
+    }).sections.find((s) => s.id === 'how-it-works')!;
+    const text = paragraphs(how.blocks);
+    expect(text.some((t) => t.includes('an easy grade'))).toBe(false);
+    expect(text.some((t) => t.includes('whole points'))).toBe(true);
+    expect(text.some((t) => t.includes('not the old four-band Understanding scale'))).toBe(
+      true
+    );
+    // The static landing (flag off) is unchanged, and still short.
+    expect(landingPageFor('exit-ticket', { exitTicketNoTutor: false })).toBe(
+      LANDING_PAGES['exit-ticket']
+    );
+  });
+
   test('every other page is unchanged either way', () => {
     expect(landingPageFor('daily-pages', { exitTicketNoTutor: true })).toBe(
       LANDING_PAGES['daily-pages']
