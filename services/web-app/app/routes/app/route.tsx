@@ -569,7 +569,10 @@ export default function Route() {
               loading={usageNavLoading}
             />
           ) : null}
-          <AppNavNeedHelp navExpanded={navExpanded} />
+          <AppNavNeedHelp
+            navExpanded={navExpanded}
+            isStudent={schoolYearScope.isStudent}
+          />
           <Popover>
             <PopoverTrigger asChild>
               <button
