@@ -28,6 +28,7 @@ import {
   tokenCreateSchema,
   tokenPatchSchema,
 } from '~/domain/free-tier/service.server';
+import { signupSourceFromTags } from '~/domain/free-tier/signup-source';
 import {
   assertFreeTierBudgetHeadroomForTransition,
   FREE_TIER_BUDGET_ACTIVE_STATUSES,
@@ -258,6 +259,7 @@ export async function applicationsSearch(request: Request) {
       gradeLevel: true,
       acquisitionTokenId: true,
       releasedAt: true,
+      tags: true,
     },
   });
   const page = rows.slice(0, input.limit);
@@ -265,7 +267,13 @@ export async function applicationsSearch(request: Request) {
     rows.length > input.limit
       ? Buffer.from(JSON.stringify({ id: page[page.length - 1]!.id, binding })).toString('base64url')
       : null;
-  return response({ applications: page, nextCursor });
+  return response({
+    applications: page.map((row) => ({
+      ...row,
+      signupSource: signupSourceFromTags(row.tags),
+    })),
+    nextCursor,
+  });
 }
 
 export async function tokensList(request: Request) {
@@ -443,6 +451,7 @@ export async function exportCsv(request: Request) {
     'releasedAt',
     'acquisitionTokenId',
     'acquisitionTokenLabel',
+    'signupSource',
   ];
   const lines = [header.join(',')];
   for (const r of rows) {
@@ -458,6 +467,7 @@ export async function exportCsv(request: Request) {
       r.releasedAt ? r.releasedAt.toISOString() : '',
       r.acquisitionTokenId || '',
       csv(r.acquisitionToken?.label ?? ''),
+      signupSourceFromTags(r.tags) ?? '',
     ].join(','));
   }
   return new Response(lines.join('\n'), {

@@ -181,7 +181,7 @@ describe('signed waitlist CSV export', () => {
     expect(reads).toHaveBeenCalledWith({ where: {}, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       take: 10001, include: { acquisitionToken: { select: { label: true } } } });
     const content = await result.text();
-    expect(content.startsWith('id,createdAt,status,name,email,schoolName,location,gradeLevel,releasedAt,acquisitionTokenId,acquisitionTokenLabel\n')).toBe(true);
+    expect(content.startsWith('id,createdAt,status,name,email,schoolName,location,gradeLevel,releasedAt,acquisitionTokenId,acquisitionTokenLabel,signupSource\n')).toBe(true);
     expect(content).toContain(`"'=SUM(1,2)"`);
     expect(content).toContain('"Demo, ""Academy"""');
     expect(content).toContain('"Line\nBreak"');

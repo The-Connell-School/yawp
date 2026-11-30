@@ -7,6 +7,7 @@ import {
   FREE_TIER_ANALYTICS_EVENTS,
   runFreeTierAnalytics,
 } from './posthog-analytics.server';
+import { signupSourceFromTags } from './signup-source';
 
 /** Both solo and collaborative submission paths take this before document locks. */
 export async function lockFreeTierFirstEssay(
@@ -58,6 +59,7 @@ export async function captureFirstFreeTierEssay(input: {
       select: {
         id: true,
         acquisitionTokenId: true,
+        tags: true,
         acquisitionToken: {
           select: {
             label: true,
@@ -69,6 +71,7 @@ export async function captureFirstFreeTierEssay(input: {
         },
       },
     });
+    const signupSource = signupSourceFromTags(application?.tags);
     captureFreeTierAnalyticsEvent({
       event: FREE_TIER_ANALYTICS_EVENTS.firstEssay,
       distinctId: freeTierOrganizationDistinctId(input.organizationId),
@@ -84,7 +87,9 @@ export async function captureFirstFreeTierEssay(input: {
         acquisition_channel: acquisitionChannel({
           acquisitionTokenId: application?.acquisitionTokenId,
           sourceName: application?.acquisitionToken?.sourceName,
+          signupSource,
         }),
+        signup_source: signupSource,
         token_label: application?.acquisitionToken?.label ?? null,
         source_name: application?.acquisitionToken?.sourceName ?? null,
         event_location: application?.acquisitionToken?.eventLocation ?? null,

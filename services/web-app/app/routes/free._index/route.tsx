@@ -33,18 +33,22 @@ import { CircleCheck, CircleAlert, Mail } from 'lucide-react';
 import { requireFreeTierEnabled } from '~/utils/free-tier/free-tier-feature-gate.server';
 import { FreeTierDevPrefillApplier } from './free-tier-dev-prefill-applier';
 import { WhatIsYawpLink } from '~/components/what-is-yawp-link';
+import { signupSourceFromParam } from '~/domain/free-tier/signup-source';
 
 export async function loader({ request }: LoaderFunctionArgs) {
   await requireFreeTierEnabled();
   const onboardingV2 = await isPublicOnboardingV2Enabled();
   const url = new URL(request.url);
   const token = url.searchParams.get('t')?.trim();
+  // ?src= is only for the open waitlist. An event token (?t=) keeps its own source.
+  const signupSource = token ? null : signupSourceFromParam(url.searchParams.get('src'));
   if (!token)
     return {
       onboardingV2,
       mode: 'waitlist' as const,
       tokenValid: null,
       linkClosed: false as const,
+      signupSource,
     };
   const cookie = await readOrMintScanDedupeCookie(request);
   const row = await findAcquisitionTokenByCredential(token);
@@ -67,12 +71,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
     mode: 'waitlist' as const,
     tokenValid: null,
     linkClosed: false as const,
+    signupSource: null,
   } : {
     onboardingV2,
     mode: 'token' as const,
     token,
     tokenValid: validity,
     linkClosed: false as const,
+    signupSource: null,
   };
   if (cookie.setCookie) {
     return data(payload, { headers: { 'Set-Cookie': cookie.setCookie } });
@@ -168,7 +174,7 @@ export async function action({ request }: ActionFunctionArgs) {
 
   if (onboardingV2) {
     // FormData.get must not silently accept a repeated field or a file value.
-    if (['name', 'email', 'schoolName', 'location', 'gradeLevel', 'token', 'intent'].some(key => formData.getAll(key).length > 1 || formData.get(key) instanceof File)) {
+    if (['name', 'email', 'schoolName', 'location', 'gradeLevel', 'token', 'intent', 'src'].some(key => formData.getAll(key).length > 1 || formData.get(key) instanceof File)) {
       return { ok: false, error: 'invalid' as const };
     }
     const parsed = formSchema.safeParse({ name: raw.name, email: raw.email, schoolName: raw.schoolName, location: raw.location, gradeLevel: raw.gradeLevel, middleName: raw.middleName });
@@ -226,8 +232,10 @@ export async function action({ request }: ActionFunctionArgs) {
     middleName: raw.middleName,
   });
   if (!parsed.success) return { ok: false, error: 'invalid' as const };
-  if (onboardingV2) await submitWaitlist(parsed.data, { onboardingV2: true });
-  else await submitWaitlist(parsed.data);
+  const signupSource = signupSourceFromParam(String(formData.get('src') ?? ''));
+  const applicant = signupSource ? { ...parsed.data, src: signupSource } : parsed.data;
+  if (onboardingV2) await submitWaitlist(applicant, { onboardingV2: true });
+  else await submitWaitlist(applicant);
   return { ok: true as const };
 }
 
@@ -286,6 +294,9 @@ export default function FreeTierLandingRoute() {
           />
           {data.mode === 'token' && data.token ? (
             <input type="hidden" name="token" value={data.token} />
+          ) : null}
+          {data.signupSource ? (
+            <input type="hidden" name="src" value={data.signupSource} />
           ) : null}
           <input
             type="text"
