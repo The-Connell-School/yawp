@@ -117,6 +117,10 @@ test.describe.serial('Exit tickets, grading v2 builder', () => {
     await expect(create).toBeEnabled();
     await sheet.getByLabel('Title (optional)').fill(CHECK_TITLE);
     await create.click();
+    // Wait for the create to land before reading the row (the read raced it).
+    await expect(page.getByTestId('assignment-created-success')).toBeVisible({
+      timeout: 15_000,
+    });
 
     const stored = await storedTicket(CHECK_TITLE);
     expect(stored.prompt).toContain(CHECK_QUESTION);
