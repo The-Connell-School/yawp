@@ -211,7 +211,7 @@ export function PromptsLibrary({
       : `${prompts.length} of ${totalCount} prompts`;
 
   return (
-    <Accordion type="single" collapsible>
+    <Accordion type="single" collapsible defaultValue="library">
       <AccordionItem value="library">
         <AccordionTrigger className="py-2 text-base">
           Prompt Library

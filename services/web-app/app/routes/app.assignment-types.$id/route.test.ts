@@ -902,10 +902,10 @@ describe('app.assignment-types.$id loader landing page', () => {
     expect(getAssignmentTypeLandingFlags).toHaveBeenCalledTimes(1);
   });
 
-  test('Pre-Writing reuses the Thesis-Driven Essay library on the new page only', async () => {
+  test('Pre-Writing keeps the Thesis-Driven Essay prompt library even before the new page', async () => {
     getAssignmentTypeLandingFlags.mockResolvedValue({ v2: false, thesisEssay: false, lessonPlans: false });
     const before = await load({ title: 'Prewriting', kind: 'prewriting' });
-    expect(before.data.thesisPromptLibrary).toBeNull();
+    expect(before.data.thesisPromptLibrary.totalCount).toBeGreaterThanOrEqual(100);
 
     getAssignmentTypeLandingFlags.mockResolvedValue({ v2: true, thesisEssay: false, lessonPlans: false });
     const after = await load({ title: 'Prewriting', kind: 'prewriting' });

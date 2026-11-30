@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import {
+  includesThesisPromptLibrary,
   resolvePromptLibraryVariant,
   usesOpenEndedLibrary,
   usesShortFormLibrary,
@@ -31,6 +32,34 @@ describe('resolvePromptLibraryVariant', () => {
     expect(resolvePromptLibraryVariant({ title: 'CLASS STARTER' })).toBe(
       'class-starter'
     );
+  });
+
+  test('a renamed Class Starter still gets the freewrite library from its kind', () => {
+    expect(
+      resolvePromptLibraryVariant({
+        title: 'Morning write',
+        kind: 'class_starter',
+      })
+    ).toBe('class-starter');
+  });
+
+  test('Pre-writing keeps the thesis prompt library without the landing page', () => {
+    expect(
+      includesThesisPromptLibrary({
+        isTeacher: true,
+        isThesisEssay: false,
+        kind: 'prewriting',
+        landingLibrary: null,
+      })
+    ).toBe(true);
+    expect(
+      includesThesisPromptLibrary({
+        isTeacher: false,
+        isThesisEssay: false,
+        kind: 'prewriting',
+        landingLibrary: null,
+      })
+    ).toBe(false);
   });
 
   test('any other assignment type gets no prompt library', () => {

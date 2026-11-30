@@ -89,6 +89,7 @@ import { AboutExitTicket } from './about-exit-ticket/about-exit-ticket';
 import { HowToTeachIt } from './how-to-teach-it/how-to-teach-it';
 import { isExitTicketAssignmentType } from '~/domain/assignment-types/exit-ticket';
 import {
+  includesThesisPromptLibrary,
   resolvePromptLibraryVariant,
   usesOpenEndedLibrary,
   usesShortFormLibrary,
@@ -593,6 +594,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   // of the two this is decides the directions shown above it.
   const promptLibraryVariant = resolvePromptLibraryVariant({
     title: assignmentType.title,
+    kind: assignmentType.kind,
   });
   const isTeacher = profile.role === "TEACHER";
   // Class Starter reads the freewrite corpus; Daily Pages reads the short-form
@@ -619,10 +621,13 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       : {};
   // Pre-Writing reuses the Thesis-Driven Essay library on its new page: the
   // same prompt carries students through Pre-Writing and then Thesis Statement.
-  const showsThesisLibrary =
-    isTeacher &&
-    (isThesisEssay ||
-      (landingPageKey !== null && LANDING_PAGES[landingPageKey].library === 'thesis'));
+  const showsThesisLibrary = includesThesisPromptLibrary({
+    isTeacher,
+    isThesisEssay,
+    kind: assignmentType.kind,
+    landingLibrary:
+      landingPageKey !== null ? LANDING_PAGES[landingPageKey].library : null,
+  });
   const isApHistory =
     assignmentType.systemKey === AP_HISTORY_ASSIGNMENT_TYPE_KEY;
   // "My prompts": prompts this teacher generated and kept, shown in the same
