@@ -50,7 +50,8 @@
 
 /* Left menu (Brian's Lesson Planner Redesign, "Left menu" artboard, Nov 27):
    the current page is a white, fully rounded pill with a soft shadow and a
-   bold #1D1D1B label. Every other link is plain #3A3A36 text. No green. */
+   medium-weight (500) #1D1D1B label (Nov 30: Brian found bold too bulky).
+   Every other link is plain #3A3A36 text. No green. */
 [data-app-shell] > nav .grid.gap-1 {
   gap: 4px;
 }
@@ -78,7 +79,16 @@
   --tw-ring-color: #1d1d1b;
 }
 
+/* Hover: a soft grey pill behind the link (restores the light hover tint the
+   menu had before the Nov 14 app-shell restyle). The current page stays white. */
+[data-app-shell] > nav .app-sidebar-link {
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
 [data-app-shell] > nav .app-sidebar-link:hover {
+  background: rgba(29, 29, 27, 0.06) !important;
   color: #1d1d1b;
 }
 
@@ -86,7 +96,7 @@
   background: #ffffff !important;
   box-shadow: 0 1px 4px rgba(40, 30, 10, 0.12);
   color: #1d1d1b !important;
-  font-weight: 800;
+  font-weight: 500;
 }
 
 /* Collapsed menu: icon-only pills centered in the 56px rail. */
