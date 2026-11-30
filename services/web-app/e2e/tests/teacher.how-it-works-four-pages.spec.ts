@@ -38,7 +38,7 @@ const GUIDES: Guide[] = [
   {
     name: 'Thesis Builder',
     typeId: (ctx) => ensureWritingStepType(ctx.organizationId, 'thesis_statement'),
-    heading: /teach thesis builder/i,
+    heading: /teach students how to write great thesis statements/i,
     video: '/courses/thesis-driven-essay/tutorials/03-thesis-statement.mp4',
     captions: '/courses/thesis-driven-essay/tutorials/03-thesis-statement.vtt',
   },
