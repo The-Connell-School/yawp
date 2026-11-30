@@ -70,7 +70,7 @@ export function WritingStepGuide({
       accent={guideAccentFor(guideKey)}
     >
       <GuideHero
-        title={`Teach ${copy.title}`}
+        title={copy.guideTitle ?? `Teach ${copy.title}`}
         highlight={copy.guideHighlight}
         lede={copy.lede}
         video={

@@ -27,7 +27,8 @@ export type WritingStepCopy = {
   lede: string;
   /** How a class runs it, in the order it happens. */
   steps: { title: string; detail: string }[];
-  /** Guide hero: "Teach <title>" + highlight. */
+  /** Guide hero: guideTitle (default "Teach <title>") + highlight. */
+  guideTitle?: string;
   guideHighlight: string;
   /** What the Tutor does on this step. */
   tutor: string;
@@ -90,7 +91,7 @@ export const WRITING_STEP_COPY: Record<WritingStepKind, WritingStepCopy> = {
   },
   thesis_statement: {
     title: 'Thesis Builder',
-    lede: 'A great thesis statement leads to a great essay. Students start from the focus they found in prewriting, add two to four pieces of analysis to it, and shape that into one sentence that takes a clear position, is complex, and contains both observation and analysis.',
+    lede: 'Great thesis statements lead to great essays (and weak thesis statements lead to weak essays!). Students start from the focus they found in prewriting, add two to four pieces of analysis, and shape that into one sentence that takes a clear, complex, arguable position.',
     steps: [
       {
         title: 'Teach the thesis statement lesson',
@@ -108,7 +109,9 @@ export const WRITING_STEP_COPY: Record<WritingStepKind, WritingStepCopy> = {
           'They turn an observation into analysis, then write one arguable thesis sentence.',
       },
     ],
-    guideHighlight: 'one sentence at a time.',
+    // Brian, Nov 30: say what the teacher teaches, not the tool's name.
+    guideTitle: 'Teach Students How to Write',
+    guideHighlight: 'Great Thesis Statements.',
     tutor:
       'The Tutor gives feedback on the student’s own thesis and asks what would make it more arguable. It won’t write the thesis for them.',
     rubric: THESIS_STATEMENT_RUBRIC,
