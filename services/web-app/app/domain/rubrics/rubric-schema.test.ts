@@ -123,6 +123,8 @@ describe('rubric schema', () => {
       'strode-eng101-essay-1-description',
       'strode-eng101-essay-2-autobiography',
       'gals-claims',
+      'c-e-r',
+      'short-response',
     ]);
 
     const thesis = STARTER_RUBRICS[0];
