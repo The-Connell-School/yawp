@@ -76,7 +76,7 @@ test('announcements tile takes any list of items, divided by rules, and hides wh
   );
   expect(html).toContain('data-testid="free-tier-announcement-one"');
   expect(html).toContain('New this week');
-  expect(html).toContain('class="border-t pt-4" data-testid="free-tier-announcement-two"');
+  expect(html).toContain('class="border-t pt-3" data-testid="free-tier-announcement-two"');
   expect(html).not.toContain('Refer a colleague');
   expect(renderToStaticMarkup(<FreeTierAnnouncements items={[]} />)).toBe('');
 });

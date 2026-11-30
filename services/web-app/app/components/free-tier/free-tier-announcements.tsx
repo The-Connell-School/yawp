@@ -97,6 +97,7 @@ export function FreeTierAnnouncements({
    * With a single class the rest of the row is empty, so on wide screens the
    * tile sits further right (roughly over the third assignment tile). With
    * more classes it stays in its grid cell so it never covers a class card.
+   * Either way it matches the class card's height.
    */
   onlyClass?: boolean;
   items?: FreeTierAnnouncementItem[];
@@ -106,15 +107,20 @@ export function FreeTierAnnouncements({
     <section
       aria-label="Announcements"
       className={cn(
-        'flex flex-col gap-4 rounded-xl border bg-popover p-[18px] shadow-sm',
-        onlyClass && 'lg:relative lg:left-6 xl:left-[156px]'
+        // Same height as the class card beside it (the grid cell stretches);
+        // items spread to fill it.
+        'flex h-full flex-col justify-between gap-3 rounded-xl border bg-popover p-4 shadow-sm',
+        // With one class the row has room, so the tile can be wider than its
+        // cell to keep the copy from pushing it taller than the class card.
+        onlyClass &&
+          'lg:relative lg:left-6 lg:w-[340px] xl:left-[156px] xl:w-[380px]'
       )}
       data-testid="free-tier-announcements"
     >
       {items.map((item, index) => (
         <div
           key={item.id}
-          className={cn(index > 0 && 'border-t pt-4')}
+          className={cn(index > 0 && 'border-t pt-3')}
           data-testid={`free-tier-announcement-${item.id}`}
         >
           <p className="flex items-center gap-2 text-[15px] font-bold">
