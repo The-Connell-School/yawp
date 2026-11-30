@@ -25,6 +25,8 @@ const PROCESS_TALK = [
   /\bI (?:now )?have the (?:library |search )?results\b/i,
   // Nov 30 companion lessons: "Good — "Richard Cory" is the right companion here."
   /^\s*Good\s*[—–-]+\s/,
+  // "…public domain edition…, so I've quoted it exactly on the handout" (Nov 30).
+  /\bso I['’]ve quoted\b/i,
   /\bis the right companion\b/i,
   /\bI['’]m using\b.*\b(?:translation|edition|text)\b/i,
   // Nov 26: "One companion text came back that fits this unit well: …"
@@ -322,4 +324,34 @@ export function withUnitTail(reply: string): string {
   if (!changed) return reply;
   // The care note right after the board, before its questions: above it, a long lead pushes the board down the page.
   return joinParts([...before, parts[at]!, ...care, ...after]);
+}
+
+/**
+ * No companion offered to a lesson that asked for none (F3; Gatsby from the
+ * teacher's pages, Nov 30: the reply ended "Care note on "Richard Cory": it
+ * ends with a suicide… Happy to build a companion lesson around either one").
+ * In a lesson (not a unit, whose map may offer one as a question), a paragraph
+ * outside the blocks that names a companion from Yawp!'s library, or offers a
+ * companion lesson, is taken out when the request asked for no companion.
+ */
+export function withoutUnaskedCompanionOffers(reply: string, { titles, askedForOne }: { titles: string[]; askedForOne: boolean }): string {
+  if (askedForOne || /```yawp-unit\b/.test(reply)) return reply;
+  const names = titles.map((title) => title.replace(/[“”"]/g, '').trim().toLowerCase()).filter((title) => title.length >= 4);
+  const parts = partsOf(reply);
+  let changed = false;
+  const kept = parts.map((part) => {
+    if (part.fenced) return part;
+    const paragraphs = part.text.split(/\n[ \t]*\n/).filter((paragraph) => {
+      const text = paragraph.toLowerCase();
+      const offer = /\bcompanion (?:lesson|text|poem)s?\b/.test(text) && /\b(?:happy to|want me to|would you like|i can|offer|build|pair)\b/.test(text);
+      const named = names.some((name) => text.includes(name)) && !/^\s*#/.test(paragraph);
+      if (offer || named) {
+        changed = true;
+        return false;
+      }
+      return true;
+    });
+    return { ...part, text: paragraphs.join('\n\n') };
+  });
+  return changed ? joinParts(kept) : reply;
 }

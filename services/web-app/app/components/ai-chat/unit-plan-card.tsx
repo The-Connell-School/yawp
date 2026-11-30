@@ -25,7 +25,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Button } from '~/components/ui/button';
 import {
   buildDayDisplay,
@@ -78,6 +78,14 @@ export function UnitPlanCard({
   builtDays?: Record<number, string>;
   disabled?: boolean;
 }) {
+  // What the unit is built for can be changed and the unit rebuilt (I4, F4; Nov 30):
+  // the page puts "Rebuild this unit for: …" in the message box, ready to edit.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const changePurpose = () => {
+    const next = new URLSearchParams(searchParams);
+    next.set('purpose', unit.builtFor ?? '');
+    setSearchParams(next, { replace: true, preventScrollReset: true });
+  };
   const periods = unit.days.length;
 
   return (
@@ -110,6 +118,17 @@ export function UnitPlanCard({
           <span>
             <span className="font-medium">Built for:</span> {unit.builtFor}
           </span>
+          {onBuildDay ? (
+            <button
+              type="button"
+              data-testid="unit-change-purpose"
+              onClick={changePurpose}
+              disabled={disabled}
+              className="ml-auto shrink-0 font-medium text-link underline underline-offset-2 disabled:opacity-50"
+            >
+              Change
+            </button>
+          ) : null}
         </p>
       ) : null}
       {unit.rubric?.length ? (

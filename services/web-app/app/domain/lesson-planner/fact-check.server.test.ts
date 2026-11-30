@@ -220,6 +220,7 @@ describe('what is never changed', () => {
       'Disregard: the Southern Nigeria Protectorate was proclaimed in 1900, so the original is correct.',
       'The original line number is correct, so this should be disregarded.',
       'The claim is loosely correct, so this is only a precision fix.',
+      'This may not be an error: editions differ on the date.',
       "The Jazz Age is conventionally said to end with the 1929 crash, but 'ends' is a loose label; the crash is the precise event.",
     ]) {
       const result = await withFactCheck(reply, answering([{ wrong: 'The trials end in October 1692', right: 'The trials end in 1692', confidence: 'medium', why }]));

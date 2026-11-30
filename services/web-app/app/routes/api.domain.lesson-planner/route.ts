@@ -59,7 +59,7 @@ import { checkedAgainstAvailable, teacherPages, withCompanionsLabel, withQuotati
 import { getLessonPlannerReviewFlags } from '~/domain/feature-flags/feature-flags.server';
 import { withResolvedPictures } from '~/domain/lesson-planner/picture-lookup.server';
 import { withoutArtTalk } from '~/domain/lesson-planner/reply-art-talk';
-import { withoutProcessTalk, withoutRepeatedPurpose, withStartersOnDays, withUnitMapFirst, withUnitTail } from '~/domain/lesson-planner/reply-shape';
+import { withoutProcessTalk, withoutRepeatedPurpose, withoutUnaskedCompanionOffers, withStartersOnDays, withUnitMapFirst, withUnitTail } from '~/domain/lesson-planner/reply-shape';
 import { visualKitFor } from '~/domain/lesson-planner/work-visuals';
 import { withoutRunawayBlanks } from '~/domain/lesson-planner/runaway-blanks';
 import { pictureModelCalls } from '~/domain/lesson-planner/picture-model.server';
@@ -73,6 +73,7 @@ import { withShortQuotesInTextForm } from '~/domain/lesson-planner/short-quotes'
 import { companionDays, withCareOnDayOne, withTaughtOnChecked, withTrackerOnReadingDays, withUnitNotes } from '~/domain/lesson-planner/unit-shape';
 import { COMPANION_TEXTS } from '~/domain/lesson-planner/companion-texts-data';
 import { clipAskedNotGiven, companionWritingProblems, withBuiltForWhenNotAsked } from '~/domain/lesson-planner/companion-lesson-checks';
+import { knownLineProblems } from '~/domain/lesson-planner/known-lines';
 import { needsRubric, RUBRIC_SCHEMA, rubricFor, withRubric, withUntaughtNote } from '~/domain/lesson-planner/unit-rubric.server';
 import { claimStartersIn, STARTER_QUESTIONS_SCHEMA, starterQuestionsFor, withStarterQuestions } from '~/domain/lesson-planner/starter-questions.server';
 import { needsWorldSlide, WORLD_SLIDE_SCHEMA, withWorldScenesPictured, withWorldSlideAdded, worldSlideFor } from '~/domain/lesson-planner/world-slide.server';
@@ -1070,6 +1071,8 @@ async function turnAction({ request }: ActionFunctionArgs) {
         const pairedCompanions = companionNotChosen ? [] : companions.used.map((companion) => companion.title);
         const structural = (text: string): Array<Problem & { note: string }> => [
           ...companionWritingProblems(text, pairedCompanions),
+          // Famous lines lessons misplace, whether or not Yawp!'s copy is in hand (F1, Nov 30).
+          ...(genreRules ? knownLineProblems(text, askedSoFar) : []),
           // No reading without the reading (R9, S1): a passage students mark is in their hands.
           ...passageNotInHand(text),
           // The passage's hard words glossed where students meet them (R5, S5).
@@ -1296,6 +1299,12 @@ async function turnAction({ request }: ActionFunctionArgs) {
       reply = withoutRepeatedPurpose(withStartersOnDays(withUnitMapFirst(withoutProcessTalk(reply))));
       // Nothing after a unit's board but its questions; a care note above it (Nov 29 units).
       if (genreRules) reply = withUnitTail(reply);
+      // No companion offered to a lesson that asked for none (F3, Nov 30).
+      if (genreRules)
+        reply = withoutUnaskedCompanionOffers(reply, {
+          titles: COMPANION_TEXTS.map((companion) => companion.title),
+          askedForOne: /\b(?:pair(?:s|ed|ing)?|companion|alongside (?:a|another)|with a poem|paired text)\b/i.test(askedSoFar.join(' ')),
+        });
 
       // A link the catalog never handed back goes nowhere, and a teacher finds that
       // out in front of a class. Strip the href and keep the words. Done before the

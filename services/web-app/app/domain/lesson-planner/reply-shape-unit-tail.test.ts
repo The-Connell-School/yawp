@@ -60,3 +60,14 @@ it('takes out "Good — … is the right companion here." (Nov 30)', async () =>
   const { withoutProcessTalk } = await import('./reply-shape');
   expect(withoutProcessTalk('Good — "Richard Cory" is the right companion here. Both texts put loneliness at the center.\n\n# Lesson')).toBe('Both texts put loneliness at the center.\n\n# Lesson');
 });
+
+describe('no companion offered to a lesson that asked for none (F3; Gatsby, Nov 30)', () => {
+  it('takes out the offer and a care note for a companion nobody chose', async () => {
+    const { withoutUnaskedCompanionOffers } = await import('./reply-shape');
+    const reply = '# The valley of ashes\n\n## Read (10 min)\nRead the page.\n\nCare note on "Richard Cory": it ends with a suicide, so worth a heads-up before you assign it. Happy to build a companion lesson around either one.\n\n**The exit ticket.** Three options are in the plan.';
+    const out = withoutUnaskedCompanionOffers(reply, { titles: ['Richard Cory', 'Ozymandias'], askedForOne: false });
+    expect(out).not.toContain('Richard Cory');
+    expect(out).toContain('**The exit ticket.**');
+    expect(withoutUnaskedCompanionOffers(reply, { titles: ['Richard Cory'], askedForOne: true })).toBe(reply);
+  });
+});

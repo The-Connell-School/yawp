@@ -959,6 +959,17 @@ export default function LessonPlannerRoute() {
   // is used, so a reload does not ask a second time.
   // "Rework it in the planner" from the stack page (run 3): the step is named
   // in the box, ready for the teacher to say what to change.
+  // "Change" beside a unit's "Built for" (I4, F4; Nov 30): the purpose in the box, ready to edit and rebuild.
+  const purposeToChange = searchParams.get('purpose');
+  useEffect(() => {
+    if (purposeToChange === null) return;
+    setInput(`Rebuild this unit for: ${purposeToChange.slice(0, 200)}`);
+    const next = new URLSearchParams(searchParams);
+    next.delete('purpose');
+    setSearchParams(next, { replace: true, preventScrollReset: true });
+    // Once per click.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [purposeToChange]);
   const reworkStep = searchParams.get('rework');
   useEffect(() => {
     if (!reworkStep) return;
