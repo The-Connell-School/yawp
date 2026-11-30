@@ -795,7 +795,6 @@ export default function AppRoute() {
           </div>
         </div>
         <div className="mx-auto w-full max-w-screen-lg px-3 py-3 pb-24 sm:px-5">
-          <StudentRecentlyGraded items={data.recentlyGraded} />
           <div className="flex flex-col" data-tour="student-classes">
             <p className="my-2 text-foreground/60">Classes</p>
             {data.enrolledClasses.length > 0 ? (
@@ -811,6 +810,7 @@ export default function AppRoute() {
               />
             )}
           </div>
+          <StudentRecentlyGraded items={data.recentlyGraded} />
           {data.writingPracticeAssignments.length > 0 ? (
             <div className="mt-8 flex flex-col">
               <p className="my-2 text-foreground/60">Writing practice</p>

@@ -22,15 +22,11 @@ export function StudentRecentlyGraded({
   if (items.length === 0) return null;
 
   return (
-    <div className="mb-8 flex flex-col" data-testid="student-recently-graded">
+    <div className="mt-8 flex flex-col" data-testid="student-recently-graded">
       <p className="my-2 text-foreground/60">Recently graded</p>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
         {items.map((item) => (
-          <li
-            key={item.submissionId}
-            // Three on a phone so the class cards stay near the top.
-            className="[&:nth-child(n+4)]:hidden sm:[&:nth-child(n+4)]:block"
-          >
+          <li key={item.submissionId}>
             <Link
               to={item.href}
               data-testid="student-recently-graded-card"
