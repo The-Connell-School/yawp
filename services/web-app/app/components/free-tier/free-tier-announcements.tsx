@@ -66,7 +66,7 @@ export function freeTierAnnouncementItems(): FreeTierAnnouncementItem[] {
       id: 'advocate-pack',
       icon: announcementIcon(FileText),
       title: 'Advocate Pack',
-      body: 'Want Yawp! for your whole school? Take the Advocate Pack to your administrator.',
+      body: 'Want Yawp! for all of your classes or your whole department? Take the Advocate Pack to your administrator.',
       action: (
         <Button
           asChild
@@ -113,7 +113,7 @@ export function FreeTierAnnouncements({
         // With one class the row has room, so the tile can be wider than its
         // cell to keep the copy from pushing it taller than the class card.
         onlyClass &&
-          'lg:relative lg:left-6 lg:w-[340px] xl:left-[156px] xl:w-[380px]'
+          'lg:relative lg:left-6 lg:w-[380px] xl:left-[156px]'
       )}
       data-testid="free-tier-announcements"
     >
