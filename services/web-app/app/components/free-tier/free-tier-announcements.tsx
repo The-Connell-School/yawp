@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { FileText, Heart } from 'lucide-react';
 import { Button } from '~/components/ui/button';
@@ -15,40 +16,32 @@ export const REFER_COLLEAGUE_EMAIL: EmailDraft = {
 };
 
 /**
- * Small announcements tile for approved free-tier teachers. It takes the slot
- * beside the first class card that the Getting started checklist used, once
- * the checklist is done. Referring a colleague and the Advocate Pack are two
- * separate actions: one invites another teacher, the other is for a teacher's
- * administrator.
+ * One entry in the dashboard announcements tile. To add a new announcement
+ * or nudge for teachers, add an entry to `freeTierAnnouncementItems` (or pass
+ * your own list): an icon, a short bold title, one or two sentences, and one
+ * small secondary button.
  */
-export function FreeTierAnnouncements({
-  onlyClass = false,
-}: {
-  /**
-   * With a single class the rest of the row is empty, so on wide screens the
-   * tile sits further right (roughly over the third assignment tile). With
-   * more classes it stays in its grid cell so it never covers a class card.
-   */
-  onlyClass?: boolean;
-} = {}) {
-  return (
-    <section
-      aria-label="For you"
-      className={cn(
-        'flex flex-col gap-4 rounded-xl border bg-popover p-[18px] shadow-sm',
-        onlyClass && 'lg:relative lg:left-6 xl:left-[156px]'
-      )}
-      data-testid="free-tier-announcements"
-    >
-      <div data-testid="free-tier-refer-colleague">
-        <p className="flex items-center gap-2 text-[15px] font-bold">
-          <Heart size={16} className="text-foreground/80" aria-hidden />
-          Refer a colleague
-        </p>
-        <p className="mt-1.5 text-sm leading-snug text-muted-foreground">
-          Loving what Yawp! is doing for your students? Tell a colleague. They
-          can start their own free classroom.
-        </p>
+export type FreeTierAnnouncementItem = {
+  id: string;
+  icon: ReactNode;
+  title: string;
+  body: ReactNode;
+  action: ReactNode;
+};
+
+const announcementIcon = (Icon: typeof Heart) => (
+  <Icon size={16} className="text-foreground/80" aria-hidden />
+);
+
+/** Default announcements, in display order. */
+export function freeTierAnnouncementItems(): FreeTierAnnouncementItem[] {
+  return [
+    {
+      id: 'refer-colleague',
+      icon: announcementIcon(Heart),
+      title: 'Refer a colleague',
+      body: 'Loving what Yawp! is doing for your students? Tell a colleague. They can start their own free classroom.',
+      action: (
         <EmailOptionsMenu
           heading="Refer a colleague"
           description="Send a colleague a note with the link to start their own free classroom."
@@ -57,25 +50,83 @@ export function FreeTierAnnouncements({
           copyLabel="Copy sign-up link"
           testId="free-tier-refer-colleague-menu"
           trigger={
-            <Button type="button" size="sm" variant="secondary" className="mt-3">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              className="mt-3"
+            >
               Tell a colleague
             </Button>
           }
         />
-      </div>
-      <div className="border-t pt-4" data-testid="free-tier-advocate-pack">
-        <p className="flex items-center gap-2 text-[15px] font-bold">
-          <FileText size={16} className="text-foreground/80" aria-hidden />
-          Advocate Pack
-        </p>
-        <p className="mt-1.5 text-sm leading-snug text-muted-foreground">
-          Want Yawp! for your whole school? Take the Advocate Pack to your
-          administrator.
-        </p>
-        <Button asChild size="sm" variant="secondary" className="mt-3">
+      ),
+    },
+    {
+      id: 'advocate-pack',
+      icon: announcementIcon(FileText),
+      title: 'Advocate Pack',
+      body: 'Want Yawp! for your whole school? Take the Advocate Pack to your administrator.',
+      action: (
+        <Button
+          asChild
+          size="sm"
+          variant="secondary"
+          className="mt-3"
+        >
           <Link to="/app/advocate-pack">Get the Advocate Pack</Link>
         </Button>
-      </div>
+      ),
+    },
+  ];
+}
+
+/**
+ * Small announcements tile for approved free-tier teachers: the standing
+ * place for teacher announcements and nudges. It takes the slot beside the
+ * first class card that the Getting started checklist used, once the
+ * checklist is done. Each item is its own section, divided by a rule.
+ * Referring a colleague and the Advocate Pack are separate items: one invites
+ * another teacher, the other is for a teacher's administrator.
+ */
+export function FreeTierAnnouncements({
+  onlyClass = false,
+  items = freeTierAnnouncementItems(),
+}: {
+  /**
+   * With a single class the rest of the row is empty, so on wide screens the
+   * tile sits further right (roughly over the third assignment tile). With
+   * more classes it stays in its grid cell so it never covers a class card.
+   */
+  onlyClass?: boolean;
+  items?: FreeTierAnnouncementItem[];
+} = {}) {
+  if (items.length === 0) return null;
+  return (
+    <section
+      aria-label="Announcements"
+      className={cn(
+        'flex flex-col gap-4 rounded-xl border bg-popover p-[18px] shadow-sm',
+        onlyClass && 'lg:relative lg:left-6 xl:left-[156px]'
+      )}
+      data-testid="free-tier-announcements"
+    >
+      {items.map((item, index) => (
+        <div
+          key={item.id}
+          className={cn(index > 0 && 'border-t pt-4')}
+          data-testid={`free-tier-announcement-${item.id}`}
+        >
+          <p className="flex items-center gap-2 text-[15px] font-bold">
+            {item.icon}
+            {item.title}
+          </p>
+          <p className="mt-1.5 text-sm leading-snug text-muted-foreground">
+            {item.body}
+          </p>
+          {item.action}
+        </div>
+      ))}
     </section>
   );
 }

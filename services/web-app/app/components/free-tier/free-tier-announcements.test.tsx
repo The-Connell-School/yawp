@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter } from 'react-router';
 import { FreeTierAnnouncements } from './free-tier-announcements';
+import { Bell } from 'lucide-react';
 import {
   EmailOptionsMenuContent,
   gmailComposeHref,
@@ -50,4 +51,32 @@ test('email options menu offers Gmail, the mail app, and copy', () => {
   expect(html).toContain('Write in Gmail');
   expect(html).toContain('Open my email app');
   expect(html).toContain('Copy email address');
+});
+
+test('announcements tile takes any list of items, divided by rules, and hides when empty', () => {
+  const html = renderToStaticMarkup(
+    <FreeTierAnnouncements
+      items={[
+        {
+          id: 'one',
+          icon: <Bell size={16} aria-hidden />,
+          title: 'New this week',
+          body: 'Exit Ticket now grades on quality.',
+          action: <a href="/app/assignments">Try it</a>,
+        },
+        {
+          id: 'two',
+          icon: <Bell size={16} aria-hidden />,
+          title: 'Second note',
+          body: 'More news.',
+          action: null,
+        },
+      ]}
+    />
+  );
+  expect(html).toContain('data-testid="free-tier-announcement-one"');
+  expect(html).toContain('New this week');
+  expect(html).toContain('class="border-t pt-4" data-testid="free-tier-announcement-two"');
+  expect(html).not.toContain('Refer a colleague');
+  expect(renderToStaticMarkup(<FreeTierAnnouncements items={[]} />)).toBe('');
 });
