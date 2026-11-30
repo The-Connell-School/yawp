@@ -2,8 +2,9 @@ import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '../test-setup';
 
 // Left menu restyle (Brian's Lesson Planner Redesign, "Left menu" artboard):
-// the current page is a white, fully rounded pill with a soft shadow and a bold
-// #1D1D1B label; every other link is plain #3A3A36 text. No green in the menu.
+// the current page is a white, fully rounded pill with a soft shadow and a
+// medium-weight (500) #1D1D1B label; every other link is plain #3A3A36 text.
+// No green in the menu. (Nov 30: Brian found the bold 800 label too bulky.)
 const ACTIVE_LABEL = 'rgb(29, 29, 27)';
 const INACTIVE_LABEL = 'rgb(58, 58, 54)';
 const WHITE = 'rgb(255, 255, 255)';
@@ -48,7 +49,7 @@ test.describe('left menu style', () => {
 
     const active = await styleOf(dashboard);
     expect(active.color).toBe(ACTIVE_LABEL);
-    expect(active.fontWeight).toBe('800');
+    expect(active.fontWeight).toBe('500');
     expect(active.background).toBe(WHITE);
     expect(active.boxShadow).toBe(PILL_SHADOW);
     // Fully rounded: the radius covers at least half the pill's height.
