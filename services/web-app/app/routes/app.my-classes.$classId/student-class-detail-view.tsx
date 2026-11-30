@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { CheckCircle2, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Form, Link, useSearchParams } from 'react-router';
 import { CaretLeftIcon } from '~/components/icons';
@@ -107,12 +107,100 @@ function NewAssignmentIndicator() {
   );
 }
 
+/** The student's own state on one assignment row, from their document for it. */
+export type StudentAssignmentRowWork = {
+  status: StudentDocumentStatus;
+  /** Opens the graded/submitted work directly (or the draft for in-progress). */
+  targetPath: string;
+};
+
+function documentTargetPath(doc: DocumentRow, exitTo: string) {
+  const submissions = (doc.submissions ?? []) as DocumentLinkSubmission[];
+  return doc.group
+    ? `/app/collab-documents/${doc.id}?exitTo=${encodeURIComponent(exitTo)}`
+    : resolveDocumentLinkTarget({
+        documentId: doc.id,
+        exitTo,
+        isStudentView: true,
+        submissions,
+      });
+}
+
+const ROW_STATUS_PRIORITY: Record<StudentDocumentStatus, number> = {
+  graded: 2,
+  submitted: 1,
+  'in-progress': 0,
+};
+
+/**
+ * One entry per class assignment the student has started. A student usually has
+ * one document per assignment; when there are several, a released grade wins
+ * (so it is never hidden behind a newer draft), then a submission. Documents
+ * arrive newest first, so ties go to the newest document.
+ */
+export function buildStudentAssignmentWork(
+  documents: DocumentRow[],
+  exitTo: string
+): Map<string, StudentAssignmentRowWork> {
+  const byClassAssignmentId = new Map<string, StudentAssignmentRowWork>();
+  for (const doc of documents) {
+    if (!doc.classAssignmentId) continue;
+    const status = getStudentDocumentStatus(
+      (doc.submissions ?? []) as DocumentLinkSubmission[]
+    );
+    const existing = byClassAssignmentId.get(doc.classAssignmentId);
+    if (
+      existing &&
+      ROW_STATUS_PRIORITY[existing.status] >= ROW_STATUS_PRIORITY[status]
+    ) {
+      continue;
+    }
+    byClassAssignmentId.set(doc.classAssignmentId, {
+      status,
+      targetPath: documentTargetPath(doc, exitTo),
+    });
+  }
+  return byClassAssignmentId;
+}
+
+function StudentAssignmentWorkStatus({
+  work,
+}: {
+  work: StudentAssignmentRowWork;
+}) {
+  if (work.status === 'graded') {
+    return (
+      <Link
+        to={work.targetPath}
+        data-testid="student-assignment-graded-link"
+        className={cn(
+          'inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold transition-colors hover:brightness-95',
+          STUDENT_DOCUMENT_STATUS_PILL_CLASSES.graded
+        )}
+      >
+        <CheckCircle2 aria-hidden className="size-3.5" />
+        Graded<span className="hidden sm:inline"> · See feedback</span>
+      </Link>
+    );
+  }
+  if (work.status === 'submitted') {
+    return (
+      <span data-testid="student-assignment-submitted-status">
+        <StudentDocumentStatusPill status="submitted" />
+      </span>
+    );
+  }
+  return null;
+}
+
 function StudentAssignmentStartRow({
   classAssignment,
   isNew,
+  work,
 }: {
   classAssignment: ClassAssignmentRow;
   isNew: boolean;
+  work?: StudentAssignmentRowWork;
 }) {
   const title =
     classAssignment.assignment.title?.trim() || 'Untitled Assignment';
@@ -120,7 +208,7 @@ function StudentAssignmentStartRow({
 
   return (
     <tr className="border-t border-border first:border-t-0">
-      <td className="w-[34%] px-3.5 py-3">
+      <td className="px-3.5 py-3 sm:w-[34%]">
         <Form
           method="post"
           action={`/app/class-assignments/${classAssignment.id}/start`}
@@ -137,10 +225,13 @@ function StudentAssignmentStartRow({
           </span>
         </Form>
       </td>
-      <td className="max-w-0 px-3.5 py-3">
+      <td className="hidden max-w-0 px-3.5 py-3 sm:table-cell">
         <span className="block truncate text-[13px] text-muted-foreground">
           {promptPreview}
         </span>
+      </td>
+      <td className="w-[104px] whitespace-nowrap px-3.5 py-3 text-right sm:w-[200px]">
+        {work ? <StudentAssignmentWorkStatus work={work} /> : null}
       </td>
     </tr>
   );
@@ -260,14 +351,7 @@ function StudentClassDocumentsTable({
                   doc.title?.trim() ||
                   doc.assignment?.title?.trim() ||
                   'Untitled document';
-                const targetPath = doc.group
-                  ? `/app/collab-documents/${doc.id}?exitTo=${encodeURIComponent(exitTo)}`
-                  : resolveDocumentLinkTarget({
-                      documentId: doc.id,
-                      exitTo,
-                      isStudentView: true,
-                      submissions,
-                    });
+                const targetPath = documentTargetPath(doc, exitTo);
 
                 return (
                   <tr key={doc.id} className="border-t border-border">
@@ -337,6 +421,11 @@ export function StudentClassDetailView({
     }
     return ids;
   }, [documents]);
+
+  const assignmentWork = useMemo(
+    () => buildStudentAssignmentWork(documents, `/app/my-classes/${klass.id}`),
+    [documents, klass.id]
+  );
 
   const assignmentSections = useMemo(
     () => groupAssignmentsByType(assignments, assignmentTypes),
@@ -417,6 +506,9 @@ export function StudentClassDetailView({
                 const newCount = rows.filter(
                   (row) => !startedClassAssignmentIds.has(row.id)
                 ).length;
+                const gradedCount = rows.filter(
+                  (row) => assignmentWork.get(row.id)?.status === 'graded'
+                ).length;
 
                 return (
                   <section
@@ -435,6 +527,9 @@ export function StudentClassDetailView({
                           {newCount > 0
                             ? ` · ${newCount} new`
                             : null}
+                          {gradedCount > 0
+                            ? ` · ${gradedCount} graded`
+                            : null}
                         </p>
                       </div>
                     </div>
@@ -448,6 +543,7 @@ export function StudentClassDetailView({
                               isNew={
                                 !startedClassAssignmentIds.has(classAssignment.id)
                               }
+                              work={assignmentWork.get(classAssignment.id)}
                             />
                           ))}
                         </tbody>
