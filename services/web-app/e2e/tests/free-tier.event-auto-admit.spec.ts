@@ -13,6 +13,7 @@ import type { Page } from '@playwright/test';
 import { test, expect } from '../test-setup';
 import { createE2EPrismaClient } from '../prisma-client';
 import { mintFreeTierLinkForE2E } from '../helpers/mint-free-tier-link';
+import { agreeToFreeTierTerms } from '../helpers/free-tier-terms';
 
 const OUT =
   process.env.FREE_TIER_QA_SHOTS_DIR?.trim() ||
@@ -132,6 +133,7 @@ test.describe('Free-tier event auto-admit QA', () => {
       await page.getByLabel('Your name').fill(teacherName);
       await page.getByLabel('Password', { exact: true }).fill(password);
       await page.getByLabel('Confirm password').fill(password);
+      await agreeToFreeTierTerms(page);
       await page.getByRole('button', { name: 'Create account' }).click();
       await expect(page).toHaveURL(/\/app\/free-tier\/onboarding/, {
         timeout: 15_000,

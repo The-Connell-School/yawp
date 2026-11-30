@@ -249,6 +249,9 @@ test.describe.serial('University of Alabama student onboarding', () => {
         .getByLabel('Password', { exact: true })
         .fill('strong-password-123');
       await page.getByLabel('Confirm Password').fill('strong-password-123');
+      await expect(
+        page.getByRole('checkbox', { name: /Terms of Service/i })
+      ).toHaveCount(0);
       await page.getByRole('button', { name: 'Create account' }).click();
 
       await page.waitForURL(/\/billing\/ua$/);

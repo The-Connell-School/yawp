@@ -5,6 +5,7 @@ import { encodeTurboStreamBody } from '../encode-turbo-stream-body';
 import { test, expect } from '../test-setup';
 import { createE2EPrismaClient } from '../prisma-client';
 import { mintFreeTierLinkForE2E } from '../helpers/mint-free-tier-link';
+import { agreeToFreeTierTerms } from '../helpers/free-tier-terms';
 const evidence = process.env.ONBOARDING_EVIDENCE_DIR;
 
 // Intercept only action responses to inspect rare presentation states. Normal
@@ -131,6 +132,7 @@ for (const width of [1280, 390]) {
       await page
         .locator('input[name="confirmPassword"]')
         .fill('yawp-e2e-pass-1');
+      await agreeToFreeTierTerms(page);
       await page
         .getByRole('button', { name: 'Create account', exact: true })
         .click();
