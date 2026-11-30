@@ -214,7 +214,7 @@ export function ShortFormPromptsLibrary({
       : `${prompts.length} of ${totalCount} prompts`;
 
   return (
-    <Accordion type="single" collapsible defaultValue="library">
+    <Accordion type="single" collapsible>
       <AccordionItem value="library">
         <AccordionTrigger className="py-2 text-base">
           Prompt Library
