@@ -44,6 +44,8 @@ import { StudentClassCard } from '~/components/student-class-card';
 import { getTeacherClassCardStats } from '~/utils/teacher-class-card-stats.server';
 import { getTeacherRecentActiveClassIds } from '~/utils/teacher-dashboard-recent-classes.server';
 import { getStudentEnrolledClasses } from '~/utils/student-classes.server';
+import { loadRecentlyGradedForStudent } from '~/utils/student-recently-graded.server';
+import { StudentRecentlyGraded } from '~/components/student-recently-graded';
 import {
   resolveSchoolYearScopeForMembership,
   schoolYearWhere,
@@ -173,6 +175,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
   const enrolledClasses = useStudentExperience
     ? await getStudentEnrolledClasses(profile.id, schoolYearScope)
+    : [];
+
+  // Released grades only, each linking straight to the graded submission, so a
+  // student sees "it's graded" the moment they land (Brian, Nov 30).
+  const recentlyGraded = useStudentExperience
+    ? await loadRecentlyGradedForStudent(profile.id)
     : [];
 
   const hideTeachingSecrets = !useStudentExperience
@@ -448,6 +456,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   return dataResponse({
     requiresClassCode: isStudentOnlyWithNoClasses,
     enrolledClasses,
+    recentlyGraded,
     writingPracticeAssignments,
     teacherClasses: teacherClassesForClient,
     assignmentsEnabled,
@@ -801,6 +810,7 @@ export default function AppRoute() {
               />
             )}
           </div>
+          <StudentRecentlyGraded items={data.recentlyGraded} />
           {data.writingPracticeAssignments.length > 0 ? (
             <div className="mt-8 flex flex-col">
               <p className="my-2 text-foreground/60">Writing practice</p>
