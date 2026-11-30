@@ -1,4 +1,5 @@
 import { test, expect } from '../test-setup';
+import { expectNewAssignmentBuilderPage } from '../helpers/assignment-builder-v3-page';
 
 const SAVED_OPTION = {
   prompt: 'Nobody tells the truth about being bored. What does boredom feel like?',
@@ -101,11 +102,9 @@ test.describe.serial('Class Starter — My prompts', () => {
 
     // A saved prompt behaves like any other library prompt.
     await page.getByText(SAVED_OPTION.prompt).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Prompt' })).toHaveValue(
-      SAVED_OPTION.prompt
-    );
-    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expectNewAssignmentBuilderPage(page);
+    await expect(page.locator('#abv3-prompt')).toHaveValue(SAVED_OPTION.prompt);
+    await page.getByRole('link', { name: 'Back' }).click();
   });
 
   test('using a generated prompt saves it to My prompts automatically', async ({
@@ -124,13 +123,12 @@ test.describe.serial('Class Starter — My prompts', () => {
     await expect(page.getByText(USED_OPTION.prompt)).toBeVisible();
     await page.getByRole('button', { name: 'Use this prompt' }).click();
 
-    // Same pre-filled Create Assignment path as before.
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Prompt' })).toHaveValue(
-      USED_OPTION.prompt
+    await expectNewAssignmentBuilderPage(page);
+    await expect(page.locator('#abv3-prompt')).toHaveValue(USED_OPTION.prompt);
+    await page.getByRole('link', { name: 'Back' }).click();
+    await expect(page).toHaveURL(
+      new RegExp(`/app/assignment-types/${e2eContext.classStarterAssignmentTypeId}`)
     );
-    await page.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
 
     // ...and it was saved on the way through, with no extra click.
     await openMyPrompts(page);
