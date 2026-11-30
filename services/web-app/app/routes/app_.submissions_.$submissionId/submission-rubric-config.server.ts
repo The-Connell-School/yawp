@@ -1,3 +1,4 @@
+import { parseStoredExitTicketConfig } from '~/domain/assignment-types/exit-ticket';
 import { scaleDailyPagesForAssignment } from '~/domain/assignment-types/daily-pages-assignment-points';
 import { applyExitTicketGradingWhenV2Enabled } from '~/domain/assignment-types/exit-ticket-grading-v2-config';
 import { isExitTicketGradingV2RolloutEnabled } from '~/domain/assignment-types/exit-ticket-grading-v2-gate.server';
@@ -154,12 +155,14 @@ export async function resolveRubricConfigForSubmission({
   assignmentTypeId,
   assignmentId,
   pointValue,
+  exitTicketConfigJson,
   latestGradingRun,
   rubricScores,
 }: {
   assignmentTypeId: string;
   assignmentId?: string | null;
   pointValue?: number | null;
+  exitTicketConfigJson?: unknown;
   latestGradingRun: LatestGradingRunRubricSnapshot | null;
   rubricScores: unknown;
 }): Promise<RubricDisplayConfig> {
@@ -186,6 +189,7 @@ export async function resolveRubricConfigForSubmission({
 
   if (!activeConfig || snapshotNeedsDailyPagesBandRefresh) {
     const exitTicketGradingV2 = await isExitTicketGradingV2RolloutEnabled();
+    const exitTicketConfig = parseStoredExitTicketConfig(exitTicketConfigJson);
     const assignmentTypeConfig = applyExitTicketGradingWhenV2Enabled(
       exitTicketGradingV2,
       scaleDailyPagesForAssignment(
@@ -195,7 +199,10 @@ export async function resolveRubricConfigForSubmission({
         }),
         pointValue,
       ),
-      { pointValue }
+      {
+        config: exitTicketConfig,
+        pointValue,
+      }
     );
     const scaledDailyPagesDisplay = {
       categories: assignmentTypeConfig.rubricCategories,

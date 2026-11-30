@@ -1,4 +1,5 @@
 import { test, expect } from '../test-setup';
+import { expectNewAssignmentBuilderPage } from '../helpers/assignment-builder-v3-page';
 
 const GENERATED_OPTIONS = [
   {
@@ -105,8 +106,8 @@ test.describe.serial('Class Starter prompt generator', () => {
 
     await page.getByRole('button', { name: 'Use this prompt' }).click();
 
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Prompt' })).toHaveValue(
+    await expectNewAssignmentBuilderPage(page);
+    await expect(page.locator('#abv3-prompt')).toHaveValue(
       GENERATED_OPTIONS[2].prompt
     );
   });
@@ -123,8 +124,8 @@ test.describe.serial('Class Starter prompt generator', () => {
 
     await page.getByRole('button', { name: /^New/ }).click();
     await page.getByRole('menuitem', { name: 'Assignment' }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Prompt' })).toHaveValue('');
+    await expectNewAssignmentBuilderPage(page);
+    await expect(page.locator('#abv3-prompt')).toHaveValue('');
   });
 
   test('the generator is teacher-only and scoped to Class Starter', async ({

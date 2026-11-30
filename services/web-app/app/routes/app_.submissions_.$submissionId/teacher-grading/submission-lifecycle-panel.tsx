@@ -102,7 +102,7 @@ export function GradingAssistantSplitButton({
 
   return (
     <>
-      <div className="inline-flex items-stretch">
+      <div className="inline-flex items-stretch" data-tour="grading-assistant">
         <Button
           type="button"
           size="sm"
@@ -397,6 +397,7 @@ export function SubmissionLifecyclePanel({
                 >
                   <Button
                     size="sm"
+                    data-tour="grading-release"
                     data-testid="submission-lifecycle-release"
                     disabled={isReleasing}
                   >
@@ -472,7 +473,10 @@ export function SubmissionLifecyclePanel({
       </div>
 
       {showEditingForm ? (
-        <div className="shrink-0 border-t bg-white px-4 py-2.5 dark:bg-background">
+        <div
+          className="shrink-0 border-t bg-white px-4 py-2.5 dark:bg-background"
+          data-tour="grading-actions"
+        >
           <div className="flex items-center justify-end gap-2">
             <Button
               type="button"
