@@ -9,7 +9,6 @@ import { test, expect } from '../test-setup';
 import { createE2EPrismaClient } from '../prisma-client';
 import { setLessonPlannerReviewFlag, type LessonPlannerReviewFlag } from '../feature-flags';
 import { DAY_ONE_REPLY } from '../fixtures/lesson-planner/day-one-reply';
-import { expectNewAssignmentBuilderPage } from '../helpers/assignment-builder-v3-page';
 
 const TEACHER_PASSWORD = 'teacher-e2e-password';
 
@@ -182,10 +181,12 @@ test.describe("Lesson Planner — Brian's fourth run", () => {
     const create = starter.getByTestId('stack-create-assignment');
     await expect(create).toHaveAttribute('href', /back=stack/);
     await create.click();
-    // Stack links with a prompt open the full-page builder; stepping back lands
-    // on the type page where the lesson return control lives.
-    await expectNewAssignmentBuilderPage(page);
-    await page.goBack();
+    // Stack links land on the assignment type page with stack return context.
+    await expect(page).toHaveURL(
+      new RegExp(
+        `/app/assignment-types/.+back=stack`
+      )
+    );
     await expect(page.getByTestId('back-to-lesson')).toHaveAttribute('href', `/app/lesson-planner/${conversationId}/packet`);
     await page.getByTestId('back-to-lesson').click();
     await expect(page).toHaveURL(new RegExp(`/app/lesson-planner/${conversationId}/packet`));
