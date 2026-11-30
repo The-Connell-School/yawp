@@ -650,7 +650,7 @@ export default function Route() {
                   <p className="text-xs text-muted-foreground">
                     {schoolYearScope.isStudent
                       ? 'Shows the classes and work from this year. Switch back any time — nothing is ever removed.'
-                      : 'Shows only your classes and grading from the year you pick. Students always keep their earlier work.'}
+                      : 'Shows only this year’s classes and grading. Students always keep their earlier work.'}
                   </p>
                 </div>
               ) : null}
