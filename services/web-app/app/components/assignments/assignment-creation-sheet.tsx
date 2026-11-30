@@ -71,6 +71,7 @@ import {
   AssignmentCreatedSuccessPanel,
   type AssignmentCreatedSuccessState,
 } from '~/components/assignments/assignment-created-success-panel';
+import { celebrateAssignmentCreated } from '~/domain/free-tier/assignment-created-yawp.client';
 import {
   resolveNewAssignmentPointValue,
   type AssignmentTypeDefaultContext,
@@ -1358,6 +1359,7 @@ export function AssignmentCreationSheetContent({
     if (toldCreated.current === createFetcher.data) return;
     toldCreated.current = createFetcher.data;
     onCreated?.({ nextStep: Boolean(createFetcher.data.nextStep) });
+    celebrateAssignmentCreated();
 
     const assignmentId = createFetcher.data.assignmentId;
     if (!assignmentId) {

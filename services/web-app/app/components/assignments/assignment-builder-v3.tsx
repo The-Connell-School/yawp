@@ -42,6 +42,7 @@ import { toDateInputValue } from '~/utils/date-only';
 import { assignmentBuilderV3ShowGroupProjectToggle } from '~/domain/assignments/assignment-builder-v3-group-project';
 import { resolvePostCreateAssignmentNavigation } from '~/domain/assignments/post-create-assignment-navigation';
 import { playYawp } from '~/domain/lesson-planner/celebration';
+import { celebrateAssignmentCreated } from '~/domain/free-tier/assignment-created-yawp.client';
 import {
   canBrowserHistoryGoBack,
   handleHistoryBackClick,
@@ -361,6 +362,7 @@ export function AssignmentBuilderV3({
     const data = createFetcher.data;
     if (!data || createFetcher.state !== 'idle') return;
     if (data.success && data.nextStep?.url) {
+      celebrateAssignmentCreated();
       void navigate(data.nextStep.url);
       return;
     }
@@ -374,7 +376,10 @@ export function AssignmentBuilderV3({
       });
       setDirty(false);
       if (destination.kind === 'navigate' && destination.url.includes('firstAssignment=')) {
+        // The dashboard celebrates the first one, beside its class card.
         playYawp();
+      } else {
+        celebrateAssignmentCreated();
       }
       if (destination.kind === 'back') {
         void navigate(-1);
