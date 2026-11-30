@@ -513,22 +513,44 @@ export function TourThisPageButton({
   onClick,
   waitingForApproval = false,
   audience = 'teacher',
+  variant = 'sidebar',
+  className,
 }: {
   navExpanded: boolean;
   onClick?: () => void;
   waitingForApproval?: boolean;
   audience?: TourAudience;
+  /** "menu" renders a row for the Settings menu instead of a sidebar row. */
+  variant?: 'sidebar' | 'menu';
+  className?: string;
 }) {
   const tour = usePageTour(waitingForApproval, audience);
   if (!tour) return null;
+  const start = () => {
+    onClick?.();
+    window.dispatchEvent(new Event(START_EVENT));
+  };
+  if (variant === 'menu') {
+    return (
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        aria-label="Tour this page"
+        data-testid="app-nav-tour-this-page"
+        className={className}
+        onClick={start}
+      >
+        <Compass size={16} aria-hidden="true" />
+        Tour this page
+      </Button>
+    );
+  }
   return (
     <button
       type="button"
       aria-label="Tour this page"
-      onClick={() => {
-        onClick?.();
-        window.dispatchEvent(new Event(START_EVENT));
-      }}
+      onClick={start}
       className="app-nav-footer-action flex w-full items-center gap-2 text-left transition"
     >
       <Compass size={18} aria-hidden="true" />

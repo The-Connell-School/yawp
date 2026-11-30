@@ -163,7 +163,7 @@ const TOURS: Record<TourId, PageTour> = {
       {
         target: 'app-nav',
         title: 'Your sidebar',
-        body: "Everything lives here: your classes, assignments, and documents. Use 'Tour this page' anytime to replay a tour.",
+        body: "Everything lives here: your classes, assignments, and documents. To replay a tour anytime, open Settings and choose 'Tour this page'.",
       },
     ],
   },
@@ -195,7 +195,7 @@ const TOURS: Record<TourId, PageTour> = {
       {
         target: 'app-nav',
         title: 'Your sidebar',
-        body: "Everything lives here: your classes, assignments, and documents. Use 'Tour this page' anytime to replay a tour.",
+        body: "Everything lives here: your classes, assignments, and documents. To replay a tour anytime, open Settings and choose 'Tour this page'.",
       },
     ],
   },
