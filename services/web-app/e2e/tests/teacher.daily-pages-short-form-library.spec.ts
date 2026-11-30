@@ -1,4 +1,5 @@
 import { test, expect } from '../test-setup';
+import { expectNewAssignmentBuilderPage } from '../helpers/assignment-builder-v3-page';
 
 /**
  * The swap that makes the split visible: Daily Pages reads the graded
@@ -56,11 +57,9 @@ test.describe.serial('Daily Pages short-form prompt library', () => {
     await expect(prompt).toBeVisible();
     await prompt.click();
 
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Prompt' })).toHaveValue(
-      /hardest counterexample/
-    );
-    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expectNewAssignmentBuilderPage(page);
+    await expect(page.locator('#abv3-prompt')).toHaveValue(/hardest counterexample/);
+    await page.getByRole('link', { name: 'Back' }).click();
   });
 
   test('student does not see the teacher-only Daily Pages library', async ({

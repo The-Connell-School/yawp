@@ -38,6 +38,7 @@ const {
   TWO_WAYS_INTRO,
   WHAT_MAKES_A_GOOD_ONE,
   QUICK_BUILDER_COPY,
+  GRADING_V2_ABOUT_COPY,
 } = await import('./content');
 const { EXIT_TICKET_FOCUS_OPTIONS, EXIT_TICKET_REFLECTION_PROMPT_OPTIONS } =
   await import('~/domain/assignment-types/exit-ticket');
@@ -105,7 +106,7 @@ describe('the exit ticket about section', () => {
     expect(body.textContent).not.toContain(TWO_WAYS[0]!.detail);
   });
 
-  it('lists the reflection questions the form offers', () => {
+  it('lists the reflection questions the quick builder offers', () => {
     renderAbout();
     const body = openSection(TWO_WAYS_HEADING);
 
@@ -114,6 +115,7 @@ describe('the exit ticket about section', () => {
         option.label.toLowerCase()
       );
     }
+    expect(body.textContent?.toLowerCase()).toContain('still wondering');
   });
 
   it('says grading is optional and asks for what it is graded on', () => {
@@ -129,10 +131,21 @@ describe('the exit ticket about section', () => {
   });
 });
 
-describe('AboutExitTicket with the revised builder (Brian, Nov 17)', () => {
-  it('drops the section about turning the tutor on: exit tickets have none', () => {
-    activeRoot = render(<AboutExitTicket noTutor />);
-    expect(document.body.textContent).not.toContain(TUTOR_HEADING);
-    expect(document.body.textContent).toContain(TWO_WAYS_HEADING);
+describe('AboutExitTicket with exit-ticket-grading-v2', () => {
+  it('describes points-based assistants instead of four bands', () => {
+    activeRoot = render(<AboutExitTicket gradingV2 />);
+    const body = openSection(SCORING_HEADING);
+    expect(body.textContent).toContain(GRADING_V2_ABOUT_COPY.scoringScaleIntro);
+    for (const row of GRADING_V2_ABOUT_COPY.scoringScale) {
+      expect(body.textContent).toContain(row.label);
+    }
+    expect(body.textContent).not.toContain(EXIT_TICKET_SCORE_BANDS[0]!.label);
+  });
+
+  it('omits Still wondering and keeps the tutor section', () => {
+    activeRoot = render(<AboutExitTicket gradingV2 />);
+    const twoWays = openSection(TWO_WAYS_HEADING);
+    expect(twoWays.textContent?.toLowerCase()).not.toContain('still wondering');
+    expect(document.body.textContent).toContain(TUTOR_HEADING);
   });
 });

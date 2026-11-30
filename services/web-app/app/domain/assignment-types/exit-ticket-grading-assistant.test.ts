@@ -208,6 +208,24 @@ describe('exit ticket grading assistant prompt', () => {
     expect(prompt).toContain('Point total: 5');
   });
 
+  test('a legacy subjective check passes grading.assessFor to Part C', () => {
+    const prompt = buildExitTicketGradingAssistantPrompt({
+      config: {
+        schemaVersion: 1,
+        mode: 'specific',
+        focus: 'understand-text',
+        topic: 'Gatsby',
+        answerType: 'subjective',
+        grading: { basis: 'bands', assessFor: 'Names the Platonic conception idea.' },
+      },
+      pointValue: 10,
+    });
+    expect(prompt).toContain(EXIT_TICKET_PART_C_CHECK);
+    expect(prompt).toContain(
+      'What a strong answer includes:\nNames the Platonic conception idea.'
+    );
+  });
+
   test('an ungraded ticket still gets the assistant, and says nothing goes in the gradebook', () => {
     const prompt = buildExitTicketGradingAssistantPrompt({
       config: REFLECTION,

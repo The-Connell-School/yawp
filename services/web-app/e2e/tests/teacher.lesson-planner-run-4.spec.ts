@@ -181,11 +181,12 @@ test.describe("Lesson Planner — Brian's fourth run", () => {
     const create = starter.getByTestId('stack-create-assignment');
     await expect(create).toHaveAttribute('href', /back=stack/);
     await create.click();
-    // The sheet opens with the prompt; once it closes (created or not), the
-    // way back is the stack.
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    // Stack links land on the assignment type page with stack return context.
+    await expect(page).toHaveURL(
+      new RegExp(
+        `/app/assignment-types/.+back=stack`
+      )
+    );
     await expect(page.getByTestId('back-to-lesson')).toHaveAttribute('href', `/app/lesson-planner/${conversationId}/packet`);
     await page.getByTestId('back-to-lesson').click();
     await expect(page).toHaveURL(new RegExp(`/app/lesson-planner/${conversationId}/packet`));
