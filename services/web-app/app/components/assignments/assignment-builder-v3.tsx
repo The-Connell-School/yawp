@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  CALENDAR_DATE_MAX,
+  CALENDAR_DATE_MIN,
+} from '~/utils/calendar-date';
+import {
   Link,
   useBlocker,
   useFetcher,
@@ -826,6 +830,8 @@ export function AssignmentBuilderV3({
                   <input
                     id="abv3-due"
                     type="date"
+                    min={CALENDAR_DATE_MIN}
+                    max={CALENDAR_DATE_MAX}
                     className={cn('abv3-input', 'abv3-input-with-icon')}
                     value={dueAt}
                     onChange={(e) => {
@@ -847,6 +853,8 @@ export function AssignmentBuilderV3({
                   <input
                     id="abv3-post"
                     type="date"
+                    min={CALENDAR_DATE_MIN}
+                    max={CALENDAR_DATE_MAX}
                     className={cn('abv3-input', 'abv3-input-with-icon')}
                     value={postAt}
                     onChange={(e) => {

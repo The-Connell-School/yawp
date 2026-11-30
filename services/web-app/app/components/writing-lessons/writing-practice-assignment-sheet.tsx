@@ -1,4 +1,8 @@
 import { Loader2 } from 'lucide-react';
+import {
+  CALENDAR_DATE_MAX,
+  CALENDAR_DATE_MIN,
+} from '~/utils/calendar-date';
 import { useMemo, useState } from 'react';
 import { useFetcher } from 'react-router';
 
@@ -268,6 +272,8 @@ export function WritingPracticeAssignmentSheetContent({
               id="writing-practice-due-at"
               name="dueAt"
               type="date"
+              min={CALENDAR_DATE_MIN}
+              max={CALENDAR_DATE_MAX}
               value={dueAt}
               onChange={(event) => setDueAt(event.target.value)}
               required

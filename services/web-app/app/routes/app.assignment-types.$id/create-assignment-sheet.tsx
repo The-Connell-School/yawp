@@ -25,6 +25,10 @@ import {
 import { FileTextIcon } from 'lucide-react';
 import { formatClassCardTitle } from '~/utils/class-display';
 import {
+  CALENDAR_DATE_MAX,
+  CALENDAR_DATE_MIN,
+} from '~/utils/calendar-date';
+import {
   ApHistorySourceCarousel,
   type ApHistorySourceCardData,
 } from '~/components/ap-history/source-card';
@@ -232,6 +236,8 @@ export function CreateAssignmentSheet({
                 id="cs-post-at"
                 name="postAt"
                 type="date"
+                min={CALENDAR_DATE_MIN}
+                max={CALENDAR_DATE_MAX}
                 disabled={isSaving}
               />
             </div>
@@ -243,6 +249,8 @@ export function CreateAssignmentSheet({
                 id="cs-due-at"
                 name="dueAt"
                 type="date"
+                min={CALENDAR_DATE_MIN}
+                max={CALENDAR_DATE_MAX}
                 disabled={isSaving}
               />
             </div>
