@@ -1047,6 +1047,10 @@ async function turnAction({ request }: ActionFunctionArgs) {
         // before the repair, and again after it, so a repair that did not take
         // is a note for the teacher, never silent (fiction retest, Nov 28).
         const literature = isLiterature(askedSoFar);
+        // The text was in hand: the teacher's pages, or Yawp!'s own copy fetched in time.
+        // A registered work whose copy could not be had checked nothing (Gatsby, Nov 30:
+        // Gutenberg down, a passage printed from memory and corrupted went out unflagged).
+        const textInHand = against.kind === 'pages' || (against.kind === 'registered' && preparedSourceOf(against.work) !== null);
         const structural = (text: string): Array<Problem & { note: string }> => [
           // No reading without the reading (R9, S1): a passage students mark is in their hands.
           ...passageNotInHand(text),
@@ -1060,7 +1064,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
           // Care with hard content (S7): a commonly taught work, a full care note.
           ...careNoteProblems(text, askedSoFar),
           // Never quoted from memory (R24): a literature work Yawp! could not check.
-          ...printedFromMemory(text, { checked: against.kind !== 'none', literature, keep: companions.verified }),
+          ...printedFromMemory(text, { checked: textInHand, literature, keep: companions.verified }),
           // Every class starter a claim: the repair pass asks it as a question (R27).
           ...(literature ? claimStarterProblems(text) : []),
         ];
@@ -1095,7 +1099,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
         // passage printed from memory), and the rest gets a second repair
         // (with the rules by genre).
         repairedReply = withCareNote(repairedReply, askedSoFar);
-        const slotted = withMemorySlots(repairedReply, { checked: against.kind !== 'none', literature, keep: companions.verified });
+        const slotted = withMemorySlots(repairedReply, { checked: textInHand, literature, keep: companions.verified });
         repairedReply = slotted.reply;
         const leftover = structural(repairedReply);
         if (leftover.length && askRepair && genreRules) {
