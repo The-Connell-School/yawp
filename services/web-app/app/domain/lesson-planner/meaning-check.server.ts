@@ -25,8 +25,10 @@ List each place where the words students see tell them what the work means:
 - what the author meant or believed about the work's meaning
 - a writing prompt that hands students a claim to illustrate ("Ambition costs something. Say what it costs.")
 - a plot turn (a twist, a death, the ending) given away before students have read it
+- a sentence starter or stem that already holds a claim about the work ("George and Lennie seem to need each other because…" hands students the claim; "One detail that shows this is…" does not)
+- a context, history or "who is who" slide that says what the characters want, feel or are like ("The Depression shaped everything these men want")
 
-Do not list, and never list a question of any kind: a question asks, it does not tell. Never list words that say "seems", "might", "may" or "perhaps"; facts, definitions of terms, or a sentence starter; what happens in the pages students have already read in this lesson (a plot summary after the reading is a fact, not a claim); or anything outside what students see. When in doubt, leave it out: a sentence that tells students the meaning is rare, and changing a good prompt does harm.
+Do not list, and never list a question of any kind: a question asks, it does not tell. Never list words that say "seems", "might", "may" or "perhaps" unless they open a claim students are to complete; facts, definitions of terms, or a starter that holds no claim; what happens in the pages students have already read in this lesson (a plot summary after the reading is a fact, not a claim); or anything outside what students see. Read every slide, prompt and starter: most lessons have one or two such places, and a lesson that tells students the meaning, even once, replaces their reading.
 
 For each:
 - "wrong": the words, copied exactly, character for character, as short as possible but long enough to occur only once in the lesson. Never a code-fence line, a link or a JSON key.
@@ -51,8 +53,13 @@ export function isLiterature(messages: string[]): boolean {
 /** "This is not an error, so ignore it": the reader's own note that it is fine. */
 const NOT_ONE = /\bnot (?:a|an) (?:real |actual )?(?:error|problem|issue)\b|\b(?:so )?ignore (?:it|this)\b|\bis fine as written\b|\b(?:correct|right|fine) as written\b|\bno change needed\b/i;
 
-/** A question, or words that already hedge: these ask, they do not tell. */
-const ASKS = /\?\s*["”’']?\s*$|\b(?:seems?|seemed|might|may|perhaps|possibly)\b/i;
+/**
+ * A question, or words that already hedge: these ask, they do not tell. Not a
+ * starter left open for students to finish with the claim in it ("George and
+ * Lennie seem to need each other because…": Nov 30, B4).
+ */
+const asks = (words: string) =>
+  /\?\s*["”’']?\s*$/.test(words) || (/\b(?:seems?|seemed|might|may|perhaps|possibly)\b/i.test(words) && !/(?:…|\.\.\.|_{2,})\s*["”’']?\s*$/.test(words));
 
 export type MeaningProblem = { what: string; words: string; right: string; note: string };
 
@@ -72,7 +79,7 @@ export async function meaningProblems(reply: string, ask: AskFactChecker): Promi
     return readFactCheckAnswer(answer)
       // Sure finds only (fiction run, Nov 28: most finds were false alarms, and their repairs changed good prompts).
       .filter((found) => found.confidence === 'high' && !NOT_ONE.test(found.why))
-      .filter((found) => !ASKS.test(found.wrong))
+      .filter((found) => !asks(found.wrong))
       .filter((found) => reply.includes(found.wrong) || reply.includes(escaped(found.wrong)))
       .filter((found) => !seen.has(found.wrong.trim()) && Boolean(seen.add(found.wrong.trim())))
       .map((found) => ({

@@ -103,7 +103,8 @@ export function withStarterQuestions(reply: string, found: { claims: Claim[]; qu
     const question = found.questions[i]!;
     out = out.replace(STARTER_BLOCK, (block, body: string) => {
       if (!/^kind:\s*class-starter\s*$/m.test(body) || blockText(body) !== claim.text) return block;
-      const head = body.split('\n').filter((line) => /^(?:kind|title|type|minutes):/i.test(line.trim()));
+      // Its old title goes too: it named the claim, not the question (N7h, Nov 30).
+      const head = body.split('\n').filter((line) => /^(?:kind|type|minutes):/i.test(line.trim()));
       return `\`\`\`yawp-daily-pages\n${[...head, question].join('\n')}\n\`\`\``;
     });
     // The slide that shows the claim, as the deck's JSON writes it.

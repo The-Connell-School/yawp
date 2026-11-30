@@ -34,6 +34,7 @@ How to fix:
 - Change as little as you can: the words that are wrong and what depends on them. Keep the lesson's design, voice and format.
 - A quotation placed in the wrong chapter, act or scene: say where it really is ("Nick says it at the end of chapter 3"). If the lesson's task depends on it being in the passage students read today, rewrite the task around a line that is in today's passage, or say that the line comes later.
 - A wrong fact: put the right fact in its place.
+- Words in a problem marked "(For you, never words for the lesson: …)" guide you; never copy them, or any wording of a problem, into the lesson.
 - Never invent a quotation. Quote only words you are certain are the author's, or describe instead of quoting.
 
 Answer with JSON only. Each edit:

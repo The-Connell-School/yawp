@@ -88,9 +88,24 @@ describe('withWorldScenesPictured: a world slide shows what was found (Of Mice a
     expect(world.speakerNotes).toContain('Pictures to add if you want them (Yawp! found none it could use): A bunkhouse.');
   });
 
-  it('leaves a slide with fewer than two pictures, or all of them', () => {
-    const one = pictured(['cmx1b7g0y000x0ap3e4ew19wr', null, null]);
-    expect(withWorldScenesPictured(one)).toBe(one);
+  it('with fewer than two found it becomes a plain slide of the places, keeping the one picture (Things Fall Apart, Nov 30)', () => {
+    const one = withWorldScenesPictured(pictured(['cmx1b7g0y000x0ap3e4ew19wr', null, null]));
+    const slide = readSlideDeck(one).kind === 'deck' ? (readSlideDeck(one) as { deck: { slides: Array<Record<string, unknown>> } }).deck.slides.find((s) => s.title === 'Salinas Valley, 1930s')! : null;
+    expect(slide!.layout).toBe('notes');
+    expect((slide!.facts as string[])[0]).toContain('Migrant workers, 1930s');
+    expect(slide!.image).toBe('cmx1b7g0y000x0ap3e4ew19wr');
+    const none = withWorldScenesPictured(pictured([null, null, null]));
+    expect(readSlideDeck(none).kind).toBe('deck');
+    expect(none).not.toContain('"layout": "world"');
+  });
+
+  it('the notes speak only of the pictures shown', () => {
+    const out = withWorldScenesPictured(pictured(['cmx1b7g0y000x0ap3e4ew19wr', null, 'cmx1b7g0y000x0ap3e4ew19wq']));
+    const world = worldOf(out)!;
+    expect(world.speakerNotes).not.toContain('bunks');
+  });
+
+  it('leaves a slide with all its pictures', () => {
     const all = pictured(['cmx1b7g0y000x0ap3e4ew19wr', 'cmx1b7g0y000x0ap3e4ew19wq', 'cmx1b7g0y000x0ap3e4ew19wp']);
     expect(withWorldScenesPictured(all)).toBe(all);
   });

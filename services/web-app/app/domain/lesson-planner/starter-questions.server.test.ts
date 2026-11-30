@@ -38,7 +38,9 @@ describe('class starters asked as open questions, in code (R27; Nov 29 units and
     expect(out.replace(/\*\*Check before class:\*\*[\s\S]*?\n\n/, '')).not.toContain('You can love someone and still not belong with them.');
     expect(out).toContain('"body": "When has something like this happened to you, number 1?"');
     expect(out).not.toContain('id: FW-033');
-    expect(out).toContain('title: Love and belonging\nWhen has something like this happened to you, number 1?');
+    expect(out).toContain('kind: class-starter\nWhen has something like this happened to you, number 1?');
+    // The old title named the claim, not the question (N7h, Nov 30).
+    expect(out).not.toContain('title: Love and belonging');
     expect(claimStartersIn(out)).toEqual([]);
   });
 

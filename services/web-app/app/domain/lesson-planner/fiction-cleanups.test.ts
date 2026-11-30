@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { claimStarterProblems, withCastRelationsOnly, withQuestionStarters } from './fiction-cleanups';
+import { castLinesToRewrite, claimStarterProblems, withCastLines, withCastRelationsOnly, withQuestionStarters } from './fiction-cleanups';
 
 const starter = (id: string, title: string, text: string) => `\`\`\`yawp-daily-pages\nkind: class-starter\nid: ${id}\ntitle: ${title}\n${text}\n\`\`\``;
 const deck = (slides: unknown[]) => `\`\`\`yawp-slides\n${JSON.stringify({ title: 'Lesson', slides }, null, 2)}\n\`\`\``;
@@ -105,4 +105,41 @@ describe('withCastRelationsOnly (L1: a cast slide gives names and relationships,
     const fine = cast([{ label: 'Mathilde Loisel', text: 'Wife of a government clerk', note: 'The main character' }]);
     expect(withCastRelationsOnly(fine)).toBe(fine);
   });
+});
+
+describe('cast lines name relationships, never traits (B3; N1g, N5h)', () => {
+  const card = (items: unknown[]) => `# L\n\n${deck([{ layout: 'diagram', title: 'Who is who', diagram: { kind: 'cast', items } }])}`;
+  it('a note of traits under a relationship goes (N5h: "Lazy, debt-ridden, beloved of music")', () => {
+    const out = withCastRelationsOnly(card([{ label: 'Unoka', text: "Okonkwo's father", note: 'Lazy, debt-ridden, beloved of music' }]));
+    expect(out).not.toContain('Lazy');
+    expect(out).toContain("Okonkwo's father");
+  });
+  it('lines with no relationship are found for a rewrite (N1g), and a relationship is left alone', () => {
+    const reply = card([{ label: 'George Milton', text: 'Leads; makes the decisions' }, { label: 'Lennie Small', text: 'Travels with George' }]);
+    expect(castLinesToRewrite(reply)).toEqual([{ label: 'George Milton', text: 'Leads; makes the decisions' }]);
+  });
+  it('the rewrite goes in only when it names a relationship', async () => {
+    const { castLinesFor } = await import('./cast-lines.server');
+    const reply = card([{ label: 'George Milton', text: 'Leads; makes the decisions' }]);
+    const good = await castLinesFor(reply, 'Of Mice and Men', async () => JSON.stringify({ lines: [{ label: 'George Milton', text: "Lennie's friend, who travels with him" }] }));
+    expect(withCastLines(reply, good)).toContain("Lennie's friend, who travels with him");
+    const bad = await castLinesFor(reply, 'Of Mice and Men', async () => JSON.stringify({ lines: [{ label: 'George Milton', text: 'Smart and quick' }] }));
+    expect(bad.size).toBe(0);
+  });
+});
+
+describe('what to listen for leaves what students read (B4; Macbeth with "Ozymandias", Nov 30)', () => {
+  it('goes from a writing prompt, and from a slide into its notes', async () => {
+    const { withoutListenForStudents } = await import('./fiction-cleanups');
+    const reply = `\`\`\`yawp-daily-pages\nkind: daily-pages\ntitle: What ambition costs\nWhat does ambition cost, if anything? Make a claim of your own. (Listen for: ambition costs something.)\n\`\`\`\n\n${deck([{ layout: 'write', title: 'Write', body: 'What does it cost? (Listen for: ambition costs something.)', speakerNotes: 'Four minutes.', minutes: 4 }])}`;
+    const out = withoutListenForStudents(reply);
+    expect(out).toContain('Make a claim of your own.\n```');
+    expect(out).toContain('"body": "What does it cost?"');
+    expect(out).toContain('Four minutes. Listen for: ambition costs something.');
+  });
+});
+
+it('"One of these three" over two starters says two (N2h, Nov 30)', () => {
+  const two = lesson(`${starter('FW-1', 'A', CLAIM)}\n\n${starter('FW-2', 'B', 'When have you needed help you did not ask for?')}\n\n${starter('FW-3', 'C', QUESTION)}`).replace('Pick one of these.', 'One of these three — pick the one that fits your room.');
+  expect(withQuestionStarters(two)).toContain('One of these two — pick the one that fits your room.');
 });

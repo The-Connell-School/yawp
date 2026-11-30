@@ -78,9 +78,9 @@ export function withQuestionStarters(reply: string): string {
   // "Pick one of the three prompts below" now offers what is left (Nov 29: one or two).
   const left = starters.length - claims.length;
   // "Pick one of the three prompts below", "whichever of the three prompts", "Pick one of the three below:".
-  out = out.replace(/\b(one|any|whichever) of the (?:three|3|two|2)(?: (?:class[- ]starter )?(prompts|starters|options))?\b/gi, (_, which: string, noun?: string) => {
+  out = out.replace(/\b(one|any|whichever) of (the|these) (?:three|3|two|2)(?: (?:class[- ]starter )?(prompts|starters|options))?\b/gi, (_, which: string, these: string, noun?: string) => {
     const thing = noun ?? 'prompts';
-    if (left !== 1) return `${which} of the ${left === 2 ? 'two' : String(left)}${noun ? ` ${noun}` : ''}`;
+    if (left !== 1) return `${which} of ${these} ${left === 2 ? 'two' : String(left)}${noun ? ` ${noun}` : ''}`;
     return `the ${thing.replace(/s$/, '')}`;
   });
   out = out.replace(/\bUse whichever the\b/g, 'Use the');
@@ -113,8 +113,50 @@ export function claimStarterProblems(reply: string): CleanupProblem[] {
   ];
 }
 
-/** A list of traits: two to five words or short phrases, separated by commas ("Large, slow, enormously strong"). */
-const TRAITS = /^\s*[A-Za-z][A-Za-z-]*(?:\s+[A-Za-z-]+)?(?:\s*,\s*(?:and\s+)?[A-Za-z][A-Za-z-]*(?:\s+[A-Za-z-]+)?){1,4}\s*\.?\s*$/;
+/** A list of traits: two to five words or short phrases, separated by commas or semicolons ("Large, slow, enormously strong"; "Lazy, debt-ridden, beloved of music"). */
+const TRAITS = /^\s*[A-Za-z][A-Za-z-]*(?:\s+[A-Za-z-]+){0,2}(?:\s*[,;]\s*(?:and\s+)?[A-Za-z][A-Za-z-]*(?:\s+[A-Za-z-]+){0,2}){1,4}\s*\.?\s*$/;
+
+/** A relationship or a title: who someone is to others, never what they are like. */
+export const RELATION =
+  /\b(?:father|mother|son|daughter|wife|husband|brother|sister|friend|uncle|aunt|cousin|grand\w*|boss|owner|worker|hand|servant|master|partner|neighbou?r|rival|married|lover|fianc\w*|chief|king|queen|prince|princess|lord|lady|leader|elder|priest|teacher|narrator|travels? with|works? for|lives with)\b|['’]s\b/i;
+
+/** Cast lines that say what a character does or is like and no relationship ("Leads; makes the decisions", N1g): for a rewrite. */
+export function castLinesToRewrite(reply: string): Array<{ label: string; text: string }> {
+  const match = /```yawp-slides\n([\s\S]*?)```/.exec(reply);
+  if (!match) return [];
+  try {
+    const deck = JSON.parse(match[1]!) as { slides?: Array<{ diagram?: { kind?: string; items?: Array<Record<string, unknown>> } }> };
+    return (deck.slides ?? []).flatMap((slide) =>
+      slide.diagram?.kind === 'cast' && Array.isArray(slide.diagram.items)
+        ? slide.diagram.items.flatMap((item) =>
+            typeof item.label === 'string' && typeof item.text === 'string' && !RELATION.test(item.text) ? [{ label: item.label, text: item.text }] : []
+          )
+        : []
+    );
+  } catch {
+    return [];
+  }
+}
+
+/** The cast card with the rewritten lines in place: name, title and relationship only. */
+export function withCastLines(reply: string, lines: Map<string, string>): string {
+  if (!lines.size) return reply;
+  return withDeck(reply, (deck) => {
+    let changed = false;
+    for (const slide of deck.slides) {
+      const diagram = slide.diagram as { kind?: unknown; items?: Array<Record<string, unknown>> } | undefined;
+      if (diagram?.kind !== 'cast' || !Array.isArray(diagram.items)) continue;
+      for (const item of diagram.items) {
+        const line = typeof item.label === 'string' ? lines.get(item.label) : undefined;
+        if (line && RELATION.test(line)) {
+          item.text = line;
+          changed = true;
+        }
+      }
+    }
+    return changed;
+  });
+}
 
 /** L1: a cast card's list of traits gives way to the relationship it carries as a note. */
 export function withCastRelationsOnly(reply: string): string {
@@ -128,9 +170,45 @@ export function withCastRelationsOnly(reply: string): string {
           item.text = item.note.trim();
           delete item.note;
           changed = true;
+        } else if (typeof item.note === 'string' && TRAITS.test(item.note) && !RELATION.test(item.note)) {
+          // A note of traits under a relationship ("Okonkwo's father" / "Lazy, debt-ridden, beloved of music": N5h) goes.
+          delete item.note;
+          changed = true;
         }
       }
     }
     return changed;
   });
+}
+
+/** "(Listen for: ambition costs something.)": what to listen for, a note for the teacher. */
+const LISTEN_FOR = /\s*\((?:listen|look) for:?\s+[^)]{2,200}\)/gi;
+
+/**
+ * What to listen for is the teacher's (R26), never in what students read
+ * (Macbeth with "Ozymandias", Nov 30: "(Listen for: ambition costs
+ * something.)" closed the students' writing prompt). It leaves the prompts,
+ * starters, exit tickets and slides; on a slide it moves to the notes.
+ */
+export function withoutListenForStudents(reply: string): string {
+  let out = reply.replace(/```(yawp-daily-pages|yawp-exit-ticket|yawp-material)\n([\s\S]*?)```/g, (block, kind: string, body: string) =>
+    LISTEN_FOR.test(body) ? `\`\`\`${kind}\n${body.replace(LISTEN_FOR, '')}\`\`\`` : block
+  );
+  out = withDeck(out, (deck) => {
+    let changed = false;
+    for (const slide of deck.slides) {
+      for (const key of ['title', 'body', 'question', 'stem', 'followUp'] as const) {
+        const text = slide[key];
+        if (typeof text !== 'string') continue;
+        const found = text.match(LISTEN_FOR);
+        if (!found) continue;
+        slide[key] = text.replace(LISTEN_FOR, '');
+        const notes = typeof slide.speakerNotes === 'string' ? slide.speakerNotes : '';
+        slide.speakerNotes = `${notes}${notes ? ' ' : ''}${found.map((f) => f.trim().replace(/^\(|\)$/g, '')).join(' ')}`;
+        changed = true;
+      }
+    }
+    return changed;
+  });
+  return out;
 }

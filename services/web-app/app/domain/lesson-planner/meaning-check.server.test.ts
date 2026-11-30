@@ -90,3 +90,19 @@ describe('meaningProblems after the fiction run (Nov 28): fewer false alarms, an
     expect(MEANING_CHECK_SYSTEM).toContain('already read');
   });
 });
+
+describe('the meaning check finds the steers it missed (B4; Nov 29–30: nothing found in eight lessons)', () => {
+  it('reads starters that hold a claim and context slides that say what characters want', () => {
+    expect(MEANING_CHECK_SYSTEM).toContain('a sentence starter or stem that already holds a claim');
+    expect(MEANING_CHECK_SYSTEM).toContain('The Depression shaped everything these men want');
+    expect(MEANING_CHECK_SYSTEM).not.toContain('When in doubt, leave it out');
+  });
+
+  it('a starter left open for the claim is kept as a find, though it says "seem"', async () => {
+    const lesson = 'Sentence starters: "George and Lennie seem to need each other because…"';
+    const problems = await meaningProblems(lesson, async () =>
+      JSON.stringify({ errors: [{ wrong: 'George and Lennie seem to need each other because…', right: 'One thing George and Lennie do for each other is…', confidence: 'high', why: 'Hands students the claim.' }] })
+    );
+    expect(problems).toHaveLength(1);
+  });
+});

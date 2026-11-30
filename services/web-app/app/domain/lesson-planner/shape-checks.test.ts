@@ -134,3 +134,27 @@ Exit.`;
     expect(startersProblems(starter)).toEqual([]);
   });
 });
+
+describe('where the check and the model are (B1, B2; Nov 30 reviews)', () => {
+  it('"everyone" only in the exit ticket is not a check after the read', () => {
+    const exitOnly = MICE.replace('Exit ticket.', 'Exit ticket: everyone writes one sentence on a sticky note. If most of the class misses it, reteach tomorrow.');
+    expect(checkDuringProblems(exitOnly)).toHaveLength(1);
+  });
+
+  it('a sentence about the handout is not students trying: two real models after it are models first (TP1b)', () => {
+    const tp = lesson(
+      ['Class starter (5 min)', 'Write.'],
+      ['First read (5 min) {type: read_aloud}', 'Read the passage aloud.'],
+      ['Annotation: What Nick says vs. what Nick shows (15 min) {type: activity}', '**Distribute the handout** (below). Students have the passage printed with two annotation tasks and sentence starters.\n\n**Model first (3 min):** Think aloud on two lines before students try.\n\nThen release students to annotate alone (5 min).'],
+      ['Short Response (12 min)', 'Students write.'],
+      ['Closing (6 min)', 'Close.']
+    );
+    expect(modelFirstProblems(tp)).toEqual([]);
+  });
+
+  it('the repair\'s guidance is marked as never words for the lesson, with no template to copy', () => {
+    const what = [...checkDuringProblems(MICE), ...modelFirstProblems(MICE)].map((p) => p.what).join(' ');
+    expect(what).toContain('(For you, never words for the lesson:');
+    expect(what).not.toContain("I'd underline this because");
+  });
+});

@@ -67,13 +67,16 @@ import { withWriteSlidesAsFiled } from '~/domain/lesson-planner/write-slides-fil
 import { withDeckMatchingPlan } from '~/domain/lesson-planner/deck-plan-minutes';
 import { periodOf, planFittingPeriod } from '~/domain/lesson-planner/plan-fit';
 import { readGenre } from '~/domain/lesson-planner/genre-rules';
+import { castLinesFor, CAST_LINES_SCHEMA } from '~/domain/lesson-planner/cast-lines.server';
+import { exitTicketsFor, exitTicketsToAdd, EXIT_TICKETS_SCHEMA, withExitTicketAnswers, withExitTickets } from '~/domain/lesson-planner/exit-tickets.server';
+import { withShortQuotesInTextForm } from '~/domain/lesson-planner/short-quotes';
 import { needsRubric, RUBRIC_SCHEMA, rubricFor, withRubric, withUntaughtNote } from '~/domain/lesson-planner/unit-rubric.server';
 import { claimStartersIn, STARTER_QUESTIONS_SCHEMA, starterQuestionsFor, withStarterQuestions } from '~/domain/lesson-planner/starter-questions.server';
 import { needsWorldSlide, WORLD_SLIDE_SCHEMA, withWorldScenesPictured, withWorldSlideAdded, worldSlideFor } from '~/domain/lesson-planner/world-slide.server';
 import { isLiterature, meaningProblems } from '~/domain/lesson-planner/meaning-check.server';
 import { printedFromMemory, withMemorySlots } from '~/domain/lesson-planner/memory-quotes';
 import { careNoteProblems, withCareNote } from '~/domain/lesson-planner/care-notes';
-import { claimStarterProblems, withCastRelationsOnly, withQuestionStarters } from '~/domain/lesson-planner/fiction-cleanups';
+import { castLinesToRewrite, claimStarterProblems, withCastLines, withCastRelationsOnly, withoutListenForStudents, withQuestionStarters } from '~/domain/lesson-planner/fiction-cleanups';
 import { passageNotInHand } from '~/domain/lesson-planner/passage-in-hand';
 import { passageWithoutGlosses } from '~/domain/lesson-planner/passage-glosses';
 import { checkDuringProblems, modelFirstProblems, startersProblems } from '~/domain/lesson-planner/shape-checks';
@@ -1007,6 +1010,8 @@ async function turnAction({ request }: ActionFunctionArgs) {
         // A companion poem's lines are checked against the poem itself first (Nov 26).
         // A unit map with a quotation mark inside a string still builds (Nov 30).
         reply = withReadableUnitJson(reply);
+        // An exit-ticket check with no "answer:" line is dropped by the parser (Gatsby, Nov 30): it says one.
+        reply = withExitTicketAnswers(reply);
         const companions = withCompanionsChecked(reply);
         reply = companions.reply;
         const quoted = await checkQuotes(reply);
@@ -1031,12 +1036,17 @@ async function turnAction({ request }: ActionFunctionArgs) {
         const askStarters = startersToAsk ? factCheckCall(attribution, { schema: STARTER_QUESTIONS_SCHEMA as unknown as Record<string, unknown>, feature: 'lesson-planner-starter-questions', maxTokens: 1_500 }) : undefined;
         // A unit built backward (S8, Nov 29): a map with no rubric gets one.
         const askRubric = genreRules && needsRubric(reply) ? factCheckCall(attribution, { schema: RUBRIC_SCHEMA as unknown as Record<string, unknown>, feature: 'lesson-planner-unit-rubric', maxTokens: 1_200 }) : undefined;
-        const [facts, meaning, world, starterQuestions, rubric] = await Promise.all([
+        // Cast lines of name, title and relationship (L1), and three exit tickets to choose from (B3): Nov 30.
+        const askCast = genreRules && isLiterature(askedSoFar) && castLinesToRewrite(reply).length ? factCheckCall(attribution, { schema: CAST_LINES_SCHEMA as unknown as Record<string, unknown>, feature: 'lesson-planner-cast-lines', maxTokens: 800 }) : undefined;
+        const askExits = genreRules && exitTicketsToAdd(reply) ? factCheckCall(attribution, { schema: EXIT_TICKETS_SCHEMA as unknown as Record<string, unknown>, feature: 'lesson-planner-exit-tickets', maxTokens: 1_500 }) : undefined;
+        const [facts, meaning, world, starterQuestions, rubric, castLines, exitTickets] = await Promise.all([
           askFacts ? withFactCheck(reply, askFacts, { protect: [...quoted.verified, ...companions.verified] }) : Promise.resolve({ reply, applied: [], flagged: [] }),
           askMeaning ? meaningProblems(reply, askMeaning) : Promise.resolve([]),
           worldSlideFor(reply, genre, turn.message, askWorld),
           starterQuestionsFor(reply, askStarters),
           rubricFor(reply, askRubric),
+          castLinesFor(reply, turn.message, askCast),
+          exitTicketsFor(reply, askExits),
         ]);
         reply = facts.reply;
         // Fix it, don't flag it (plan item 1, Nov 22): what the checks found
@@ -1070,7 +1080,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
         ];
         // A literature lesson opens on a question, and its cast card gives
         // relationships, not traits (R27, L1; Nov 28 novel retest): in code.
-        if (literature) reply = withCastRelationsOnly(withQuestionStarters(reply));
+        if (literature) reply = withoutListenForStudents(withCastRelationsOnly(withQuestionStarters(reply)));
         const firstStructural = structural(reply);
         const problems: Array<Problem & { note: string }> = [
           ...quoted.misplaced.map((miss) => ({
@@ -1124,6 +1134,10 @@ async function turnAction({ request }: ActionFunctionArgs) {
         reply = excerpts.reply;
         if (world) reply = withWorldSlideAdded(reply, world);
         reply = withStarterQuestions(reply, starterQuestions);
+        reply = withExitTickets(withCastLines(reply, castLines), exitTickets);
+        // Short quotations in the text's own words (B8, Nov 30: "reserves all judgments").
+        const shortQuotes = withShortQuotesInTextForm(reply, checkedSource?.text ?? null);
+        reply = shortQuotes.reply;
         // What the rubric grades and no day before drafting teaches, said once after the board.
         if (genreRules) reply = withUntaughtNote(withRubric(reply, rubric));
         reply = withCheckNote(reply, [
@@ -1161,6 +1175,9 @@ async function turnAction({ request }: ActionFunctionArgs) {
           worldSlide: world ? 1 : 0,
           starterQuestions: starterQuestions?.questions.length ?? 0,
           rubricWritten: rubric?.length ?? 0,
+          castLines: castLines.size,
+          exitTicketsAdded: exitTickets.length,
+          shortQuotesFixed: shortQuotes.fixed,
           repaired,
           excerptsFromSource: excerpts.rewritten,
           companions: companions.used.map((companion) => companion.id).join(',') || 'none',

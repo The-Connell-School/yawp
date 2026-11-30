@@ -33,8 +33,14 @@ const TRY_TITLE = /\b(?:read\w*|annotat\w*|close|analy\w*|response|writ\w*|draft
 const TRY_ACT =
   /\b(?:students?|pairs?|they|everyone|groups?)\b[^.\n]{0,50}\b(?:annotat\w*|mark|underline|circle|highlight|label|write|writes|draft\w*|fix|correct)\b|(?:^|\n)\s*(?:[-*]\s*|\d+[.)]\s*)?\**(?:annotate|mark|underline|circle|highlight|write|draft)\b/i;
 const NOT_THE_TRY = /\b(?:starter|exit|closing|before you go|wrap|warm[- ]?up|context|mini[- ]?lesson|direct teaching|background|vocabulary|words|agenda)\b/i;
-/** Where in a step students try: their task, for checking that a model comes before it. */
-const TRY = TRY_ACT;
+/**
+ * Where in a step students try: students doing a marking or writing verb, for
+ * checking that a model comes before it. Not a sentence about the handout
+ * ("Students have the passage printed with two annotation tasks": TP1b, Nov 30,
+ * a false "no model" note over two real models).
+ */
+const TRY =
+  /\b(?:students?|pairs?|they|everyone|groups?)\s+(?:\w+\s+){0,2}?(?:annotate|annotates|mark|marks|underline|underlines|circle|circles|highlight|highlights|label|labels|write|writes|draft|drafts|fix|fixes|correct|corrects|try)\b|\b(?:release|send|let)\s+(?:students|them|pairs)\s+(?:to\s+)?(?:annotate|mark|write|try|work)\b|(?:^|\n)\s*(?:[-*]\s*|\d+[.)]\s*)?\**(?:annotate|mark|underline|circle|highlight|write|draft)\b/i;
 const isUnit = (reply: string) => /```yawp-unit\b/.test(reply);
 
 const headingOf = (reply: string, step: PlanStep) => {
@@ -52,8 +58,15 @@ export function checkDuringProblems(reply: string): ShapeProblem[] {
   if (steps.length < 3) return [];
   const teaching = steps.find((step) => TEACHES.test(step.title) && !/\b(?:starter|exit|closing|before you go)\b/i.test(step.title)) ?? steps.find((step) => TEACHES.test(stepText(step)));
   if (!teaching) return [];
-  const everyone = EVERYONE.test(reply);
-  const ifMissed = IF_MISSED.test(reply);
+  // Where the check belongs (Nov 30: "everyone" anywhere passed, even in the exit
+  // ticket, and no novel lesson checked the read): from the read, or the teaching
+  // when nothing is read, up to the writing or the close.
+  const readAt = steps.findIndex((step) => /\bread\w*\b|\bread_aloud\b/i.test(step.title) && !/\b(?:starter|exit|closing)\b/i.test(step.title));
+  const from = readAt >= 0 ? readAt : steps.indexOf(teaching);
+  const endAt = steps.findIndex((step, i) => i > from && /\b(?:short response|daily_pages|exit|closing|close(?!\s+read)|before you go|wrap)\b/i.test(step.title));
+  const window = steps.slice(from, endAt < 0 ? undefined : endAt).map(stepText).join('\n');
+  const everyone = EVERYONE.test(window);
+  const ifMissed = IF_MISSED.test(window);
   if (everyone && ifMissed) return [];
   const missing = [
     ...(everyone ? [] : ['one question with a right answer that everyone answers at once (on a mini-whiteboard, a scrap of paper or fingers held up), not a few volunteers']),
@@ -62,8 +75,8 @@ export function checkDuringProblems(reply: string): ShapeProblem[] {
   return [
     {
       what:
-        `The lesson never checks understanding during the lesson. After the direct teaching in "${teaching.title}", and after the first read, add a quick check: ${missing.join(', and ')}. ` +
-        'Ask about what was just taught (a term, who is who, what happened), not an interpretation. Put it in the plan step, and in the speaker notes of the slide it follows.',
+        `The lesson never checks understanding during the lesson. Right after the read (or the direct teaching in "${teaching.title}" when nothing is read), before the writing, add a quick check: ${missing.join(', and ')}. ` +
+        'Put it in the plan step, and in the speaker notes of the slide it follows. (For you, never words for the lesson: the question is about what was just read or taught, such as a term, who is who or what happened, never an interpretation.)',
       words: headingOf(reply, teaching),
       note: `No quick check after “${teaching.title}”: add one question everyone answers at once, and what to do if most of the class misses it.`,
     },
@@ -87,8 +100,8 @@ export function modelFirstProblems(reply: string): ShapeProblem[] {
   return [
     {
       what:
-        `Students close-read or write in "${step.title}" with no model first. Before they try, the teacher shows how on two lines or one sentence, thinking aloud ("I'd underline this because…"), then the class does one together, then students try alone. ` +
-        'For a writing task the teacher composes a sentence live, choosing aloud. Add it at the start of that step, in the plan and in the slide\'s speaker notes.',
+        `Students close-read or write in "${step.title}" with no model first. Before they try, the teacher shows how on two real lines of today's passage, thinking aloud in full sentences about those exact words, then the class does one together, then students try alone. ` +
+        'For a writing task the teacher composes a sentence live, choosing aloud. Add it at the start of that step, before any line where students mark or write, in the plan and in the slide\'s speaker notes. (For you, never words for the lesson: write the think-aloud itself, never a template with blanks or "this".)',
       words: headingOf(reply, step),
       note: `No model before students try in “${step.title}”: add a short think-aloud first.`,
     },

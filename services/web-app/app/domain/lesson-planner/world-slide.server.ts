@@ -148,13 +148,31 @@ export function withWorldScenesPictured(reply: string): string {
   let changed = false;
   for (const slide of deck.slides) {
     if (slide.layout !== 'world' || !Array.isArray(slide.scenes)) continue;
-    const scenes = slide.scenes as Array<{ label?: string; image?: string }>;
+    const scenes = slide.scenes as Array<{ label?: string; note?: string; image?: string; wants?: unknown }>;
     const pictured = scenes.filter((scene) => scene.image);
-    if (pictured.length < 2 || pictured.length === scenes.length) continue;
-    const missing = scenes.filter((scene) => !scene.image).map((scene) => scene.label).filter(Boolean);
-    slide.scenes = pictured;
-    const notes = typeof slide.speakerNotes === 'string' ? slide.speakerNotes : '';
-    slide.speakerNotes = `${notes}${notes ? '\n\n' : ''}Pictures to add if you want them (Yawp! found none it could use): ${missing.join('; ')}.`.slice(0, 2_000);
+    if (pictured.length === scenes.length) continue;
+    const missing = scenes.filter((scene) => !scene.image).map((scene) => scene.label).filter((label): label is string => Boolean(label));
+    // The notes speak only of what is shown (Nov 30: they walked the teacher through dropped pictures).
+    const keyWords = missing.flatMap((label) => label.split(/[\s,;:—–-]+/).filter((word) => word.length >= 5 && !/^(?:\d{4}s?|early|after|before|their|which)$/i.test(word)));
+    const notes = (typeof slide.speakerNotes === 'string' ? slide.speakerNotes : '')
+      .split(/(?<=[.!?])\s+/)
+      .filter((sentence) => !keyWords.map((word) => word.replace(/[^\p{L}]/gu, '').slice(0, 4).toLowerCase()).some((stem) => stem.length === 4 && new RegExp(`\\b${stem}`).test(sentence.toLowerCase())))
+      .join(' ')
+      .trim();
+    const add = `Pictures to add if you want them (Yawp! found none it could use): ${missing.join('; ')}.`;
+    if (pictured.length >= 2) {
+      slide.scenes = pictured;
+    } else {
+      // Fewer than two found (Things Fall Apart, Nov 30: four empty boxes): a plain
+      // slide of the places and things, with the one picture found, if any.
+      slide.layout = 'notes';
+      slide.facts = scenes.slice(0, 3).map((scene) => `${scene.label ?? ''}${scene.note ? `: ${scene.note}` : ''}`.slice(0, 200));
+      const one = pictured[0];
+      if (one?.image) slide.image = one.image;
+      if (one?.wants) slide.wants = one.wants;
+      delete slide.scenes;
+    }
+    slide.speakerNotes = `${notes}${notes ? '\n\n' : ''}${add}`.slice(0, 2_000);
     changed = true;
   }
   if (!changed) return reply;
