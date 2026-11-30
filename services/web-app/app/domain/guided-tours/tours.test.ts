@@ -152,11 +152,18 @@ describe('tour definitions', () => {
 });
 
 describe('guidedToursAvailable', () => {
-  test('only free classroom teachers with the free tier on', () => {
+  test('only free classroom teachers and students with the free tier on', () => {
     expect(
       guidedToursAvailable({
         freeTierEnabled: true,
         role: 'TEACHER',
+        plan: 'FREE_CLASSROOM',
+      })
+    ).toBe(true);
+    expect(
+      guidedToursAvailable({
+        freeTierEnabled: true,
+        role: 'STUDENT',
         plan: 'FREE_CLASSROOM',
       })
     ).toBe(true);
@@ -177,7 +184,7 @@ describe('guidedToursAvailable', () => {
     expect(
       guidedToursAvailable({
         freeTierEnabled: true,
-        role: 'STUDENT',
+        role: 'ADMIN',
         plan: 'FREE_CLASSROOM',
       })
     ).toBe(false);
@@ -307,6 +314,15 @@ describe('teachers waiting for approval', () => {
   });
 
   test('approved teachers get the full dashboard tour on the same page', () => {
+    expect(tourForPage('/app', null, { audience: 'student' })?.id).toBe(
+      'student-home'
+    );
+    expect(
+      tourForPage('/app/documents/doc-1', null, { audience: 'student' })?.id
+    ).toBe('student-document');
+    expect(
+      tourForPage('/app/my-classes', null, { audience: 'student' })
+    ).toBeNull();
     expect(tourForPage('/app', null)?.id).toBe('dashboard');
     expect(tourForPage('/app', null, { waitingForApproval: false })?.id).toBe(
       'dashboard'
@@ -318,4 +334,42 @@ test('the old preview URL still maps to the waiting tour', () => {
   expect(tourForPathname('/app/free-tier/preview')?.id).toBe('waiting-preview');
   expect(tourForPathname('/app/free-tier/pending')).toBeNull();
   expect(tourForPathname('/app/free-tier/onboarding')).toBeNull();
+});
+
+describe('grading assistant tour', () => {
+  test('a teacher grading a submission gets the grading tour', () => {
+    expect(tourForPage('/app/submissions/sub_1', null)?.id).toBe('grading-assistant');
+    expect(tourForPage('/app/submissions/sub_1/', null)?.id).toBe('grading-assistant');
+  });
+
+  test('a student viewing their own submission gets no tour', () => {
+    expect(
+      tourForPage('/app/submissions/sub_1', null, { audience: 'student' })
+    ).toBeNull();
+  });
+
+  test('a teacher waiting for approval gets no grading tour', () => {
+    expect(
+      tourForPage('/app/submissions/sub_1', null, { waitingForApproval: true })
+    ).toBeNull();
+  });
+
+  test('walks the Grading Assistant, the grade, the comments, then Save', () => {
+    expect(getTour('grading-assistant').steps.map((step) => step.target)).toEqual([
+      'grading-assistant',
+      'grading-total-points',
+      'grading-overall-feedback',
+      'grading-rubric',
+      'grading-essay',
+      'grading-actions',
+    ]);
+  });
+
+  test('copy is short and plain', () => {
+    const tour = getTour('grading-assistant');
+    for (const step of tour.steps) {
+      expect(step.title.split(' ').length).toBeLessThanOrEqual(4);
+      expect(step.body.length).toBeLessThanOrEqual(170);
+    }
+  });
 });

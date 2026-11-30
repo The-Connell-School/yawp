@@ -246,6 +246,7 @@
 
 .doc-editor-comment-card {
   box-sizing: border-box;
+  color: #1b1b1b;
   background: rgba(255, 253, 249, 0.62);
   backdrop-filter: blur(16px) saturate(1.2);
   -webkit-backdrop-filter: blur(16px) saturate(1.2);

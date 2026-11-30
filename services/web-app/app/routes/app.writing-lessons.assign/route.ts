@@ -4,6 +4,7 @@ import { requireMembership, requireUserId } from '~/utils/auth.server';
 import { prisma } from '~/utils/db.server';
 import { createWritingPracticeAssignmentForClasses } from '~/utils/writing-lessons/practice-assignments.server';
 import { getQuickWritingLessonBySlug } from '~/utils/writing-lessons/static-lessons.server';
+import { parseCalendarDate } from '~/utils/calendar-date';
 
 const MIN_PROBLEM_COUNT = 1;
 const MAX_PROBLEM_COUNT = 20;
@@ -70,10 +71,15 @@ export async function action({ request }: ActionFunctionArgs) {
     );
   }
 
-  const dueAt = new Date(dueAtRaw);
-  if (Number.isNaN(dueAt.getTime())) {
-    return fail('The due date is invalid.');
+  const parsedDueAt = parseCalendarDate(dueAtRaw);
+  if (!parsedDueAt.ok) {
+    return fail(
+      parsedDueAt.message === 'The date is invalid.'
+        ? 'The due date is invalid.'
+        : parsedDueAt.message
+    );
   }
+  const dueAt = parsedDueAt.date;
 
   // Ownership: the teacher must own every class they are deploying to.
   const ownedClasses = await prisma.class.findMany({

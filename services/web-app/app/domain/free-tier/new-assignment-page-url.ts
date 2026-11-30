@@ -4,6 +4,8 @@ export type NewAssignmentPageHrefOptions = {
   prompt?: string | null;
   title?: string | null;
   first?: boolean;
+  /** AP History library snapshot key (passed through to create API). */
+  apHistoryLibraryEntryId?: string | null;
   /** Where to return after a successful create (in-app path). */
   exitTo?: string | null;
 };
@@ -21,6 +23,10 @@ export function buildNewAssignmentPageHref(input: NewAssignmentPageHrefOptions) 
   if (prompt) params.set('prompt', prompt);
   const title = input.title?.trim();
   if (title) params.set('title', title);
+  const apHistoryLibraryEntryId = input.apHistoryLibraryEntryId?.trim();
+  if (apHistoryLibraryEntryId) {
+    params.set('apHistoryLibraryEntryId', apHistoryLibraryEntryId);
+  }
   const query = params.toString();
   return query ? `/app/assignments/new?${query}` : '/app/assignments/new';
 }

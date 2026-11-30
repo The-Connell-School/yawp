@@ -557,6 +557,7 @@ export default function Route() {
               navExpanded={navExpanded}
               onClick={() => setIsMobileNavOpen(false)}
               waitingForApproval={guidedTours.waitingForApproval}
+              audience={guidedTours.audience}
             />
           ) : null}
           {freeAccountUsage ? (

@@ -41,14 +41,45 @@ export function usesShortFormLibrary(variant: PromptLibraryVariant | null) {
 
 export function resolvePromptLibraryVariant({
   title,
+  kind = null,
 }: {
   title: string;
+  /** Kind still selects a library when a teacher has renamed the type. */
+  kind?: string | null;
 }): PromptLibraryVariant | null {
   const normalized = title.trim().toLowerCase();
 
-  if (normalized === CLASS_STARTER_TITLE) return 'class-starter';
-  if (normalized === DAILY_PAGES_TITLE || normalized === SHORT_RESPONSE_TITLE) {
+  if (normalized === CLASS_STARTER_TITLE || kind === 'class_starter') {
+    return 'class-starter';
+  }
+  if (
+    normalized === DAILY_PAGES_TITLE ||
+    normalized === SHORT_RESPONSE_TITLE ||
+    kind === 'daily_pages'
+  ) {
     return 'daily-pages-graded';
   }
   return null;
+}
+
+/**
+ * The Thesis-Driven Essay prompt library. Pre-writing uses it even when the
+ * new landing page is off, because that page is where free-tier teachers are
+ * told to pick a prompt.
+ */
+export function includesThesisPromptLibrary({
+  isTeacher,
+  isThesisEssay,
+  kind,
+  landingLibrary,
+}: {
+  isTeacher: boolean;
+  isThesisEssay: boolean;
+  kind?: string | null;
+  landingLibrary?: string | null;
+}) {
+  if (!isTeacher) return false;
+  if (isThesisEssay) return true;
+  if (kind === 'prewriting') return true;
+  return landingLibrary === 'thesis';
 }

@@ -7,6 +7,7 @@ import {
   AUTO_WELCOME_SUPPRESSED_TOUR_ID,
   guidedToursAvailable,
   isTourId,
+  type TourAudience,
   type TourId,
   type TourStatus,
 } from './tours';
@@ -86,6 +87,7 @@ export async function loadGuidedTours(
   waitingForApproval: boolean;
   autoWelcomeSuppressed: boolean;
   dismissedTourIds: TourId[];
+  audience: TourAudience;
 } | null> {
   const plan = membership.organization?.plan;
   // Only free classroom teachers can see tours; skip the flag read otherwise.
@@ -114,7 +116,9 @@ export async function loadGuidedTours(
     dismissedTourIds,
     autoWelcomeSuppressed,
     storageScope,
-    waitingForApproval: await isWaitingForApproval(userId),
+    audience: membership.role === 'STUDENT' ? 'student' as const : 'teacher' as const,
+    waitingForApproval:
+      membership.role === 'STUDENT' ? false : await isWaitingForApproval(userId),
   };
 }
 
