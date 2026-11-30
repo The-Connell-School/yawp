@@ -197,6 +197,37 @@ describe('the lesson on Pre-Writing and Thesis Statement', () => {
   });
 });
 
+describe('Thesis Statement How It Works headline (Brian, Nov 30)', () => {
+  for (const [v2, teachingLocked] of [
+    [true, false],
+    [false, false],
+    [true, true],
+  ] as const) {
+    it(`says what the teacher teaches (v2 ${v2}, waiting ${teachingLocked})`, () => {
+      const root = render(
+        <WritingStepGuide
+          {...GUIDE_BACK}
+          teachingLocked={teachingLocked}
+          kind="thesis_statement"
+          copy={WRITING_STEP_COPY.thesis_statement}
+          pagePath={PAGE}
+          lesson={null}
+          v2={v2}
+          lessonVideos={VIDEOS}
+        />
+      );
+      const h1 = root.querySelector('h1')!;
+      expect(h1.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        'Teach Students How to Write Great Thesis Statements.'
+      );
+      expect(root.textContent).toContain(
+        'Great thesis statements lead to great essays (and weak thesis statements lead to weak essays!). Students start from the focus they found in prewriting, add two to four pieces of analysis, and shape that into one sentence that takes a clear, complex, arguable position.'
+      );
+      expect(root.textContent).not.toContain('Teach Thesis Builder');
+    });
+  }
+});
+
 describe('with assignment-type-landing-v2 off, the guides stay as they were', () => {
   it('Class Starter keeps its hero picture, and has no video at the top or How to Teach It', () => {
     const root = render(
