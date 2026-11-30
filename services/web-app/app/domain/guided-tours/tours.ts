@@ -544,7 +544,7 @@ const TOURS: Record<TourId, PageTour> = {
     id: 'grading-assistant',
     welcome: {
       title: 'Grading Assistant',
-      body: 'Your Grading Assistant can take a first pass at this essay. Here is how to check its work and send it back.',
+      body: "Your Grading Assistant can take a first pass at this student's writing. Here is how to check its work and send it back.",
       icon: 'grading',
     },
     steps: [
@@ -556,7 +556,7 @@ const TOURS: Record<TourId, PageTour> = {
       {
         target: 'grading-total-points',
         title: 'Total points',
-        body: 'Your assistant suggests a total. Type over it if you see the essay differently.',
+        body: 'Your assistant suggests a total. Type over it if you see the writing differently.',
       },
       {
         target: 'grading-overall-feedback',
@@ -566,13 +566,13 @@ const TOURS: Record<TourId, PageTour> = {
       {
         target: 'grading-rubric',
         title: 'Rubric',
-        body: 'Open any row to see its suggested score and comment. Change either one.',
+        body: 'Open a row to see the suggested score and comment for it. Change either one.',
       },
       {
         target: 'grading-essay',
         also: ['grading-comments'],
-        title: 'Comment on the essay',
-        body: 'Highlight any sentence in the essay to leave a comment right where it happens.',
+        title: 'Comment on the writing',
+        body: 'Highlight any sentence to leave a comment right where it happens.',
       },
       {
         target: 'grading-actions',
