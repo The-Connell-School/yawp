@@ -3,11 +3,9 @@ import './app-teacher-shell.css';
 import './free-account.css';
 import { readFreeAccountUsage } from '~/domain/free-tier/inapp-usage.server';
 import { AppNavNeedHelp } from '~/components/app-nav-need-help';
-import {
-  AppNavCollapseToggle,
-  AppNavHeaderCollapseButton,
-} from '~/components/app-nav-collapse-toggle';
-import { FreeTierSidebarUsage } from '~/components/free-tier/free-tier-sidebar-usage';
+import { AppNavHeaderCollapseButton } from '~/components/app-nav-collapse-toggle';
+import { UsageThisMonth } from '~/components/free-tier/free-tier-sidebar-usage';
+import { usageMeterRows } from '~/domain/free-tier/usage-nav-meter';
 import {
   freeTierNavMobileWarningDot,
   renderFreeTierNavRow,
@@ -347,6 +345,7 @@ export default function Route() {
   const mobileNavTrigger = useRef<HTMLButtonElement>(null);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
 
   const matches = useMatches();
   const isInAssistants = !!matches.find((m) => m.id.includes('app.assistants'));
@@ -362,6 +361,11 @@ export default function Route() {
     navPrefExpanded,
   });
   const mobileDrawer = appShellUsesMobileDrawer(isMobile);
+  const freeUsageRows = freeAccountUsage
+    ? usageMeterRows(freeAccountUsage, {
+        lessonPlannerAvailable: rootData?.lessonPlannerEnabled ?? false,
+      })
+    : [];
 
   const mobileTopBarTitle = resolveAppMobileTopBarTitle(
     matches,
@@ -552,28 +556,12 @@ export default function Route() {
           />
         </div>
         <div className="flex shrink-0 flex-col justify-end">
-          {guidedTours && !isReadOnlyImpersonation ? (
-            <TourThisPageButton
-              navExpanded={navExpanded}
-              onClick={() => setIsMobileNavOpen(false)}
-              waitingForApproval={guidedTours.waitingForApproval}
-              audience={guidedTours.audience}
-            />
-          ) : null}
-          {freeAccountUsage ? (
-            <FreeTierSidebarUsage
-              usage={freeAccountUsage}
-              navExpanded={navExpanded}
-              mobileDrawer={mobileDrawer}
-              lessonPlannerAvailable={rootData?.lessonPlannerEnabled ?? false}
-              loading={usageNavLoading}
-            />
-          ) : null}
           <AppNavNeedHelp navExpanded={navExpanded} />
-          <Popover>
+          <Popover open={isSettingsMenuOpen} onOpenChange={setIsSettingsMenuOpen}>
             <PopoverTrigger asChild>
               <button
                 type="button"
+                aria-label="Settings"
                 className="block w-full border-0 bg-transparent p-0 text-inherit"
               >
                 <div
@@ -586,8 +574,11 @@ export default function Route() {
               </button>
             </PopoverTrigger>
             <PopoverContent
+              side="right"
+              align="end"
+              sideOffset={18}
               collisionPadding={8}
-              className="m-1 max-h-[var(--radix-popover-content-available-height)] overflow-y-auto p-0"
+              className="max-h-[var(--radix-popover-content-available-height)] w-72 overflow-y-auto p-0"
             >
               <div className="flex items-start justify-between gap-2 border-b p-3">
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -663,12 +654,34 @@ export default function Route() {
                   </p>
                 </div>
               ) : null}
-              {/* Reset is refused until approval: only the waiting tour is saved. */}
-              {guidedTours &&
-              !guidedTours.waitingForApproval &&
-              !isReadOnlyImpersonation ? (
-                <div className="border-b p-1">
-                  <RestartToursButton className="w-full justify-start gap-2 rounded-lg" />
+              {freeAccountUsage && freeUsageRows.length > 0 ? (
+                <div
+                  className="border-b p-3"
+                  data-testid="app-nav-settings-usage"
+                >
+                  <UsageThisMonth
+                    rows={freeUsageRows}
+                    renewsAtIso={freeAccountUsage.renewsAt}
+                  />
+                </div>
+              ) : null}
+              {guidedTours && !isReadOnlyImpersonation ? (
+                <div className="border-b p-1 empty:hidden">
+                  <TourThisPageButton
+                    variant="menu"
+                    navExpanded={navExpanded}
+                    className="w-full justify-start gap-2 rounded-lg"
+                    onClick={() => {
+                      setIsSettingsMenuOpen(false);
+                      setIsMobileNavOpen(false);
+                    }}
+                    waitingForApproval={guidedTours.waitingForApproval}
+                    audience={guidedTours.audience}
+                  />
+                  {/* Reset is refused until approval: only the waiting tour is saved. */}
+                  {!guidedTours.waitingForApproval ? (
+                    <RestartToursButton className="w-full justify-start gap-2 rounded-lg" />
+                  ) : null}
                 </div>
               ) : null}
               <Form action="/auth/logout" method="POST" className="p-1">
@@ -679,14 +692,11 @@ export default function Route() {
                   className="text-destructive rounded-lg w-full justify-start gap-2 transition hover:text-destructive hover:bg-destructive/10"
                 >
                   <ExitIcon />
-                  Logout
+                  Log out
                 </Button>
               </Form>
             </PopoverContent>
           </Popover>
-          {mobileDrawer ? null : (
-            <AppNavCollapseToggle navExpanded={navExpanded} />
-          )}
         </div>
       </nav>
       <div
