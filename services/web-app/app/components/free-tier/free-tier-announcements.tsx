@@ -24,7 +24,7 @@ export function FreeTierAnnouncements() {
   return (
     <section
       aria-label="For you"
-      className="flex flex-col gap-4 rounded-xl border bg-popover p-[18px] shadow-sm"
+      className="flex flex-col gap-4 rounded-xl border bg-popover p-[18px] shadow-sm lg:relative lg:left-6"
       data-testid="free-tier-announcements"
     >
       <div data-testid="free-tier-refer-colleague">
