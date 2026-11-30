@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { FileText, Heart } from 'lucide-react';
 import { Button } from '~/components/ui/button';
+import { cn } from '~/utils/misc';
 import {
   EmailOptionsMenu,
   type EmailDraft,
@@ -20,11 +21,23 @@ export const REFER_COLLEAGUE_EMAIL: EmailDraft = {
  * separate actions: one invites another teacher, the other is for a teacher's
  * administrator.
  */
-export function FreeTierAnnouncements() {
+export function FreeTierAnnouncements({
+  onlyClass = false,
+}: {
+  /**
+   * With a single class the rest of the row is empty, so on wide screens the
+   * tile sits further right (roughly over the third assignment tile). With
+   * more classes it stays in its grid cell so it never covers a class card.
+   */
+  onlyClass?: boolean;
+} = {}) {
   return (
     <section
       aria-label="For you"
-      className="flex flex-col gap-4 rounded-xl border bg-popover p-[18px] shadow-sm lg:relative lg:left-6"
+      className={cn(
+        'flex flex-col gap-4 rounded-xl border bg-popover p-[18px] shadow-sm',
+        onlyClass && 'lg:relative lg:left-6 xl:left-[156px]'
+      )}
       data-testid="free-tier-announcements"
     >
       <div data-testid="free-tier-refer-colleague">

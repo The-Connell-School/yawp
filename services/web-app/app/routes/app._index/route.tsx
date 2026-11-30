@@ -632,7 +632,7 @@ export default function AppRoute() {
         classStarterAssignmentTypeId={classStarterType?.id}
       />
     ) : freeTierShowAdvocatePack(freeUsage) ? (
-      <FreeTierAnnouncements />
+      <FreeTierAnnouncements onlyClass={data.teacherClassCards.length === 1} />
     ) : null;
 
     const dashboardSections = (
