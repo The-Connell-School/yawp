@@ -91,10 +91,9 @@ describe('FreeTierSidebarUsage (Meter A)', () => {
     const text = container.textContent ?? '';
     expect(text).toContain('Usage this month');
     expect(text).toContain('Renews Dec 1');
-    expect(text).toContain('Lesson PlannerA few left');
-    expect(text).toContain('ReporterPlenty left');
+    expect(text).toContain('Lesson Planner1 of 5 left');
+    expect(text).toContain('Reporter2 of 2 left');
     expect(text).toContain('Need more? Talk to us');
-    expect(text).not.toMatch(/\d+ of \d+/);
     const bars = [...container.querySelectorAll('[role="progressbar"]')];
     expect(bars.map((bar) => bar.getAttribute('aria-valuenow'))).toEqual([
       '20',
