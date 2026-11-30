@@ -12,6 +12,9 @@ import {
 import { exitTicketGradingPlainSummary } from '~/domain/assignment-types/exit-ticket-grading-assistant';
 import { isExitTicketGradingV2RolloutEnabled } from '~/domain/assignment-types/exit-ticket-grading-v2-gate.server';
 import { TeacherNotes } from './teacher-grading/teacher-notes';
+import type { Route as RootRoute } from '../../+types/root';
+import { GuidedTour } from '~/components/guided-tour/guided-tour';
+import { loadGuidedTours } from '~/domain/guided-tours/guided-tours.server';
 import { invariant } from '@epic-web/invariant';
 import {
   type LoaderFunctionArgs,
@@ -27,6 +30,7 @@ import {
   useRevalidator,
   useBlocker,
   useBeforeUnload,
+  useRouteLoaderData,
   redirect,
 } from 'react-router';
 import {
@@ -608,7 +612,15 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     ? stripUnreleasedGradeFromStudentSubmissionPayload(submissionPayload)
     : submissionPayload;
 
+  // A teacher grading a student, or grading their own Try It Out preview,
+  // gets the Grading Assistant tour. A student reading their grade does not.
+  const guidedTours =
+    isTeacherViewer && (!isOwner || isTeacherPreviewSelfGrading)
+      ? await loadGuidedTours(userId, profile, request)
+      : null;
+
   return {
+    guidedTours,
     revisionFlowEnabled: profile.organization.revisionFlowEnabled === true,
     gradingQueue,
     documentNavigation,
@@ -676,6 +688,13 @@ function SubmissionDetail({
   const titleFetcher = useFetcher();
   const isGradingOther =
     isTeacher && (!isOwner || isTeacherPreviewSelfGrading);
+  const isReadOnlyImpersonation =
+    useRouteLoaderData<RootRoute.ComponentProps['loaderData']>('root')
+      ?.impersonation?.isReadOnly ?? false;
+  const guidedTours =
+    'guidedTours' in loaderData ? (loaderData.guidedTours ?? null) : null;
+  const showGuidedTour =
+    isGradingOther && guidedTours != null && !isReadOnlyImpersonation;
   const [gradingNavigationState, setGradingNavigationState] = useState({
     hasUnsavedChanges: false,
     isBusy: false,
@@ -1599,7 +1618,9 @@ function SubmissionDetail({
 
         {/* Center: Essay */}
         <div className="flex min-h-[60vh] min-w-0 grow flex-col overflow-hidden bg-white md:h-full md:min-h-0">
-          <EssayPanel ref={setEssayRef} html={submission.html ?? ''} />
+          <div data-tour="grading-essay" className="flex min-h-0 grow flex-col">
+            <EssayPanel ref={setEssayRef} html={submission.html ?? ''} />
+          </div>
           {isGradingOther && essayElement ? (
             <SelectionToolbar contentRoot={essayElement} />
           ) : null}
@@ -1615,7 +1636,10 @@ function SubmissionDetail({
         </div>
 
         {/* Right: Feedback comments */}
-        <div className="no-scrollbar max-h-[60vh] w-full shrink-0 overflow-y-auto border-t bg-white md:max-h-none md:w-[320px] md:border-t-0 md:border-l">
+        <div
+          className="no-scrollbar max-h-[60vh] w-full shrink-0 overflow-y-auto border-t bg-white md:max-h-none md:w-[320px] md:border-t-0 md:border-l"
+          data-tour="grading-comments"
+        >
           <TeacherPasteReport
             key={submission.id}
             enabled={isGradingOther}
@@ -1730,6 +1754,7 @@ function SubmissionDetail({
             );
           })()
         : null}
+      {showGuidedTour ? <GuidedTour {...guidedTours!} /> : null}
     </main>
   );
 }

@@ -31,6 +31,7 @@ export const TOUR_IDS = [
   'type-claim-evidence-reasoning',
   'document',
   'teacher-assignment',
+  'grading-assistant',
   'student-home',
   'student-document',
   /** Turning off automatic welcome cards on every page; manual replay stays on. */
@@ -55,7 +56,8 @@ export type TourIcon =
   | 'planner'
   | 'organization'
   | 'assignment-type'
-  | 'document';
+  | 'document'
+  | 'grading';
 
 export type TourCardSide = 'top' | 'right' | 'bottom' | 'left';
 
@@ -538,6 +540,49 @@ const TOURS: Record<TourId, PageTour> = {
       },
     ],
   },
+  'grading-assistant': {
+    id: 'grading-assistant',
+    welcome: {
+      title: 'Grading Assistant',
+      body: 'Your Grading Assistant can take a first pass at this essay. Here is how to check its work and send it back.',
+      icon: 'grading',
+    },
+    steps: [
+      {
+        target: 'grading-assistant',
+        title: 'Grading Assistant',
+        body: 'Click here and your assistant scores each rubric row and drafts feedback. The arrow sets how strict it grades. Students see nothing until you release it.',
+      },
+      {
+        target: 'grading-total-points',
+        title: 'Total points',
+        body: 'Your assistant suggests a total. Type over it if you see the essay differently.',
+      },
+      {
+        target: 'grading-overall-feedback',
+        title: 'Overall Feedback',
+        body: 'This is the note your student reads first. Keep the suggestion, edit it, or write your own.',
+      },
+      {
+        target: 'grading-rubric',
+        title: 'Rubric',
+        body: 'Open any row to see its suggested score and comment. Change either one.',
+      },
+      {
+        target: 'grading-essay',
+        also: ['grading-comments'],
+        title: 'Comment on the essay',
+        body: 'Highlight any sentence in the essay to leave a comment right where it happens.',
+      },
+      {
+        target: 'grading-actions',
+        also: ['grading-release'],
+        title: 'Save, then release',
+        body: 'Save keeps your grade. When it looks right, click Release Grade to send the grade and feedback to the student.',
+        side: 'top',
+      },
+    ],
+  },
   'auto-welcome-suppressed': {
     id: 'auto-welcome-suppressed',
     welcome: {
@@ -751,6 +796,7 @@ export function tourForPathname(pathname: string): PageTour | null {
   if (/^\/app\/assignments\/[^/]+$/.test(path) && path !== '/app/assignments/new') {
     return TOURS['teacher-assignment'];
   }
+  if (/^\/app\/submissions\/[^/]+$/.test(path)) return TOURS['grading-assistant'];
   return null;
 }
 
