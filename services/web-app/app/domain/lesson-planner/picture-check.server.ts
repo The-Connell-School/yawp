@@ -38,6 +38,8 @@ For each picture decide "keep": true only if all of these hold:
 - It is not a metaphor. A picture frame for a "frame narrative", a mask for "identity", scales for "justice": never keep these; a picture only decorates when it is not the thing the slide teaches.
 - It is fit for school: no graphic violence, gore, corpses or nudity. Never keep a photograph of an atrocity or its victims; a teacher chooses those.
 
+- It agrees with the slide's words, which are its caption: what they say the picture is (who, what, how many, when) must be what it shows. A woman with her children is not "migrant workers on the road"; a ninth-century bronze is not an object of the 1800s; one actress's portrait is not "flappers dancing"; ripe fruit is not a tree in blossom; a building of today is not the town as it was. A true picture of the subject that contradicts its caption is not kept.
+
 What the slide says it "should show" is a preference, not a test: keep a true picture of the subject even when it shows another side of it (a farm buried in dust for "a dust storm rolling over a town").
 
 For each picture also write "alt": one plain sentence saying what is actually in the picture, for a student who cannot see it. When you do not keep it, write "why": a few words.

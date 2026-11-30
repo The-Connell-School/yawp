@@ -129,6 +129,24 @@ describe('the text', () => {
     expect(asked).toEqual([gutenbergTextUrl(work.gutenbergId)]);
   });
 
+  test('Yawp!\'s own copy is read first, and a text fetched is saved as that copy (A4: Gutenberg down Nov 29–30)', async () => {
+    const work = registeredWork('wilfred-owen')!;
+    const saved = new Map<string, string>();
+    const store = { read: async (id: string) => saved.get(id) ?? null, save: async (id: string, text: string) => void saved.set(id, text) };
+    const fetched = await fetchWorkText(work, { fetch: async () => new Response(OWEN), store });
+    expect(saved.get(work.id)).toBe(fetched!);
+    clearSourceTextCache();
+    // Gutenberg down: every address fails, and the saved copy is the text.
+    const down = await fetchWorkText(work, { fetch: async () => new Response('', { status: 503 }), store });
+    expect(down).toBe(fetched);
+  });
+
+  test('a saved copy that is not the work is not used', async () => {
+    const work = registeredWork('wilfred-owen')!;
+    const store = { read: async () => 'An error page, not the poems.', save: async () => undefined };
+    expect(await fetchWorkText(work, { fetch: async () => new Response('', { status: 503 }), store })).toBeNull();
+  });
+
   test('when gutenberg.org will not answer, its mirror is asked; the reason is kept when none does', async () => {
     const asked: string[] = [];
     const work = registeredWork('wilfred-owen')!;

@@ -23,18 +23,21 @@ export const FACT_CHECK_SYSTEM = `You check a high school English lesson for err
 
 List only errors of fact about the literary work, its author and its history, about the terms the lesson teaches, and about the sources it cites:
 - wrong dates or ages (of the work, the author, the events it depicts or draws on)
-- a line or action given to the wrong character (who says it, who does it)
+- a line or action given to the wrong character (who says it, who does it, and to whom): check the speaker of every line the lesson quotes
 - a quotation placed in the wrong chapter, act, scene or book, or attributed to the wrong work or author
 - plot errors: events, numbers, places, names, relationships, the order of events, who survives
 - a famous line misquoted, when you are certain of the exact words
 - wrong historical or biographical context
 - a term taught wrongly: a literary, rhetorical or grammatical term defined wrongly, or an example that is not a case of the term it illustrates (an appeal to shared values labeled ethos, which is the speaker's credibility). "right" is a true definition or a true example from the same text.
+- a map pin in the wrong place, or with a wrong note: read every place on a map slide (its name, its label and its note) as a fact. A fictional place is pinned at the real place it stands for, and the right one (East Egg is Manhasset Neck and Sands Point, West Egg is Great Neck and Kings Point; Umuofia is a fictional village of Igboland near Onitsha, never a city such as Enugu); a note says only what happens there in the pages read (never that characters are "fleeing" a place they are not).
+- a wrong answer in an answer key, a model answer or a sorting task (a sentence marked correct that is wrong, or the reverse; piles or columns swapped). "right" is the correct answer.
+- a work called public domain that is not: in the United States a work first published in 1930 or later is still in copyright (E. E. Cummings's later poems, Steinbeck, Hurston, Achebe, any modern translation).
 - an invented source presented as real: a book, article, study, author, expert or web address that does not exist, or that you cannot confirm exists, given as something students could look up. "right" is a labeled slot in its place ("[Source 1: add a real article on the class's topic]"), or the same source plainly marked as written for practice. Research findings stated as fact with no source ("studies consistently show") are this too.
 
 Do not list anything that is right as written, even to add a detail. Do not list: teaching choices, style, tone, interpretations or debatable readings, line or page numbers that depend on the edition, spelling variants between editions, or anything you are not sure is wrong.
 
 For each error:
-- "wrong": the words of the lesson that are wrong, copied exactly, character for character, as short as possible (a phrase, at most one sentence) but long enough to occur only once in the lesson. Never the lesson's code-fence lines, links or JSON keys.
+- "wrong": the words of the lesson that are wrong, copied exactly, character for character, as short as possible (a phrase, at most one sentence) but long enough to occur only once in the lesson. Never the lesson's code-fence lines, links or JSON keys. When the same error is in several places in different words (the plan, a slide, a timeline, a handout), list each place as its own error.
 - "right": the words to put in their place: the same passage corrected, in the lesson's own voice and format, so it can replace "wrong" directly.
 - "confidence": "high" when you are certain of both the error and the correction and any scholar of the work would agree (most wrong dates, names, chapters and speakers are this); "medium" when the correction itself is uncertain.
 - "why": one short sentence a teacher can check, naming where in the work the fact is (chapter, act and scene, book).
@@ -320,7 +323,12 @@ export function placeEdits(
   if (/```/.test(right) || /```/.test(wrong)) return null;
   // As written, and as a JSON string writes it (a quotation mark inside a slide is \").
   const escaped = JSON.stringify(wrong).slice(1, -1);
-  const forms = [...new Set([wrong, escaped])];
+  // And with its first letter's case turned, as a slide or a list starts it (Their Eyes,
+  // Nov 30: the plan's "born in Eatonville" was corrected, the slide's "Born in
+  // Eatonville" was not). The correction takes the case of the place it goes.
+  const turned = (text: string) => text.charAt(0) === text.charAt(0).toUpperCase() ? text.charAt(0).toLowerCase() + text.slice(1) : text.charAt(0).toUpperCase() + text.slice(1);
+  const caseOf = (form: string) => (form.charAt(0) === wrong.charAt(0) ? right : turned(right));
+  const forms = [...new Set([wrong, escaped, ...(/^[A-Za-z]/.test(wrong) ? [turned(wrong), JSON.stringify(turned(wrong)).slice(1, -1)] : [])])];
   const places = forms.flatMap((form) =>
     placesOf(reply, form).map((at) => ({ at, form }))
   );
@@ -342,10 +350,12 @@ export function placeEdits(
     if (inFurniture(reply, at, form.length, fences)) return null;
     const fence = fenceAt(fences, at);
     const json = fence?.lang === 'yawp-slides';
-    if (json && form === wrong && wrong !== escaped) return null;
+    const plain = form === wrong || form === turned(wrong);
+    if (json && plain && JSON.stringify(form).slice(1, -1) !== form) return null;
     // A correction inside JSON may not break out of its string.
     if (json && /\n/.test(right)) return null;
-    edits.push({ start: at, end: at + form.length, text: json ? JSON.stringify(right).slice(1, -1) : right });
+    const text = caseOf(form);
+    edits.push({ start: at, end: at + form.length, text: json ? JSON.stringify(text).slice(1, -1) : text });
   }
   return edits;
 }

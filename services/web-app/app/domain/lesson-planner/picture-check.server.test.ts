@@ -165,3 +165,18 @@ describe('secondLook', () => {
     expect(verdicts.size).toBe(0);
   });
 });
+
+describe('a picture agrees with its caption (A1; Nov 29–30 novels: Migrant Mother as "migrant workers", a 9th-century bronze under "1800s")', () => {
+  test('the second look tests the slide words as the caption, and the caption reaches it', async () => {
+    const { SECOND_LOOK_SYSTEM, secondLookContent } = await import('./picture-check.server');
+    expect(SECOND_LOOK_SYSTEM).toContain('It agrees with the slide\'s words, which are its caption');
+    expect(SECOND_LOOK_SYSTEM).toContain('A true picture of the subject that contradicts its caption is not kept.');
+    const content = secondLookContent([{ n: 1, subject: 'Dorothea Lange', words: 'Salinas Valley, 1930s Migrant farm workers, 1930s.', contentType: 'image/jpeg', bytes: new Uint8Array([1, 2, 3]) } as never]);
+    expect(JSON.stringify(content)).toContain('The slide says: Salinas Valley, 1930s Migrant farm workers, 1930s.');
+  });
+  test('the world slide asks for the thing pictured, never a photographer', async () => {
+    const { WORLD_SLIDE_SYSTEM } = await import('./world-slide.server');
+    expect(WORLD_SLIDE_SYSTEM).toContain('Never a photographer or an artist');
+    expect(WORLD_SLIDE_SYSTEM).not.toContain('"Dorothea Lange"');
+  });
+});

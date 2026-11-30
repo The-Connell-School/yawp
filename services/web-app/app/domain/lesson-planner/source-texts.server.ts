@@ -178,17 +178,52 @@ async function fetchText(
   return null;
 }
 
+/** Where Yawp! keeps its own copy of each text (A4, Nov 30). */
+export type SourceTextStore = {
+  read(workId: string): Promise<string | null>;
+  save(workId: string, text: string, source: string): Promise<void>;
+};
+
+/**
+ * The database copy: saved the first time a work is fetched, read before the
+ * network after that, so an outage at Project Gutenberg (Nov 29–30, two days)
+ * no longer leaves every lesson unchecked. Any database failure is no copy.
+ */
+const databaseStore: SourceTextStore = {
+  async read(workId) {
+    try {
+      const { prisma } = await import('~/utils/db.server');
+      return (await prisma.sourceTextCopy.findUnique({ where: { workId }, select: { text: true } }))?.text ?? null;
+    } catch {
+      return null;
+    }
+  },
+  async save(workId, text, source) {
+    try {
+      const { prisma } = await import('~/utils/db.server');
+      await prisma.sourceTextCopy.upsert({ where: { workId }, create: { workId, text, source }, update: { text, source, fetchedAt: new Date() } });
+    } catch {
+      // A copy not saved is fetched again next time.
+    }
+  },
+};
+
+/** No copy kept: for tests, which never touch the database unless they ask to. */
+const noStore: SourceTextStore = { read: async () => null, save: async () => undefined };
+
 /**
  * The work's plain text, its Gutenberg header and footer removed, or null
  * (no answer in time, not found, or not the work). Kept in memory, the last
- * eight works; a text that could not be fetched is asked for again next time.
+ * eight works; then Yawp!'s own copy; then the network, whose text is saved
+ * as that copy. A text that could not be had is asked for again next time.
  */
 export async function fetchWorkText(
   work: RegisteredWork,
   {
     fetch: fetcher = globalThis.fetch as Fetch,
     timeoutMs = DEFAULT_TIMEOUT_MS,
-  }: { fetch?: Fetch; timeoutMs?: number } = {}
+    store = process.env.NODE_ENV === 'test' ? noStore : databaseStore,
+  }: { fetch?: Fetch; timeoutMs?: number; store?: SourceTextStore } = {}
 ): Promise<string | null> {
   const kept = cache.get(work.id);
   if (kept) {
@@ -196,10 +231,17 @@ export async function fetchWorkText(
     cache.set(work.id, kept);
     return kept;
   }
-  const pending = fetchText(work, fetcher, timeoutMs).then((text) => {
+  const pending = (async () => {
+    const kept = await store.read(work.id);
+    if (kept && isTextOfWork(kept, work)) {
+      failures.delete(work.id);
+      return kept;
+    }
+    const text = await fetchText(work, fetcher, timeoutMs);
     if (text === null) cache.delete(work.id);
+    else void store.save(work.id, text, `gutenberg ${work.gutenbergId}`);
     return text;
-  });
+  })();
   cache.set(work.id, pending);
   while (cache.size > CACHE_SIZE) {
     const oldest = cache.keys().next().value;

@@ -1947,6 +1947,18 @@ model LessonPlanUpload {
 /// A picture from a teacher's uploaded deck (Nov 1), saved once however many
 /// slides show it. Only browser-safe raster formats are kept; private to the
 /// teacher who uploaded it, and deleted with the upload.
+/// Yawp!'s own copy of a registered public-domain work's text (Nov 30: with
+/// Project Gutenberg down for two days, no lesson's quotations could be checked).
+/// Saved the first time a work is fetched; read before the network after that.
+model SourceTextCopy {
+  /// The registered work's id ("great-gatsby").
+  workId    String   @id
+  text      String
+  /// Where it was fetched from.
+  source    String
+  fetchedAt DateTime @default(now()) @db.Timestamptz(6)
+}
+
 model LessonPlanUploadPicture {
   id             String                  @id @default(cuid())
   createdAt      DateTime                @default(now()) @db.Timestamptz(6)

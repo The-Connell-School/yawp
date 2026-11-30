@@ -12,6 +12,8 @@ import {
   FACT_CHECK_SCHEMA,
   FACT_CHECK_SYSTEM,
   factCheckPrompt,
+  fencesOf,
+  placeEdits,
   readFactCheckAnswer,
   withFactCheck,
 } from './fact-check.server';
@@ -342,5 +344,30 @@ describe('placeEdits on a pretty-printed deck (Nov 28: "1919 · Prohibition begi
     expect(result.reply).toContain('"date": "1920"');
     expect(result.reply).not.toContain('"date": "1919"');
     expect(result.reply).toContain('"date": "1922"');
+  });
+});
+
+describe('the fact check reads pins, answer keys, copyright and speakers (Nov 30 reviews: A2, A5, E1, E2)', () => {
+  test('every map pin is a fact, fictional places at the right real ones (East Egg, Umuofia)', () => {
+    expect(FACT_CHECK_SYSTEM).toContain('a map pin in the wrong place');
+    expect(FACT_CHECK_SYSTEM).toContain('East Egg is Manhasset Neck');
+    expect(FACT_CHECK_SYSTEM).toContain('never a city such as Enugu');
+  });
+  test('answer keys, public-domain claims and the speaker of each quoted line', () => {
+    expect(FACT_CHECK_SYSTEM).toContain('a wrong answer in an answer key');
+    expect(FACT_CHECK_SYSTEM).toContain('1930 or later is still in copyright');
+    expect(FACT_CHECK_SYSTEM).toContain('check the speaker of every line the lesson quotes');
+  });
+});
+
+describe('a correction reaches every place, whatever the case of its first letter (A3; Their Eyes, Nov 30)', () => {
+  test('the plan\'s "born in Eatonville" and the slide\'s "Born in Eatonville" are both corrected, each in its own case', () => {
+    const reply = 'Hurston was born in Eatonville, Florida, in 1891.\n\n```yawp-slides\n{"slides": [{"layout": "notes", "title": "Hurston", "facts": ["Born in Eatonville, Florida, the first Black town"]}]}\n```';
+    const edits = placeEdits(reply, { wrong: 'born in Eatonville, Florida', right: 'born in Notasulga, Alabama' }, fencesOf(reply))!;
+    let out = reply;
+    for (const edit of [...edits].sort((a, b) => b.start - a.start)) out = out.slice(0, edit.start) + edit.text + out.slice(edit.end);
+    expect(out).toContain('Hurston was born in Notasulga, Alabama, in 1891.');
+    expect(out).toContain('"Born in Notasulga, Alabama, the first Black town"');
+    expect(() => JSON.parse(/```yawp-slides\n([\s\S]*?)```/.exec(out)![1]!)).not.toThrow();
   });
 });
