@@ -358,9 +358,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
     gradesGrammar: gradesGrammarIds.has(type.id),
     ...quotaByTypeId.get(type.id),
   }));
-  const siteLicenseLockedAssignmentTiles = hideTeachingSecrets
-    ? []
-    : await loadSiteLicenseLockedAssignmentTiles(profile.organization);
+  // Pending teachers see the site-license tiles grayed out too (Brian, Nov 28).
+  const siteLicenseLockedAssignmentTiles =
+    await loadSiteLicenseLockedAssignmentTiles(profile.organization);
 
   // A student's assigned Writing Fundamentals practice, surfaced on their
   // dashboard alongside their classes (each card links into the practice
@@ -786,7 +786,7 @@ export default function AppRoute() {
           </div>
         </div>
         <div className="mx-auto w-full max-w-screen-lg px-3 py-3 pb-24 sm:px-5">
-          <div className="flex flex-col">
+          <div className="flex flex-col" data-tour="student-classes">
             <p className="my-2 text-foreground/60">Classes</p>
             {data.enrolledClasses.length > 0 ? (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">

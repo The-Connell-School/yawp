@@ -18,9 +18,19 @@ export type GradingRubricSummaryInput = {
   >[];
 };
 
+/**
+ * A rubric written out in plain words for teachers, in place of the source,
+ * scale, and bands. Exit tickets use it (Brian, Nov 25).
+ */
+export type GradingRubricPlainSummary = {
+  intro: string;
+  rows: Array<{ label: string; text: string }>;
+};
+
 export type GradingRubricSummary = {
   sourceText: string;
   scaleText: string;
+  plain?: GradingRubricPlainSummary;
   categories: Array<{
     key: string;
     label: string;
@@ -39,6 +49,17 @@ const SCALE_NAMES: Record<string, string> = {
 
 function range(min: number, max: number) {
   return min === max ? `${min}` : `${min}–${max}`;
+}
+
+/**
+ * Category weights are a fraction of the grade (1 is 100%). A weight already
+ * stored as a percent (100) used to be multiplied by 100 again, which showed
+ * "Engagement · 10000%".
+ */
+export function rubricCategoryWeightPercent(weight: number) {
+  if (!Number.isFinite(weight) || weight <= 0) return 0;
+  const fraction = weight > 1 ? weight / 100 : weight;
+  return Math.round(Math.min(fraction, 1) * 100);
 }
 
 function levelsFor(
@@ -61,8 +82,13 @@ export function summarizeGradingRubric(
   config: GradingRubricSummaryInput,
   { libraryRubricTitle }: { libraryRubricTitle: string | null }
 ): GradingRubricSummary {
-  const sourceText = libraryRubricTitle
-    ? `Library rubric: ${libraryRubricTitle}`
+  // An internal key ("assignment-type:c...") means nothing to a teacher.
+  const readableTitle =
+    libraryRubricTitle && !/^[\w-]+:\S+$/.test(libraryRubricTitle)
+      ? libraryRubricTitle
+      : null;
+  const sourceText = readableTitle
+    ? `Library rubric: ${readableTitle}`
     : config.source === 'assignment-type'
       ? "This type's own rubric"
       : `Built-in rubric: ${config.label}`;
@@ -76,7 +102,7 @@ export function summarizeGradingRubric(
     categories: config.rubricCategories.map((category) => ({
       key: category.key,
       label: category.label,
-      weightPercent: Math.round(category.weight * 100),
+      weightPercent: rubricCategoryWeightPercent(category.weight),
       levels: levelsFor(category),
     })),
   };

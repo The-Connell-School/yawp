@@ -104,3 +104,35 @@ describe('how-it-works loader for site-license locked types', () => {
     expect(response.headers.get('location')).toBe('/app');
   });
 });
+describe('how-it-works loader while waiting on approval (Brian, Nov 28)', () => {
+  test('locks How to Teach It on a free type and goes back to the homepage', async () => {
+    userHasPendingFreeTierTeachingLock.mockResolvedValue(true);
+    assignmentTypeAvailableForTeacher.mockResolvedValue(true);
+    isAssignmentTypeHowToTeachLockedForTeacher.mockResolvedValue(false);
+    prisma.assignmentType.findFirst.mockResolvedValue({
+      id: 'starter-1',
+      title: 'Class Starter',
+      kind: 'class_starter',
+      systemKey: null,
+    });
+    const data = (await load('starter-1')) as any;
+    expect(data.guide).toBe('class-starter');
+    expect(data.howToTeachAssetsLocked).toBe(true);
+    expect(data.siteLicenseLocked).toBe(false);
+    expect(data.backTo).toBe('/app/assignment-types/starter-1');
+    expect(data.backLabel).toBe('Back to Class Starter');
+  });
+
+  test('approved teachers keep How to Teach It open', async () => {
+    assignmentTypeAvailableForTeacher.mockResolvedValue(true);
+    isAssignmentTypeHowToTeachLockedForTeacher.mockResolvedValue(false);
+    prisma.assignmentType.findFirst.mockResolvedValue({
+      id: 'starter-1',
+      title: 'Class Starter',
+      kind: 'class_starter',
+      systemKey: null,
+    });
+    const data = (await load('starter-1')) as any;
+    expect(data.howToTeachAssetsLocked).toBe(false);
+  });
+});

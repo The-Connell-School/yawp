@@ -36,11 +36,6 @@ import {
 } from '~/domain/free-tier/inapp-usage';
 import { lessonPlanMonthWindow } from '~/utils/lesson-planner/month-window';
 import { cn } from '~/utils/misc';
-import {
-  assignmentTypeHasHowItWorksGuide,
-  assignmentTypeHowItWorksPath,
-  siteLicenseLockedTileHasHowItWorksGuide,
-} from '~/domain/assignment-types/assignment-type-how-it-works';
 import { AssignmentTypeTileImage } from '~/components/assignment-type-tile-image';
 import {
   assignmentTypeTileMetaTestId,
@@ -345,9 +340,6 @@ function FreeTierCarouselTile({
   siteLicense,
   teachingLocked,
   assignmentTypeId,
-  assignmentTypeTitle,
-  assignmentTypeKind,
-  siteLicenseTileKey,
   tileDisabled,
   onCreateForType,
 }: {
@@ -359,9 +351,6 @@ function FreeTierCarouselTile({
   siteLicense?: boolean;
   teachingLocked: boolean;
   assignmentTypeId: string;
-  assignmentTypeTitle?: string;
-  assignmentTypeKind?: string | null;
-  siteLicenseTileKey?: string;
   tileDisabled?: boolean;
   onCreateForType?: (assignmentTypeId: string) => void;
 }) {
@@ -386,43 +375,21 @@ function FreeTierCarouselTile({
       badge={teachingLocked || siteLicense ? 'locked' : 'create'}
     />
   );
-  const testId =
-    siteLicense && !teachingLocked
-      ? 'site-license-locked-assignment-tile'
-      : dashboardAssignmentTileTestId;
+  const testId = siteLicense
+    ? 'site-license-locked-assignment-tile'
+    : dashboardAssignmentTileTestId;
 
-  if (siteLicense && !teachingLocked) {
+  // Brian, Nov 28: while a teacher waits on approval, every tile opens the
+  // assignment homepage, the same page approved teachers see. There they can
+  // take the tour and "See how it works"; creating and How to Teach It stay
+  // locked. Site-license tiles show grayed out and open the same way.
+  if (siteLicense || teachingLocked) {
+    const ariaLabel = siteLicense
+      ? `${label}. Comes with a school site license.`
+      : `New ${label} assignment`;
     return (
       <Link
         to={`/app/assignment-types/${assignmentTypeId}`}
-        data-testid={testId}
-        aria-label={`${label}. Comes with a school site license.`}
-        className={shellClass}
-      >
-        {image}
-        {caption}
-      </Link>
-    );
-  }
-
-  const guideOnly = teachingLocked || siteLicense;
-  const hasHowItWorksGuide =
-    siteLicenseTileKey != null
-      ? siteLicenseLockedTileHasHowItWorksGuide(siteLicenseTileKey)
-      : assignmentTypeHasHowItWorksGuide({
-          title: assignmentTypeTitle ?? label,
-          kind: assignmentTypeKind ?? null,
-        });
-
-  if (guideOnly && hasHowItWorksGuide) {
-    // Locked preview keeps the "New … assignment" name the dashboard already
-    // uses; the card is the illustrated one, and it opens How it works.
-    const ariaLabel = teachingLocked
-      ? `New ${label} assignment`
-      : `${label}, ${meta}. See how it works`;
-    return (
-      <Link
-        to={assignmentTypeHowItWorksPath(assignmentTypeId)}
         data-testid={testId}
         aria-label={ariaLabel}
         className={shellClass}
@@ -430,15 +397,6 @@ function FreeTierCarouselTile({
         {image}
         {caption}
       </Link>
-    );
-  }
-
-  if (guideOnly) {
-    return (
-      <div data-testid={testId} className={cn(shellClass, 'cursor-default')}>
-        {image}
-        {caption}
-      </div>
     );
   }
 
@@ -559,8 +517,6 @@ export function FreeAssignmentTiles({
               imageTitle={type.imageTitle}
               teachingLocked={teachingLocked}
               assignmentTypeId={type.id}
-              assignmentTypeTitle={type.title ?? undefined}
-              assignmentTypeKind={type.kind}
               tileDisabled={
                 !teachingLocked &&
                 !usage!.monthly &&
@@ -582,8 +538,6 @@ export function FreeAssignmentTiles({
           imageTitle={type.imageTitle}
           teachingLocked={teachingLocked}
           assignmentTypeId={type.id}
-          assignmentTypeTitle={type.title ?? undefined}
-          assignmentTypeKind={type.kind}
           onCreateForType={(id) => onCreate(id)}
         />
       ));
@@ -621,7 +575,6 @@ export function FreeAssignmentTiles({
             siteLicense
             teachingLocked={teachingLocked}
             assignmentTypeId={tile.assignmentTypeId}
-            siteLicenseTileKey={tile.key}
           />
         ))}
       </FreeTierAssignmentCarouselTrack>

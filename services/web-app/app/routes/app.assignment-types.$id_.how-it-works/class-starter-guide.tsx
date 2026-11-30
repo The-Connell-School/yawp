@@ -93,7 +93,10 @@ export function ClassStarterGuide({
           height: 560,
           caption: 'Drafting a Class Starter prompt',
         }}
-        video={v2 ? GUIDE_OVERVIEW_VIDEOS['class-starter'] : null}
+        // No video while waiting on approval (Brian, Nov 28).
+        video={
+          v2 && !teachingLocked ? GUIDE_OVERVIEW_VIDEOS['class-starter'] : null
+        }
       />
 
       {v2 ? (

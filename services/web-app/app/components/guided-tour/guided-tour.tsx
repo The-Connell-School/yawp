@@ -12,6 +12,7 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
   CogIcon,
   Compass,
   FileText,
@@ -29,6 +30,7 @@ import { useLocation } from 'react-router';
 import { Button } from '~/components/ui/button';
 import {
   tourForPage,
+  type TourAudience,
   type PageTour,
   type TourCardSide,
   type TourIcon,
@@ -51,6 +53,7 @@ const ICONS: Record<TourIcon, typeof House> = {
   organization: CogIcon,
   'assignment-type': NotebookPen,
   document: FileText,
+  grading: ClipboardCheck,
 };
 
 /** About how big the step card is, to tell which side of an element it fits. */
@@ -252,6 +255,7 @@ export function GuidedTour(props: {
   storageScope: string;
   /** Not yet approved: only the waiting tour, on the dashboard. */
   waitingForApproval?: boolean;
+  audience?: TourAudience;
 }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -264,7 +268,10 @@ export function GuidedTour(props: {
  * is not enough (an assignment type page) names itself with
  * `data-tour-variant`, read once the page has rendered.
  */
-function usePageTour(waitingForApproval: boolean) {
+function usePageTour(
+  waitingForApproval: boolean,
+  audience: TourAudience = 'teacher'
+) {
   const location = useLocation();
   const [variant, setVariant] = useState<string | null>(null);
   useEffect(() => {
@@ -274,7 +281,10 @@ function usePageTour(waitingForApproval: boolean) {
         ?.getAttribute('data-tour-variant') ?? null
     );
   }, [location.pathname, location.key]);
-  return tourForPage(location.pathname, variant, { waitingForApproval });
+  return tourForPage(location.pathname, variant, {
+    waitingForApproval,
+    audience,
+  });
 }
 
 function recordSuppressAutoWelcome() {
@@ -291,14 +301,16 @@ function PageTourController({
   autoWelcomeSuppressed = false,
   storageScope,
   waitingForApproval = false,
+  audience = 'teacher',
 }: {
   finishedTourIds: readonly string[];
   dismissedTourIds?: readonly string[];
   autoWelcomeSuppressed?: boolean;
   storageScope: string;
   waitingForApproval?: boolean;
+  audience?: TourAudience;
 }) {
-  const tour = usePageTour(waitingForApproval);
+  const tour = usePageTour(waitingForApproval, audience);
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   // Finished or skipped during this session, so a card stays closed before
   // the server's list catches up, and skips last until the next login.
@@ -500,12 +512,14 @@ export function TourThisPageButton({
   navExpanded,
   onClick,
   waitingForApproval = false,
+  audience = 'teacher',
 }: {
   navExpanded: boolean;
   onClick?: () => void;
   waitingForApproval?: boolean;
+  audience?: TourAudience;
 }) {
-  const tour = usePageTour(waitingForApproval);
+  const tour = usePageTour(waitingForApproval, audience);
   if (!tour) return null;
   return (
     <button

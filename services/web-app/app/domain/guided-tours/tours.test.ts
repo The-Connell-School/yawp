@@ -85,6 +85,36 @@ describe('tourForPage', () => {
     );
   });
 
+  test('5-paragraph essay tour does not point to a slide deck it does not have', () => {
+    const step = getTour('type-five-paragraph-essay').steps.find(
+      (s) => s.title === 'How to teach it'
+    );
+    expect(step?.body).toBe(
+      "Walk students through these steps in order. Class time works best, so they can write with the Yawp! Tutor while you're there to help, but any step can also be done at home."
+    );
+    // The other types keep their own text.
+    expect(
+      getTour('type-prewriting').steps.find((s) => s.title === 'How to teach it')
+        ?.body
+    ).toContain('slide deck');
+  });
+
+  test('Pre-writing tour starts with Make an assignment in Brian\'s words', () => {
+    const first = getTour('type-prewriting').steps[0];
+    expect(first?.title).toBe('Make an assignment');
+    expect(first?.body).toBe(
+      'Click New → Assignment to give students room to explore the topic alongside the Yawp! Tutor and discover what they really think before they write.'
+    );
+    // Class Starter keeps its own first step.
+    expect(getTour('type-class-starter').steps[0]?.title).toBe('Make one');
+  });
+
+  test('Class Starter tour starts with Brian\'s start-of-class line', () => {
+    expect(getTour('type-class-starter').steps[0]?.body).toBe(
+      'Click New → Assignment to create a prompt that will get students thinking at the start of class.'
+    );
+  });
+
   test('no tour for other types, or before the page says which type it is', () => {
     const path = '/app/assignment-types/at_123';
     expect(tourForPage(path, 'daily_pages')).toBeNull();
@@ -122,11 +152,18 @@ describe('tour definitions', () => {
 });
 
 describe('guidedToursAvailable', () => {
-  test('only free classroom teachers with the free tier on', () => {
+  test('only free classroom teachers and students with the free tier on', () => {
     expect(
       guidedToursAvailable({
         freeTierEnabled: true,
         role: 'TEACHER',
+        plan: 'FREE_CLASSROOM',
+      })
+    ).toBe(true);
+    expect(
+      guidedToursAvailable({
+        freeTierEnabled: true,
+        role: 'STUDENT',
         plan: 'FREE_CLASSROOM',
       })
     ).toBe(true);
@@ -147,7 +184,7 @@ describe('guidedToursAvailable', () => {
     expect(
       guidedToursAvailable({
         freeTierEnabled: true,
-        role: 'STUDENT',
+        role: 'ADMIN',
         plan: 'FREE_CLASSROOM',
       })
     ).toBe(false);
@@ -277,6 +314,15 @@ describe('teachers waiting for approval', () => {
   });
 
   test('approved teachers get the full dashboard tour on the same page', () => {
+    expect(tourForPage('/app', null, { audience: 'student' })?.id).toBe(
+      'student-home'
+    );
+    expect(
+      tourForPage('/app/documents/doc-1', null, { audience: 'student' })?.id
+    ).toBe('student-document');
+    expect(
+      tourForPage('/app/my-classes', null, { audience: 'student' })
+    ).toBeNull();
     expect(tourForPage('/app', null)?.id).toBe('dashboard');
     expect(tourForPage('/app', null, { waitingForApproval: false })?.id).toBe(
       'dashboard'
@@ -288,4 +334,42 @@ test('the old preview URL still maps to the waiting tour', () => {
   expect(tourForPathname('/app/free-tier/preview')?.id).toBe('waiting-preview');
   expect(tourForPathname('/app/free-tier/pending')).toBeNull();
   expect(tourForPathname('/app/free-tier/onboarding')).toBeNull();
+});
+
+describe('grading assistant tour', () => {
+  test('a teacher grading a submission gets the grading tour', () => {
+    expect(tourForPage('/app/submissions/sub_1', null)?.id).toBe('grading-assistant');
+    expect(tourForPage('/app/submissions/sub_1/', null)?.id).toBe('grading-assistant');
+  });
+
+  test('a student viewing their own submission gets no tour', () => {
+    expect(
+      tourForPage('/app/submissions/sub_1', null, { audience: 'student' })
+    ).toBeNull();
+  });
+
+  test('a teacher waiting for approval gets no grading tour', () => {
+    expect(
+      tourForPage('/app/submissions/sub_1', null, { waitingForApproval: true })
+    ).toBeNull();
+  });
+
+  test('walks the Grading Assistant, the grade, the comments, then Save', () => {
+    expect(getTour('grading-assistant').steps.map((step) => step.target)).toEqual([
+      'grading-assistant',
+      'grading-total-points',
+      'grading-overall-feedback',
+      'grading-rubric',
+      'grading-essay',
+      'grading-actions',
+    ]);
+  });
+
+  test('copy is short and plain', () => {
+    const tour = getTour('grading-assistant');
+    for (const step of tour.steps) {
+      expect(step.title.split(' ').length).toBeLessThanOrEqual(4);
+      expect(step.body.length).toBeLessThanOrEqual(170);
+    }
+  });
 });

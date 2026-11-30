@@ -79,9 +79,12 @@ function goodTicketTips(): { lead: string; rest: string }[] {
 export function ExitTicketGuide({
   pagePath,
   howToTeachAssetsLocked = false,
+  teachingLocked = false,
 }: {
   pagePath: string;
   howToTeachAssetsLocked?: boolean;
+  /** Waiting on approval: no video (Brian, Nov 28). */
+  teachingLocked?: boolean;
 }) {
   return (
     <GuidePage
@@ -93,7 +96,7 @@ export function ExitTicketGuide({
         title="Find out if today’s lesson"
         highlight="landed."
         lede="A few minutes at the end of class for students to show they understand a concept, reflect on what you just did, or ask a lingering question. Use their answers to plan your next lesson."
-        video={GUIDE_OVERVIEW_VIDEOS['exit-ticket']}
+        video={teachingLocked ? null : GUIDE_OVERVIEW_VIDEOS['exit-ticket']}
       />
 
       <GuideHowToTeach
@@ -136,7 +139,7 @@ export function ExitTicketGuide({
       <WillWont will={WILL} wont={WONT} />
 
       <GuideFooter
-        note="The video uses demo classes."
+        note={teachingLocked ? undefined : 'The video uses demo classes.'}
         startTo={pagePath}
         startLabel="Go to Exit Ticket"
       />

@@ -73,7 +73,7 @@ const usage: FreeAccountUsage = {
     },
     {
       kind: 'claim_evidence_reasoning',
-      label: 'C-E-R',
+      label: 'CER Paragraph',
       used: 0,
       total: 3,
       remaining: 3,
@@ -131,7 +131,7 @@ test('FreeAssignmentTiles renders only entitled free assignment rows on the dash
   expect(html).toContain('5-Paragraph Essay');
   expect(html).toContain('Pre-writing');
   expect(html).toContain('Thesis Builder');
-  expect(html).toContain('C-E-R');
+  expect(html).toContain('CER Paragraph');
   expect(html).not.toContain('site-license-locked-assignment-tile');
   expect(html).not.toContain('Daily Pages');
   expect(html).toContain('/api/image/course/img-starter');
@@ -230,7 +230,7 @@ test('FreeAssignmentTiles unlocked tiles link to assignment type home', () => {
   );
 });
 
-test('FreeAssignmentTiles locked tiles link to How It Works guides', () => {
+test('FreeAssignmentTiles locked tiles open every assignment homepage (Brian, Nov 28)', () => {
   const html = renderToStaticMarkup(
     <StaticRouter location="/app">
       <FreeAssignmentTiles
@@ -238,18 +238,50 @@ test('FreeAssignmentTiles locked tiles link to How It Works guides', () => {
         teachingLocked
         types={[
           { id: 'starter', kind: 'class_starter', imageId: 'img-1' },
+          { id: 'exit', kind: 'exit_ticket', imageId: 'img-exit' },
+          { id: 'five', kind: 'five_paragraph_essay', imageId: 'img-five' },
           { id: 'pre', kind: 'prewriting', imageId: 'img-2' },
           { id: 'thesis', kind: 'thesis_statement', imageId: 'img-3' },
+          { id: 'cer', kind: 'claim_evidence_reasoning', imageId: 'img-cer' },
         ]}
         onCreate={() => {}}
       />
     </StaticRouter>
   );
-  expect(html).toContain('href="/app/assignment-types/starter/how-it-works"');
-  expect(html).toContain('href="/app/assignment-types/thesis/how-it-works"');
+  for (const id of ['starter', 'exit', 'five', 'pre', 'thesis', 'cer']) {
+    expect(html).toContain(`href="/app/assignment-types/${id}"`);
+  }
+  expect(html).not.toContain('/how-it-works');
+  expect(html).not.toContain('cursor-default');
   expect(html).not.toMatch(
     /<button[^>]*data-testid="dashboard-assignment-tile"/
   );
+});
+
+test('pending teachers see site-license tiles grayed out, opening the assignment homepage', () => {
+  const html = renderToStaticMarkup(
+    <StaticRouter location="/app">
+      <FreeAssignmentTiles
+        usage={usage}
+        teachingLocked
+        siteLicenseLockedAssignmentTiles={[
+          {
+            key: 'thesis_driven_essay',
+            label: 'Thesis-Driven Essay',
+            assignmentTypeId: 'type-thesis-essay',
+            imageId: null,
+          },
+        ]}
+        types={[]}
+        onCreate={() => {}}
+      />
+    </StaticRouter>
+  );
+  expect(html).toContain('data-testid="site-license-locked-assignment-tile"');
+  expect(html).toContain('href="/app/assignment-types/type-thesis-essay"');
+  expect(html).not.toContain('/how-it-works');
+  expect(html).toContain('saturate-[0.6]');
+  expect(html).toContain('Comes with a school site license.');
 });
 
 test('FreeAssignmentTiles locked pending keeps the illustrated cards and hides create', () => {

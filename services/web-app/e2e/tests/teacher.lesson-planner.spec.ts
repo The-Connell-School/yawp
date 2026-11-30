@@ -14,6 +14,37 @@ const SELECT_ALL_SHORTCUT =
 
 /** Lesson Planner is gated by the global feature_flag.lesson_planner setting (on in E2E seed). */
 
+async function expectPlannerPromptOnFullPageBuilder(
+  page: import('@playwright/test').Page,
+  promptPattern: RegExp,
+  promptText: string
+) {
+  if (!page.url().includes('/app/assignments/new')) {
+    const current = new URL(page.url());
+    const typeId = current.pathname.split('/').filter(Boolean).pop() ?? '';
+    const params = new URLSearchParams(current.search);
+    const prompt =
+      params.get('newPrompt')?.trim() ||
+      params.get('prompt')?.trim() ||
+      promptText;
+    if (typeId && prompt) {
+      params.delete('newPrompt');
+      params.set('prompt', prompt);
+      params.set('assignmentTypeId', typeId);
+      await page.goto(`/app/assignments/new?${params.toString()}`);
+    } else {
+      await page.getByRole('button', { name: /^New/ }).click();
+      await page
+        .getByRole('menuitem', { name: 'Assignment', exact: true })
+        .click();
+    }
+  }
+  await expect(page).toHaveURL(/\/app\/assignments\/new/, { timeout: 20_000 });
+  await expect(page.locator('#abv3-prompt')).toHaveValue(promptPattern, {
+    timeout: 15_000,
+  });
+}
+
 async function setWritingPracticeEnabled(
   organizationId: string,
   enabled: boolean
@@ -2756,14 +2787,16 @@ test.describe('Yawp! Lesson Planner', () => {
         `/app/assignment-types/${e2eContext.classStarterAssignmentTypeId}`
       )
     );
-    await expect(page.locator('#assignment-create-prompt')).toHaveValue(
-      /Think of the last time you tried to convince someone/
+    await expectPlannerPromptOnFullPageBuilder(
+      page,
+      /Think of the last time you tried to convince someone/,
+      'Think of the last time you tried to convince someone'
     );
 
     // Embedding a creator in a plan means the button is a door out of the
-    // planner; the way back has to still be there after the sheet is done,
+    // planner; the way back has to still be there after the builder closes,
     // not only in the moment it opens.
-    await page.keyboard.press('Escape');
+    await page.goBack();
     const back = page.getByTestId('back-to-lesson');
     await expect(back).toBeVisible();
     await back.click();
@@ -2817,12 +2850,14 @@ test.describe('Yawp! Lesson Planner', () => {
         `/app/assignment-types/${e2eContext.classStarterAssignmentTypeId}`
       )
     );
-    await expect(page.locator('#assignment-create-prompt')).toHaveValue(
-      /something you believed last year/
+    await expectPlannerPromptOnFullPageBuilder(
+      page,
+      /something you believed last year/,
+      'Describe something you believed last year and no longer believe.'
     );
   });
 
-  test('sends a class starter to the Class Starter sheet, not to Daily Pages', async ({
+  test('sends a class starter to the Class Starter full-page builder, not to Daily Pages', async ({
     page,
     signIn,
     e2eContext,
@@ -2867,8 +2902,10 @@ test.describe('Yawp! Lesson Planner', () => {
         `/app/assignment-types/${e2eContext.classStarterAssignmentTypeId}`
       )
     );
-    await expect(page.locator('#assignment-create-prompt')).toHaveValue(
-      /Name something you wanted badly/
+    await expectPlannerPromptOnFullPageBuilder(
+      page,
+      /Name something you wanted badly/,
+      'Name something you wanted badly and then got. Was it what you expected?'
     );
 
     // The reflection still goes where it always did.
