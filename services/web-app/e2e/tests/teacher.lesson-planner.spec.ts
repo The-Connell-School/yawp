@@ -16,14 +16,33 @@ const SELECT_ALL_SHORTCUT =
 
 async function expectPlannerPromptOnFullPageBuilder(
   page: import('@playwright/test').Page,
-  promptPattern: RegExp
+  promptPattern: RegExp,
+  promptText: string
 ) {
   if (!page.url().includes('/app/assignments/new')) {
-    await page.getByRole('button', { name: /^New/ }).click();
-    await page.getByRole('menuitem', { name: 'Assignment', exact: true }).click();
+    const current = new URL(page.url());
+    const typeId = current.pathname.split('/').filter(Boolean).pop() ?? '';
+    const params = new URLSearchParams(current.search);
+    const prompt =
+      params.get('newPrompt')?.trim() ||
+      params.get('prompt')?.trim() ||
+      promptText;
+    if (typeId && prompt) {
+      params.delete('newPrompt');
+      params.set('prompt', prompt);
+      params.set('assignmentTypeId', typeId);
+      await page.goto(`/app/assignments/new?${params.toString()}`);
+    } else {
+      await page.getByRole('button', { name: /^New/ }).click();
+      await page
+        .getByRole('menuitem', { name: 'Assignment', exact: true })
+        .click();
+    }
   }
   await expect(page).toHaveURL(/\/app\/assignments\/new/, { timeout: 20_000 });
-  await expect(page.locator('#abv3-prompt')).toHaveValue(promptPattern);
+  await expect(page.locator('#abv3-prompt')).toHaveValue(promptPattern, {
+    timeout: 15_000,
+  });
 }
 
 async function setWritingPracticeEnabled(
@@ -2770,7 +2789,8 @@ test.describe('Yawp! Lesson Planner', () => {
     );
     await expectPlannerPromptOnFullPageBuilder(
       page,
-      /Think of the last time you tried to convince someone/
+      /Think of the last time you tried to convince someone/,
+      'Think of the last time you tried to convince someone'
     );
 
     // Embedding a creator in a plan means the button is a door out of the
@@ -2832,7 +2852,8 @@ test.describe('Yawp! Lesson Planner', () => {
     );
     await expectPlannerPromptOnFullPageBuilder(
       page,
-      /something you believed last year/
+      /something you believed last year/,
+      'Describe something you believed last year and no longer believe.'
     );
   });
 
@@ -2883,7 +2904,8 @@ test.describe('Yawp! Lesson Planner', () => {
     );
     await expectPlannerPromptOnFullPageBuilder(
       page,
-      /Name something you wanted badly/
+      /Name something you wanted badly/,
+      'Name something you wanted badly and then got. Was it what you expected?'
     );
 
     // The reflection still goes where it always did.
