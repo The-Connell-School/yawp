@@ -3,6 +3,10 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createE2EPrismaClient } from '../prisma-client';
 import { submitUnifiedLogin } from '../helpers/unified-login';
+import {
+  expectNewAssignmentBuilderPage,
+  fillAndCreateOnAssignmentBuilderV3,
+} from '../helpers/assignment-builder-v3-page';
 
 /**
  * Brian (Nov 30): the Yawp! celebration (confetti, the logo rising, and his
@@ -102,16 +106,14 @@ test.describe.serial('Yawp! celebration on assignment create', () => {
     await page.goto(`/app/assignment-types/${prewriting.id}`);
     await page.getByRole('button', { name: /^New/ }).click();
     await page.getByRole('menuitem', { name: 'Assignment' }).click();
-    const sheet = page.getByRole('dialog');
-    await expect(sheet).toBeVisible();
-    const title = `Yawp celebration sheet ${Date.now()}`;
+    // The type page now opens the same full-page builder (#1042).
+    await expectNewAssignmentBuilderPage(page);
+    const title = `Yawp celebration type page ${Date.now()}`;
     createdTitles.push(title);
-    await sheet.getByLabel(/Free Classroom/).check();
-    await sheet.getByLabel(/^Title/).fill(title);
-    await sheet
-      .getByLabel('Prompt', { exact: true })
-      .fill('Should every town have a community garden?');
-    await sheet.getByRole('button', { name: 'Create Assignment', exact: true }).click();
+    await fillAndCreateOnAssignmentBuilderV3(page, {
+      title,
+      prompt: 'Should every town have a community garden?',
+    });
     await expectCelebration(page, '1-type-page-create');
     expect(await db.assignment.count({ where: { title } })).toBe(1);
   });
