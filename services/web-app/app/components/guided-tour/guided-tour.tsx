@@ -54,9 +54,16 @@ const ICONS: Record<TourIcon, typeof House> = {
   document: FileText,
 };
 
-/** About how big the step card is, to tell which side of an element it fits. */
+/**
+ * About how big the step card is, until it has rendered and can be measured,
+ * to tell which side of an element it fits on.
+ */
 const STEP_CARD_HEIGHT = 240;
-const STEP_CARD_WIDTH = 396;
+const STEP_CARD_WIDTH = 380;
+/** Gap between the card and the element it points at. */
+const STEP_CARD_OFFSET = 12;
+/** Space kept between the card and the edge of the window. */
+const STEP_CARD_EDGE = 16;
 /** Room left around the spotlighted element, in pixels. */
 const SPOTLIGHT_PADDING = 8;
 /** Sent by the "Tour this page" button in the sidebar. */
@@ -67,6 +74,7 @@ const RESET_EVENT = 'yawp:page-tour-reset';
 const WELCOME_DELAY_MS = 400;
 
 type Rect = { top: number; left: number; width: number; height: number };
+type Size = { width: number; height: number };
 
 type ActiveStep = {
   target: string | null;
@@ -74,6 +82,7 @@ type ActiveStep = {
   title: string;
   body: string;
   side?: TourCardSide;
+  cardAt?: string;
 };
 
 type Phase =
@@ -124,26 +133,53 @@ function sameRect(a: Rect | null, b: Rect | null) {
   );
 }
 
-type Placement = 'bottom' | 'top' | 'right' | 'left' | 'corner';
+export type Placement = 'bottom' | 'top' | 'right' | 'left' | 'corner';
 
 /**
- * The first side of the element the step card fits on. When it fits on none
- * (a section filling most of the screen), it sits in the bottom-right corner
- * over the page instead.
+ * The side of the element the step card goes on: the step's own side when the
+ * whole card fits there, otherwise the first side it fits on. When it fits on
+ * none (a section filling most of the screen), it sits in the bottom-right
+ * corner over the page instead. A side is never kept just because a step asked
+ * for it: a card past the edge of the window hides its words.
  */
-function stepCardPlacement(rect: Rect | null): Placement {
+export function stepCardPlacement(
+  rect: Rect | null,
+  view: Size,
+  card: Size,
+  preferred?: TourCardSide
+): Placement {
   if (!rect) return 'bottom';
+  const needed = {
+    bottom: card.height + STEP_CARD_OFFSET + STEP_CARD_EDGE,
+    top: card.height + STEP_CARD_OFFSET + STEP_CARD_EDGE,
+    right: card.width + STEP_CARD_OFFSET + STEP_CARD_EDGE,
+    left: card.width + STEP_CARD_OFFSET + STEP_CARD_EDGE,
+  };
   const room = {
-    bottom: window.innerHeight - (rect.top + rect.height),
+    bottom: view.height - (rect.top + rect.height),
     top: rect.top,
-    right: window.innerWidth - (rect.left + rect.width),
+    right: view.width - (rect.left + rect.width),
     left: rect.left,
   };
-  if (room.bottom >= STEP_CARD_HEIGHT) return 'bottom';
-  if (room.top >= STEP_CARD_HEIGHT) return 'top';
-  if (room.right >= STEP_CARD_WIDTH) return 'right';
-  if (room.left >= STEP_CARD_WIDTH) return 'left';
-  return 'corner';
+  const order: TourCardSide[] = ['bottom', 'top', 'right', 'left'];
+  if (preferred) order.unshift(preferred);
+  return order.find((side) => room[side] >= needed[side]) ?? 'corner';
+}
+
+/**
+ * A card above or below an element in the right half of the window lines up
+ * with the element's right edge, so it grows toward the middle of the page
+ * instead of over whatever sits along the right side.
+ */
+export function stepCardAlign(
+  rect: Rect | null,
+  view: Size,
+  placement: Placement
+): 'start' | 'center' | 'end' {
+  if (!rect) return 'center';
+  if (placement === 'corner') return 'end';
+  if (placement === 'left' || placement === 'right') return 'start';
+  return rect.left + rect.width / 2 > view.width / 2 ? 'end' : 'start';
 }
 
 /** Where the step card is attached, in viewport pixels. */
@@ -208,6 +244,7 @@ function toActiveStep(step: TourStep): ActiveStep {
     title: step.title,
     body: step.body,
     side: step.side,
+    cardAt: step.cardAt,
   };
 }
 
@@ -587,6 +624,16 @@ function TourSpotlight({
   const step = steps[index];
   const isLast = index === steps.length - 1;
   const [rects, setRects] = useState<Rect[]>([]);
+  // The card's real size once drawn; a long step needs more room than a short one.
+  const [cardSize, setCardSize] = useState<Size>({
+    width: STEP_CARD_WIDTH,
+    height: STEP_CARD_HEIGHT,
+  });
+  const [viewSize, setViewSize] = useState<Size>(() => ({
+    width: window.innerWidth,
+    height: window.innerHeight,
+  }));
+  const [cardNode, setCardNode] = useState<HTMLDivElement | null>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(
     document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -598,6 +645,11 @@ function TourSpotlight({
   const highlightTargets = [step.target, ...step.also].filter(
     (target): target is string => Boolean(target)
   );
+  // The card attaches to the first highlighted box unless the step names one.
+  const cardTarget =
+    step.cardAt && highlightTargets.includes(step.cardAt)
+      ? step.cardAt
+      : highlightTargets[0];
 
   useEffect(() => {
     const nodes = highlightTargets
@@ -623,7 +675,17 @@ function TourSpotlight({
     if (!highlightTargets.length) return;
     let frame = 0;
     const measure = () => {
-      const next = highlightTargets.flatMap((target) => {
+      setViewSize((prev) =>
+        prev.width === window.innerWidth && prev.height === window.innerHeight
+          ? prev
+          : { width: window.innerWidth, height: window.innerHeight }
+      );
+      // The card's box comes first, so the card can be placed against it.
+      const ordered = [
+        cardTarget,
+        ...highlightTargets.filter((target) => target !== cardTarget),
+      ];
+      const next = ordered.flatMap((target) => {
         const box = findTarget(target)?.getBoundingClientRect();
         if (!box || box.width <= 0 || box.height <= 0) return [];
         return [
@@ -660,10 +722,30 @@ function TourSpotlight({
       visualViewport?.removeEventListener('scroll', measure);
       window.removeEventListener('scroll', measure, { capture: true });
     };
-  }, [highlightTargets.join('|')]);
+  }, [highlightTargets.join('|'), cardTarget]);
+
+  // Text wraps differently from step to step, so measure the card as drawn.
+  useEffect(() => {
+    if (!cardNode) return;
+    const read = () => {
+      const width = cardNode.offsetWidth;
+      const height = cardNode.offsetHeight;
+      if (!width || !height) return;
+      setCardSize((prev) =>
+        prev.width === width && prev.height === height
+          ? prev
+          : { width, height }
+      );
+    };
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(cardNode);
+    return () => ro.disconnect();
+  }, [cardNode]);
 
   const anchor = rects[0] ?? null;
-  const placement = step.side ?? stepCardPlacement(anchor);
+  const placement = stepCardPlacement(anchor, viewSize, cardSize, step.side);
+  const align = stepCardAlign(anchor, viewSize, placement);
 
   return (
     <PopoverPrimitive.Root
@@ -707,12 +789,13 @@ function TourSpotlight({
       </PopoverPrimitive.Anchor>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
+          ref={setCardNode}
           data-testid="guided-tour-step"
           aria-labelledby={titleId}
           side={placement === 'corner' ? 'top' : placement}
-          align={!anchor ? 'center' : placement === 'corner' ? 'end' : 'start'}
-          sideOffset={placement === 'corner' ? 0 : 12}
-          collisionPadding={16}
+          align={align}
+          sideOffset={placement === 'corner' ? 0 : STEP_CARD_OFFSET}
+          collisionPadding={STEP_CARD_EDGE}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             nextRef.current?.focus();

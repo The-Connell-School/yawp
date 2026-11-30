@@ -66,8 +66,17 @@ export type TourStep = {
   also?: readonly string[];
   title: string;
   body: string;
-  /** Pin the card to one side of the highlight. */
+  /**
+   * The side of the highlight the card should go on. Only a preference: when
+   * the card would not fit there, it goes on a side it fits on.
+   */
   side?: TourCardSide;
+  /**
+   * Which highlighted element (`target` or one of `also`) the card attaches
+   * to. Defaults to `target`. Useful when `target` is a tall panel with no
+   * room above or below it.
+   */
+  cardAt?: string;
 };
 
 export type PageTour = {
@@ -105,6 +114,9 @@ const DOCUMENT_TOUR: PageTour = {
     {
       target: 'doc-comments',
       also: ['doc-comment-button'],
+      // The Comments panel runs the full height of the page, so the card
+      // hangs below the toolbar button instead.
+      cardAt: 'doc-comment-button',
       title: 'Comments',
       body: 'Highlight any text, then click the comment button in the toolbar to leave a comment. Comments on the writing collect here.',
       side: 'bottom',
