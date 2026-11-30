@@ -1,4 +1,5 @@
 import { test, expect } from '../test-setup';
+import { expectNewAssignmentBuilderPage } from '../helpers/assignment-builder-v3-page';
 
 function optionBody(topic: string) {
   return [
@@ -106,11 +107,9 @@ test.describe.serial('Thesis-Driven Essay — My prompts', () => {
     await page
       .getByRole('heading', { name: SAVED_OPTION.title, level: 3 })
       .click();
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Prompt' })).toHaveValue(
-      /loyalty under pressure/
-    );
-    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expectNewAssignmentBuilderPage(page);
+    await expect(page.locator('#abv3-prompt')).toHaveValue(/loyalty under pressure/);
+    await page.getByRole('link', { name: 'Back' }).click();
   });
 
   test('using a generated prompt saves it to My prompts automatically', async ({
@@ -131,13 +130,11 @@ test.describe.serial('Thesis-Driven Essay — My prompts', () => {
     ).toBeVisible();
     await page.getByRole('button', { name: 'Use this prompt' }).click();
 
-    // Same pre-filled Create Assignment path as before.
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Prompt' })).toHaveValue(
+    await expectNewAssignmentBuilderPage(page);
+    await expect(page.locator('#abv3-prompt')).toHaveValue(
       /the cost of staying silent/
     );
-    await page.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('link', { name: 'Back' }).click();
 
     // ...and it was saved on the way through, with no extra click.
     await openMyPrompts(page);
