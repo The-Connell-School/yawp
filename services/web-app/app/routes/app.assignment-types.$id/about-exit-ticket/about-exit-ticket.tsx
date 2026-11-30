@@ -9,6 +9,8 @@ import {
 import {
   EXIT_TICKET_FOCUS_OPTIONS,
   EXIT_TICKET_REFLECTION_PROMPT_OPTIONS,
+  EXIT_TICKET_REVISED_REFLECTION_OPTIONS,
+  EXIT_TICKET_SIMPLIFIED_CHECK_OPTIONS,
 } from '~/domain/assignment-types/exit-ticket';
 import { EXIT_TICKET_SCORE_BANDS } from '~/domain/assignment-types/exit-ticket-rubric';
 
@@ -17,9 +19,9 @@ import {
   ABOUT_LEDE,
   DESIRED_RESPONSE_DETAIL,
   DESIRED_RESPONSE_LEAD,
-  FOCUS_INTRO,
-  QUICK_BUILDER_COPY,
   GOOD_TICKET_HEADING,
+  GRADING_V2_ABOUT_COPY,
+  QUICK_BUILDER_COPY,
   SCORING_HEADING,
   SCORING_INTRO,
   SCORING_MODES,
@@ -85,26 +87,40 @@ function AboutSection({
  * notes section is the one people reread while filling the form in.
  */
 export function AboutExitTicket({
+  gradingV2 = false,
+  /** @deprecated Tutor is available again on exit tickets (Brian, 2026-11-24). */
   noTutor = false,
 }: {
   /**
-   * With the revised builder (exit-ticket-grading-v2) exit tickets have no
-   * tutor, so the section on when to turn it on would mislead.
+   * When `exit-ticket-grading-v2` is on: simplified builder copy and points-based
+   * Grading Assistant scoring instead of the four-band rubric.
    */
+  gradingV2?: boolean;
   noTutor?: boolean;
 } = {}) {
   const quick = true;
-  const twoWaysIntro = quick ? QUICK_BUILDER_COPY.twoWaysIntro : TWO_WAYS_INTRO;
-  const twoWays = quick ? QUICK_BUILDER_COPY.twoWays : TWO_WAYS;
-  const focusIntro = quick ? QUICK_BUILDER_COPY.focusIntro : FOCUS_INTRO;
+  const v2 = gradingV2;
+  const builderCopy = v2 ? GRADING_V2_ABOUT_COPY : QUICK_BUILDER_COPY;
+  const twoWaysIntro = quick ? builderCopy.twoWaysIntro : TWO_WAYS_INTRO;
+  const twoWays = quick ? builderCopy.twoWays : TWO_WAYS;
+  const focusIntro = quick ? builderCopy.focusIntro : 'A specific ticket asks you to choose what kind of understanding you want to see:';
   const desiredResponseLead = quick
-    ? QUICK_BUILDER_COPY.desiredResponseLead
+    ? builderCopy.desiredResponseLead
     : DESIRED_RESPONSE_LEAD;
+  const desiredResponseDetail = v2
+    ? GRADING_V2_ABOUT_COPY.desiredResponseDetail
+    : DESIRED_RESPONSE_DETAIL;
   const basicNoNotesLead = quick
     ? QUICK_BUILDER_COPY.basicNoNotesLead
     : TELL_US_BASIC_NO_NOTES_LEAD;
-  const scoringIntro = quick ? QUICK_BUILDER_COPY.scoringIntro : SCORING_INTRO;
-  const scoringModes = quick ? QUICK_BUILDER_COPY.scoringModes : SCORING_MODES;
+  const scoringIntro = quick ? builderCopy.scoringIntro : SCORING_INTRO;
+  const scoringModes = quick ? builderCopy.scoringModes : SCORING_MODES;
+  const reflectionOptions = v2
+    ? EXIT_TICKET_REVISED_REFLECTION_OPTIONS
+    : EXIT_TICKET_REFLECTION_PROMPT_OPTIONS;
+  const checkOptions = v2
+    ? EXIT_TICKET_SIMPLIFIED_CHECK_OPTIONS
+    : EXIT_TICKET_FOCUS_OPTIONS;
 
   return (
     <section className="mb-6 rounded-lg border bg-muted/40 p-4">
@@ -124,8 +140,8 @@ export function AboutExitTicket({
           </ul>
           {quick ? (
             <p className="mt-3 text-sm text-muted-foreground">
-              {QUICK_BUILDER_COPY.reflectionIntro}{' '}
-              {EXIT_TICKET_REFLECTION_PROMPT_OPTIONS.map((option) =>
+              {builderCopy.reflectionIntro}{' '}
+              {reflectionOptions.map((option) =>
                 option.label.toLowerCase()
               )
                 .join(', ')
@@ -135,9 +151,7 @@ export function AboutExitTicket({
           ) : null}
           <p className="mt-3 text-sm text-muted-foreground">
             {focusIntro}{' '}
-            {EXIT_TICKET_FOCUS_OPTIONS.map((option) =>
-              option.label.toLowerCase()
-            )
+            {checkOptions.map((option) => option.label.toLowerCase())
               .join(', ')
               .replace(/, ([^,]*)$/, ', or $1')}
             .
@@ -146,22 +160,30 @@ export function AboutExitTicket({
             <span className="font-medium text-foreground/80">
               {desiredResponseLead}
             </span>{' '}
-            {DESIRED_RESPONSE_DETAIL}
+            {desiredResponseDetail}
           </p>
         </AboutSection>
 
-        <AboutSection value="tell-us" heading={TELL_US_HEADING}>
-          <p className="text-sm text-muted-foreground">{TELL_US_INTRO}</p>
-          <p className="mt-3 text-sm text-muted-foreground">
-            {TELL_US_BLANK_IS_A_CHOICE}
-          </p>
-          <p className="mt-3 text-sm text-muted-foreground">
-            <span className="font-medium text-foreground/80">
-              {basicNoNotesLead}
-            </span>{' '}
-            {TELL_US_BASIC_NO_NOTES_DETAIL}
-          </p>
-        </AboutSection>
+        {v2 ? (
+          <AboutSection value="builder-notes" heading="What the form collects">
+            <p className="text-sm text-muted-foreground">
+              {GRADING_V2_ABOUT_COPY.lessonNotesNote}
+            </p>
+          </AboutSection>
+        ) : (
+          <AboutSection value="tell-us" heading={TELL_US_HEADING}>
+            <p className="text-sm text-muted-foreground">{TELL_US_INTRO}</p>
+            <p className="mt-3 text-sm text-muted-foreground">
+              {TELL_US_BLANK_IS_A_CHOICE}
+            </p>
+            <p className="mt-3 text-sm text-muted-foreground">
+              <span className="font-medium text-foreground/80">
+                {basicNoNotesLead}
+              </span>{' '}
+              {TELL_US_BASIC_NO_NOTES_DETAIL}
+            </p>
+          </AboutSection>
+        )}
 
         <AboutSection value="scoring" heading={SCORING_HEADING}>
           <p className="text-sm text-muted-foreground">{scoringIntro}</p>
@@ -173,22 +195,40 @@ export function AboutExitTicket({
               </div>
             ))}
           </dl>
-          <ul className="mt-3 space-y-2 text-sm text-foreground/80">
-            {EXIT_TICKET_SCORE_BANDS.map((band) => (
-              <li key={band.label}>
-                <span className="font-medium">{band.label}</span>{' '}
-                <span className="text-muted-foreground">
-                  (
-                  {band.min === band.max ? band.min : `${band.min}–${band.max}`}
-                  )
-                </span>{' '}
-                — {band.description}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-3 text-sm text-muted-foreground">
-            {SCORING_SCALE_NOTE}
-          </p>
+          {v2 ? (
+            <>
+              <p className="mt-3 text-sm text-muted-foreground">
+                {GRADING_V2_ABOUT_COPY.scoringScaleIntro}
+              </p>
+              <ul className="mt-3 space-y-2 text-sm text-foreground/80">
+                {GRADING_V2_ABOUT_COPY.scoringScale.map((row) => (
+                  <li key={row.label}>
+                    <span className="font-medium">{row.label}</span> —{' '}
+                    <span className="text-muted-foreground">{row.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <>
+              <ul className="mt-3 space-y-2 text-sm text-foreground/80">
+                {EXIT_TICKET_SCORE_BANDS.map((band) => (
+                  <li key={band.label}>
+                    <span className="font-medium">{band.label}</span>{' '}
+                    <span className="text-muted-foreground">
+                      (
+                      {band.min === band.max ? band.min : `${band.min}–${band.max}`}
+                      )
+                    </span>{' '}
+                    — {band.description}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-sm text-muted-foreground">
+                {SCORING_SCALE_NOTE}
+              </p>
+            </>
+          )}
         </AboutSection>
 
         <AboutSection

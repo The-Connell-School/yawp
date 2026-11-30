@@ -339,9 +339,10 @@ function strongAnswerNotes(
   config: ExitTicketConfig | null | undefined
 ): string {
   const answer = exitTicketCorrectAnswer(config);
-  return answer === NOT_PROVIDED
-    ? 'None. The teacher left this empty.'
-    : answer;
+  if (answer !== NOT_PROVIDED) return answer;
+  const assess = config?.grading?.assessFor?.trim();
+  if (assess) return assess;
+  return 'None. The teacher left this empty.';
 }
 
 const PART_TEXT: Record<ExitTicketGradingAssistantPart, string> = {

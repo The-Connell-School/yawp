@@ -12,6 +12,7 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
   CogIcon,
   Compass,
   FileText,
@@ -52,6 +53,7 @@ const ICONS: Record<TourIcon, typeof House> = {
   organization: CogIcon,
   'assignment-type': NotebookPen,
   document: FileText,
+  grading: ClipboardCheck,
 };
 
 /**
