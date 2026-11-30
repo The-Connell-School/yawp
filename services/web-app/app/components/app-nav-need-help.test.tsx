@@ -178,91 +178,17 @@ describe('AppNavNeedHelp', () => {
   });
 });
 
-function q(container: ParentNode, id: string) {
-  return container.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-}
-
-async function flush() {
-  await act(async () => {
-    await Promise.resolve();
-  });
-}
-
 describe('AppNavStudentHelpMenu', () => {
-  test('points students to their teacher, with no email address or joke', () => {
+  test('points students to their teacher, with no email, joke, or report form', () => {
     const container = renderTree(<AppNavStudentHelpMenu />);
-    const menu = q(container, 'app-nav-student-help-menu')!;
+    const menu = container.querySelector(
+      '[data-testid="app-nav-student-help-menu"]'
+    )!;
     expect(menu.textContent).toContain('Stuck?');
     expect(menu.textContent).toContain('Ask your teacher first.');
+    expect(menu.textContent).toContain('they can contact us');
     expect(menu.textContent).not.toContain('support@yawp.school');
     expect(menu.textContent).not.toContain('window');
-    expect(container.querySelector('a[href^="mailto:"]')).toBeNull();
-    expect(q(container, 'app-nav-need-help-gmail')).toBeNull();
-    expect(q(container, 'app-nav-student-help-report')!.textContent).toBe(
-      'Report a problem'
-    );
-  });
-
-  test('Report a problem opens the form, and Cancel goes back', () => {
-    const container = renderTree(<AppNavStudentHelpMenu />);
-    act(() => q(container, 'app-nav-student-help-report')!.click());
-    const form = q(container, 'app-nav-student-help-form')!;
-    expect(form.textContent).toContain('What happened?');
-    expect(form.textContent).toContain("don’t type your password");
-    expect(
-      (q(container, 'app-nav-student-help-send') as HTMLButtonElement).disabled
-    ).toBe(true);
-    const cancel = [...form.querySelectorAll('button')].find(
-      (b) => b.textContent === 'Cancel'
-    )!;
-    act(() => cancel.click());
-    expect(q(container, 'app-nav-student-help-menu')).not.toBeNull();
-  });
-
-  test('sending a report shows the thank-you', async () => {
-    const send = mock(async () => true);
-    const container = renderTree(
-      <AppNavStudentHelpMenu
-        initialView="form"
-        initialNote="  I clicked Submit and nothing happened. "
-        send={send}
-      />
-    );
-    act(() => {
-      q(container, 'app-nav-student-help-form')!.dispatchEvent(
-        new Event('submit', { bubbles: true, cancelable: true })
-      );
-    });
-    await flush();
-    expect(send).toHaveBeenCalledTimes(1);
-    expect((send.mock.calls[0] as unknown as [string])[0]).toBe(
-      'I clicked Submit and nothing happened.'
-    );
-    expect(q(container, 'app-nav-student-help-sent')!.textContent).toContain(
-      'Thanks, we got it.'
-    );
-  });
-
-  test('a failed send keeps the note and says to try again', async () => {
-    const send = mock(async () => false);
-    const container = renderTree(
-      <AppNavStudentHelpMenu
-        initialView="form"
-        initialNote="broken"
-        send={send}
-      />
-    );
-    act(() => {
-      q(container, 'app-nav-student-help-form')!.dispatchEvent(
-        new Event('submit', { bubbles: true, cancelable: true })
-      );
-    });
-    await flush();
-    expect(q(container, 'app-nav-student-help-error')!.textContent).toContain(
-      'Try again, or tell your teacher.'
-    );
-    expect(
-      (q(container, 'app-nav-student-help-note') as HTMLTextAreaElement).value
-    ).toBe('broken');
+    expect(menu.querySelector('a, button, textarea')).toBeNull();
   });
 });
