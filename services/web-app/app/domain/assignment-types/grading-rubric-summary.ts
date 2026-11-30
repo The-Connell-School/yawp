@@ -41,6 +41,17 @@ function range(min: number, max: number) {
   return min === max ? `${min}` : `${min}–${max}`;
 }
 
+/**
+ * Category weights are a fraction of the grade (1 is 100%). A weight already
+ * stored as a percent (100) used to be multiplied by 100 again, which showed
+ * "Engagement · 10000%".
+ */
+export function rubricCategoryWeightPercent(weight: number) {
+  if (!Number.isFinite(weight) || weight <= 0) return 0;
+  const fraction = weight > 1 ? weight / 100 : weight;
+  return Math.round(Math.min(fraction, 1) * 100);
+}
+
 function levelsFor(
   category: GradingRubricSummaryInput['rubricCategories'][number]
 ): string[] {
@@ -76,7 +87,7 @@ export function summarizeGradingRubric(
     categories: config.rubricCategories.map((category) => ({
       key: category.key,
       label: category.label,
-      weightPercent: Math.round(category.weight * 100),
+      weightPercent: rubricCategoryWeightPercent(category.weight),
       levels: levelsFor(category),
     })),
   };
