@@ -1,4 +1,5 @@
 import { test, expect } from '../test-setup';
+import { expectNewAssignmentBuilderPage } from '../helpers/assignment-builder-v3-page';
 
 function optionBody(topic: string) {
   return [
@@ -95,8 +96,8 @@ test.describe.serial('Thesis-Driven Essay prompt generator', () => {
 
     await page.getByRole('button', { name: 'Use this prompt' }).click();
 
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Prompt' })).toHaveValue(
+    await expectNewAssignmentBuilderPage(page);
+    await expect(page.locator('#abv3-prompt')).toHaveValue(
       /who pays the price for another person’s ambition/
     );
   });
