@@ -70,7 +70,7 @@ export function GradeCommentCard({
         isActive
           ? 'comment-card-focused'
           : readOnly
-            ? 'bg-white'
+            ? 'bg-white text-neutral-950'
             : 'bg-muted/40 hover:border-yellow-300',
         onClick && 'cursor-pointer'
       )}
