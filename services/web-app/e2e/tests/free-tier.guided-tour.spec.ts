@@ -89,6 +89,57 @@ async function createFreeTeacherScratchDocument() {
   }
 }
 
+/** A free student's Class Starter, submitted in the free teacher's class. */
+async function createFreeClassStarterSubmission() {
+  const prisma = createE2EPrismaClient();
+  try {
+    const classAssignment = await prisma.classAssignment.findFirstOrThrow({
+      where: {
+        assignment: { assignmentType: { kind: 'class_starter' } },
+        class: {
+          teachers: { some: { user: { email: FREE_TEACHER_EMAIL } } },
+          students: { some: { user: { email: 'dev.student.free@yawp.local' } } },
+        },
+      },
+      select: {
+        id: true,
+        assignmentId: true,
+        assignment: { select: { assignmentTypeId: true } },
+      },
+    });
+    const student = await prisma.orgMembership.findFirstOrThrow({
+      where: { user: { email: 'dev.student.free@yawp.local' }, role: 'STUDENT' },
+      select: { id: true },
+    });
+    const text =
+      'I think it is sometimes kind to lie. A small lie can protect someone when the truth does not help.';
+    const document = await prisma.document.create({
+      data: {
+        title: 'Guided tour Class Starter',
+        text,
+        html: `<p>${text}</p>`,
+        membershipId: student.id,
+        assignmentId: classAssignment.assignmentId,
+        classAssignmentId: classAssignment.id,
+        assignmentTypeId: classAssignment.assignment.assignmentTypeId,
+      },
+      select: { id: true },
+    });
+    return await prisma.submission.create({
+      data: {
+        documentId: document.id,
+        title: 'Guided tour Class Starter',
+        text,
+        html: `<p>${text}</p>`,
+        submittedAt: new Date(),
+      },
+      select: { id: true },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
 async function logInAsFreeTeacher(page: Page) {
   const { submitUnifiedLogin } = await import('../helpers/unified-login');
   await page.goto('/auth/login');
@@ -500,6 +551,42 @@ test.describe.serial('Free tier guided tour', () => {
     await page.getByTestId('document-actions-menu').click();
     await page.getByRole('menuitem', { name: 'Tour this page' }).click();
     await expect(step).toContainText('Step 1 of');
+  });
+
+  test('grading a Class Starter shows the Grading Assistant tour, on screen at laptop size', async ({
+    page,
+  }) => {
+    const submission = await createFreeClassStarterSubmission();
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await logInAsFreeTeacher(page);
+    await page.goto(`/app/submissions/${submission.id}`);
+    const welcome = page.getByTestId('guided-tour-welcome');
+    await expect(welcome).toBeVisible();
+    await expect(welcome).toContainText('Grading Assistant');
+    await welcome.getByRole('button', { name: 'Take a tour' }).click();
+    const titles = [
+      'Grading Assistant',
+      'Total points',
+      'Overall Feedback',
+      'Rubric',
+      'Comment on the writing',
+      'Save, then release',
+    ];
+    for (const [index, title] of titles.entries()) {
+      const card = page.getByTestId('guided-tour-step');
+      await expect(card).toContainText(title);
+      const box = await card.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(1280);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(720);
+      await card
+        .getByRole('button', { name: index === titles.length - 1 ? 'Finish' : /Next/ })
+        .click();
+    }
+    await expect(page.getByTestId('guided-tour-step')).toHaveCount(0);
+    await expect.poll(() => tourOutcome('grading-assistant')).toBe('completed');
   });
 
   test('Restart all tours brings every welcome card back', async ({ page }) => {
