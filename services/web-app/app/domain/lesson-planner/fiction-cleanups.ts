@@ -28,7 +28,10 @@ export function asks(text: string): boolean {
   const first = sentences[0] ?? '';
   const last = sentences[sentences.length - 1] ?? '';
   // A setup then an open question ("Some people are lucky and others aren't. How much does luck shape a life?").
-  const openLast = last.endsWith('?') && !/\b(?:agree or disagree|do you agree|true or false)\b/i.test(last);
+  // Not a claim with a yes-or-no tail ("Once you cross a line… Do you think that's true?"; Macbeth unit, Nov 30).
+  const openLast =
+    last.endsWith('?') &&
+    !/\b(?:agree or disagree|do you agree|true or false|do you (?:think|believe) (?:that|this|it)(?:'s| is)? (?:true|right|fair)|is (?:that|this|it) true|has (?:that|this|it) ever been true)\b/i.test(last);
   return first.endsWith('?') || openLast || OPEN_PROMPT.test(text);
 }
 
@@ -74,9 +77,13 @@ export function withQuestionStarters(reply: string): string {
   for (const claim of claims) out = out.replace(new RegExp(`\\n*${claim.block.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), '');
   // "Pick one of the three prompts below" now offers what is left (Nov 29: one or two).
   const left = starters.length - claims.length;
-  out = out.replace(/\b(?:any |one )?of the (?:three|3|two|2) (?:class[- ]starter )?(prompts|starters|options)\b/gi, (_, noun: string) =>
-    left === 1 ? `the ${noun.replace(/s$/, '')}` : `one of the ${left === 2 ? 'two' : String(left)} ${noun}`
-  );
+  // "Pick one of the three prompts below", "whichever of the three prompts", "Pick one of the three below:".
+  out = out.replace(/\b(one|any|whichever) of the (?:three|3|two|2)(?: (?:class[- ]starter )?(prompts|starters|options))?\b/gi, (_, which: string, noun?: string) => {
+    const thing = noun ?? 'prompts';
+    if (left !== 1) return `${which} of the ${left === 2 ? 'two' : String(left)}${noun ? ` ${noun}` : ''}`;
+    return `the ${thing.replace(/s$/, '')}`;
+  });
+  out = out.replace(/\bUse whichever the\b/g, 'Use the');
   out = out.replace(/\bPick the (prompt|starter|option) below\b/g, 'Use the $1 below');
   return withDeck(out, (deck) => {
     let changed = false;

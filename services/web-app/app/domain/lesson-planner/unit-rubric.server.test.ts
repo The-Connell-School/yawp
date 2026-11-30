@@ -47,7 +47,7 @@ describe('a unit built backward (S8; Nov 29 units: no rubric, skills graded befo
   });
 
   it('says nothing when every criterion is taught before the drafting day', () => {
-    const taught = withRubric(MICE, [{ criterion: 'An arguable thesis', taughtOn: 10 }, { criterion: 'Evidence', taughtOn: 9 }]);
+    const taught = withRubric(MICE, [{ criterion: 'An arguable thesis', taughtOn: 10 }, { criterion: 'Evidence', taughtOn: 9 }, { criterion: 'A counterclaim answered', taughtOn: 11 }]);
     expect(untaughtCriteria(taught)).toBeNull();
     expect(withUntaughtNote(taught)).toBe(taught);
   });
@@ -72,4 +72,11 @@ it('the drafting day is the day students draft the essay, not the day they first
   // Its own rubric: every criterion taught on Days 8–13, and students draft on Day 14 ("Draft day").
   expect(untaughtCriteria(own)).toBeNull();
   expect(withUntaughtNote(own)).toBe(own);
+});
+
+it('an argument essay whose rubric grades no counterclaim is told so (Of Mice and Men, Douglass, Nov 30)', () => {
+  const argue = withRubric(MICE.replace(/"endsWith": "[^"]*"/, '"endsWith": "An argument essay on the novel"'), [{ criterion: 'An arguable thesis', taughtOn: 10 }, { criterion: 'Evidence', taughtOn: 9 }]);
+  expect(untaughtCriteria(argue)!.criteria).toEqual(['A counterclaim answered (an argument essay needs one, and the rubric does not grade it)']);
+  const answered = withRubric(MICE.replace(/"endsWith": "[^"]*"/, '"endsWith": "An argument essay on the novel"'), [{ criterion: 'An arguable thesis', taughtOn: 10 }, { criterion: 'A counterclaim answered', taughtOn: 11 }]);
+  expect(untaughtCriteria(answered)).toBeNull();
 });

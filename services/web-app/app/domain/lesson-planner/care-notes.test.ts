@@ -101,3 +101,8 @@ it('reads a planner\'s own note that says "counseling" and "a different prompt" 
   const reply = '# Day 1\n\n**Care note:** The novel has a slur and violence. A student who needs distance can write to a different prompt. Follow your school\'s counseling referral process.\n\n## Read';
   expect(careNoteProblems(reply, ['Build day 1 of an Of Mice and Men unit for 10th grade'])).toEqual([]);
 });
+
+it('a unit map that reads a hard work it chose itself gets the care line (poetry unit, Nov 30: Richard Cory)', () => {
+  const map = 'Here is the map.\n\n```yawp-unit\n{"title": "Poetry", "days": [{"day": 3, "title": "Irony", "reading": "Edwin Arlington Robinson, \'Richard Cory\' (1897), read aloud twice"}]}\n```';
+  expect(withCareNote(map, ['Build a two-week poetry unit for 9th grade'])).toContain('**Care note:** Richard Cory contains suicide.');
+});

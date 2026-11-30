@@ -119,7 +119,9 @@ const UNIT_CARE = /\bcare note\b|\bcontent (?:note|warning|advisory)\b|\bsensiti
  * The map's days are the board; the line goes in the prose before it.
  */
 function unitWithCareNote(reply: string, asked: string[]): string {
-  const hard = hardContentOf(asked);
+  // The works the map reads count too: a poetry unit chooses its own poems (Richard Cory, Nov 30).
+  const readings = /```yawp-unit\b([\s\S]*?)```/.exec(reply)?.[1]?.match(/"reading"\s*:\s*"(?:[^"\\]|\\.)*"/g)?.join('\n') ?? '';
+  const hard = hardContentOf([...asked, readings]);
   // A care note outside the board: the map's days never carry one.
   if (!hard || UNIT_CARE.test(reply.replace(/```[\s\S]*?```/g, ' '))) return reply;
   // Right after the board, before its questions: above it, a long lead pushes the board down the page (U1b, Nov 29).

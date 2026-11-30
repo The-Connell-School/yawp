@@ -260,7 +260,7 @@ export async function withFactCheck(
 const ADVICE = /\b(?:replace|remove|delete|drop|swap|cut) (?:it|this|that|them)\b|\b(?:consider|you (?:may|might|could|should)) (?:replacing|removing|using|changing)\b|\bso not an?\b/i;
 
 function notAnError({ why }: FactError): boolean {
-  return /\b(?:roughly|largely|broadly|essentially|basically|approximately) (?:accurate|correct|right)\b|\b(?:is|are) (?:correct|accurate|right) as written\b|\bwording is fine\b|\bonly a clarification\b|\bno (?:change|correction) (?:is )?needed\b|\bthis is accurate\b|\bnot a clear error\b|\bslightly loose\b|\bnot (?:a|an) (?:real |actual |factual |true )?error\b|\bso ignore\b|\b(?:can|may|should) (?:safely )?be ignored\b|\bignore (?:it|this)\b|\bdisregard(?:ed)?\b|\b(?:a |only a |slightly )?loose (?:label|term|wording|phrase)\b|\bno error\b|\bnot wrong\b|\b(?:the )?original (?:\w+ )?(?:is|was) (?:correct|accurate|right)\b/i.test(why);
+  return /\b(?:roughly|largely|broadly|essentially|basically|approximately) (?:accurate|correct|right)\b|\b(?:is|are) (?:correct|accurate|right) as written\b|\bwording is fine\b|\bonly a clarification\b|\bno (?:change|correction) (?:is )?needed\b|\bthis is accurate\b|\bnot a clear error\b|\bslightly loose\b|\bnot (?:a|an) (?:real |actual |factual |true )?error\b|\bso ignore\b|\b(?:can|may|should) (?:safely )?be ignored\b|\bignore (?:it|this)\b|\bdisregard(?:ed)?\b|\bloosely (?:correct|accurate|right)\b|\bonly a precision fix\b|\bprecision fix\b|\b(?:a |only a |slightly )?loose (?:label|term|wording|phrase)\b|\bno error\b|\bnot wrong\b|\b(?:the )?original (?:\w+ )?(?:is|was) (?:correct|accurate|right)\b/i.test(why);
 }
 
 /**

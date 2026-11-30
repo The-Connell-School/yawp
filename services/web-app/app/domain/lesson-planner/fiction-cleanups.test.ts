@@ -46,6 +46,21 @@ describe('withQuestionStarters keeps the count it offers true (Nov 29: "Pick one
   });
 });
 
+describe('the count after claims go, in the words the planner used (Nov 30)', () => {
+  const three = (lead: string, b: string) =>
+    lesson(`${starter('FW-1', 'A', CLAIM)}\n\n${starter('FW-2', 'B', b)}\n\n${starter('FW-3', 'C', QUESTION)}`).replace('Pick one of these.', lead);
+  it('"whichever of the three prompts" over one reads as "the prompt"', () => {
+    expect(withQuestionStarters(three('Use whichever of the three prompts you chose.', 'Power corrupts.'))).toContain('Use the prompt you chose.');
+  });
+  it('"Pick one of the three below:" over two says two', () => {
+    expect(withQuestionStarters(three('Pick one of the three below:', 'When have you needed help you did not ask for?'))).toContain('Pick one of the two below:');
+  });
+  it('a claim with a yes-or-no tail is a claim', () => {
+    const tail = lesson(`${starter('FW-1', 'A', "Once you cross a line, the next line gets easier to cross. Do you think that's true?")}\n\n${starter('FW-3', 'C', QUESTION)}`);
+    expect(withQuestionStarters(tail)).not.toContain('Once you cross a line');
+  });
+});
+
 describe('what counts as a claim: the starter\'s first sentence (R27\'s own example, "Power corrupts. Agree or disagree?")', () => {
   const kept = (text: string) => claimStarterProblems(lesson(starter('X-1', 'x', text), text)).length === 0;
   it('a starter that opens on a question, or an open prompt, is not a claim', () => {

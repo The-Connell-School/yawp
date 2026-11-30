@@ -116,15 +116,22 @@ function draftDay(days: Day[]): number | null {
   return found ? (found.day as number) : null;
 }
 
-/** The criteria not taught before students draft. */
+/**
+ * The criteria not taught before students draft; and an argument essay's
+ * counterclaim when no criterion grades it (Nov 30: both argument units
+ * dropped it, so nothing was flagged).
+ */
 export function untaughtCriteria(reply: string): { criteria: string[]; draft: number } | null {
   const found = mapOf(reply);
   if (!found || !Array.isArray(found.map.rubric)) return null;
   const draft = draftDay(found.map.days ?? []);
   if (!draft) return null;
-  const criteria = (found.map.rubric as Array<{ criterion?: unknown; taughtOn?: unknown }>)
+  const rubric = found.map.rubric as Array<{ criterion?: unknown; taughtOn?: unknown }>;
+  const criteria = rubric
     .filter((item) => typeof item?.criterion === 'string' && !(typeof item.taughtOn === 'number' && item.taughtOn >= 1 && item.taughtOn < draft))
     .map((item) => item.criterion as string);
+  const argument = /\bargument(?:ative)?\b|\bpersuasive\b/i.test(text(found.map.endsWith));
+  if (argument && !rubric.some((item) => /\bcounter/i.test(text(item?.criterion)))) criteria.push('A counterclaim answered (an argument essay needs one, and the rubric does not grade it)');
   return criteria.length ? { criteria, draft } : null;
 }
 
