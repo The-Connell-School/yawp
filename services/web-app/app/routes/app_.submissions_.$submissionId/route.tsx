@@ -620,7 +620,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       : null;
 
   return {
-    guidedTours,
+    // Left out entirely when there is no tour, so a student's payload is
+    // unchanged.
+    ...(guidedTours ? { guidedTours } : {}),
     revisionFlowEnabled: profile.organization.revisionFlowEnabled === true,
     gradingQueue,
     documentNavigation,
