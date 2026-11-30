@@ -205,10 +205,68 @@ export type ValidatedUnitPlan =
   | { ok: true; unit: UnitPlan }
   | { ok: false; reason: string };
 
+/**
+ * The map's JSON with a quotation mark inside a string escaped (Nov 30: the
+ * poetry unit's reading was "Robert Frost, '"Out, Out—"' (1916)", and the map
+ * did not build). A quote that does not end its string (one not followed by
+ * a comma, a colon, a closing bracket or the line's end) is part of it.
+ */
+export function withStrayQuotesEscaped(json: string): string {
+  let out = '';
+  let inString = false;
+  for (let i = 0; i < json.length; i++) {
+    const char = json[i]!;
+    if (inString && char === '\\') {
+      out += char + (json[i + 1] ?? '');
+      i++;
+      continue;
+    }
+    if (char === '"') {
+      if (!inString) inString = true;
+      else if (/^\s*(?:[,:}\]]|$)/.test(json.slice(i + 1, i + 40).split('\n')[0]!) || json[i + 1] === '\n') inString = false;
+      else {
+        out += '\\"';
+        continue;
+      }
+    }
+    out += char;
+  }
+  return out;
+}
+
+/** JSON.parse, and on failure once more with stray quotes escaped. */
+export function parseUnitJson(json: string): unknown {
+  try {
+    return JSON.parse(json);
+  } catch (error) {
+    try {
+      return JSON.parse(withStrayQuotesEscaped(json));
+    } catch {
+      throw error;
+    }
+  }
+}
+
+/** The reply with its unit map's JSON readable, when only stray quotes stood in the way. */
+export function withReadableUnitJson(reply: string): string {
+  const match = /```yawp-unit\n([\s\S]*?)```/.exec(reply);
+  if (!match) return reply;
+  try {
+    JSON.parse(match[1]!);
+    return reply;
+  } catch {
+    try {
+      return reply.replace(match[0], `\`\`\`yawp-unit\n${JSON.stringify(JSON.parse(withStrayQuotesEscaped(match[1]!)), null, 2)}\n\`\`\``);
+    } catch {
+      return reply;
+    }
+  }
+}
+
 export function validateUnitPlan(json: string): ValidatedUnitPlan {
   let raw: unknown;
   try {
-    raw = JSON.parse(json);
+    raw = parseUnitJson(json);
   } catch (error) {
     return {
       ok: false,
@@ -252,7 +310,7 @@ function findUnitBlock(
     const inner = match[1];
     if (!inner?.includes('"days"')) continue;
     try {
-      const raw = JSON.parse(inner);
+      const raw = parseUnitJson(inner);
       if (raw && typeof raw === 'object' && Array.isArray((raw as any).days)) {
         return { block: match[0], json: inner };
       }

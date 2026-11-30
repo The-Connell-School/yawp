@@ -42,6 +42,7 @@ import { markFailedDecks } from '~/domain/lesson-planner/slide-deck';
 import {
   buildUnitContext,
   markFailedUnitPlans,
+  withReadableUnitJson,
 } from '~/domain/lesson-planner/unit-plan';
 import {
   createUnitDayConversation,
@@ -1003,6 +1004,8 @@ async function turnAction({ request }: ActionFunctionArgs) {
             ? { ...checkQuotations(text, against.source, { work: against.work }), work: against.work }
             : await withQuotationCheck(text, { work: checkedWork });
         // A companion poem's lines are checked against the poem itself first (Nov 26).
+        // A unit map with a quotation mark inside a string still builds (Nov 30).
+        reply = withReadableUnitJson(reply);
         const companions = withCompanionsChecked(reply);
         reply = companions.reply;
         const quoted = await checkQuotes(reply);

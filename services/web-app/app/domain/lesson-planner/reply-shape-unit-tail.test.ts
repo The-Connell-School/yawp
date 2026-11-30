@@ -46,3 +46,12 @@ it('keeps the line naming what is graded and not yet taught (S8)', () => {
   const reply = `Lead.\n\n${board}\n\n**Not yet taught before students draft:** Quotations woven into your own sentences. Give each a day before Day 12.\n\n**Before you build:**\n\n1. Yes?`;
   expect(withUnitTail(reply)).toBe(reply);
 });
+
+it('drops the planner\'s bulleted remarks after the board and the lead-in that pointed at them (Macbeth, Nov 30)', () => {
+  const reply = `Here is the unit map. A few things to note before you look it over:\n\n${board}\n\n- One companion text came up that fits: "Ozymandias" (Day 7). I'll hold the others as a question below.\n- The unit ends on the Thesis-Driven Essay.\n\n**Before you build:**\n\n1. Do these days cover it?\n- or a bullet question`;
+  const out = withUnitTail(reply);
+  expect(out.startsWith(`Here is the unit map.\n\n${board}`)).toBe(true);
+  expect(out).not.toContain('One companion text came up');
+  expect(out).toContain('1. Do these days cover it?');
+  expect(out).toContain('- or a bullet question');
+});

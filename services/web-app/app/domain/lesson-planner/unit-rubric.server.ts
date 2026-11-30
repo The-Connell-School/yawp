@@ -102,10 +102,18 @@ export function withRubric(reply: string, rubric: Criterion[] | null): string {
   return reply.replace(found.match[0], `\`\`\`yawp-unit\n${JSON.stringify({ ...rest, rubric, days }, null, 2)}\n\`\`\``);
 }
 
-/** The first day students draft the final piece: its title or activities say so. */
+/**
+ * The first day students draft the final piece: its title says so ("Draft
+ * day", "Drafting"), or its objective drafts the essay or a full draft. Not a
+ * day that drafts a thesis or a claim (Of Mice and Men, Nov 30: Day 8 "draft
+ * a first thesis" is a lesson on the thesis).
+ */
 function draftDay(days: Day[]): number | null {
-  const day = days.find((d) => /\bdraft(?:s|ing)?\b/i.test(`${text(d.title)} ${text(d.objective)}`) && !/\bpre-?draft|\bdraft(?:ing)? a (?:claim|thesis)\b/i.test(`${text(d.title)} ${text(d.objective)}`));
-  return typeof day?.day === 'number' ? day.day : null;
+  const small = /\b(?:thesis|claim|topic sentence|outline)\b/i;
+  const byTitle = days.find((d) => /\bdraft(?:s|ing)?\b/i.test(text(d.title)) && !small.test(text(d.title)) && !/\bpre-?draft/i.test(text(d.title)));
+  const byObjective = days.find((d) => /\b(?:full|complete|whole|first|rough) draft\b|\bdraft(?:s|ing)? (?:at least )?(?:the|their|your|an?|one|two|a full|a complete)(?: \w+)? (?:essay|argument|analysis|paragraphs?)\b/i.test(text(d.objective)));
+  const found = [byTitle, byObjective].filter((d): d is Day => typeof d?.day === 'number').sort((a, b) => (a.day as number) - (b.day as number))[0];
+  return found ? (found.day as number) : null;
 }
 
 /** The criteria not taught before students draft. */

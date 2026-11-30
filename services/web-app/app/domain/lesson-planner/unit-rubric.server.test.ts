@@ -66,3 +66,10 @@ describe('a unit built backward (S8; Nov 29 units: no rubric, skills graded befo
     expect(withUntaughtNote('# A lesson')).toBe('# A lesson');
   });
 });
+
+it('the drafting day is the day students draft the essay, not the day they first draft a thesis (Of Mice and Men, Nov 30)', () => {
+  const own = readFileSync(join(import.meta.dir, 'fixtures/reply-mice-unit-c-nov-30.md'), 'utf8').replace(/\n\n\*\*Not yet taught[^\n]*/, '');
+  // Its own rubric: every criterion taught on Days 8–13, and students draft on Day 14 ("Draft day").
+  expect(untaughtCriteria(own)).toBeNull();
+  expect(withUntaughtNote(own)).toBe(own);
+});

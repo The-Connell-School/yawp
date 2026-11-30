@@ -287,6 +287,9 @@ export function withUnitTail(reply: string): string {
   const care: Part[] = [];
   const after: Part[] = [];
   let changed = false;
+  // Bullets belong to the questions; before them they are the planner's remarks
+  // moved under the board (Macbeth, Nov 30: "- One companion text came up…").
+  let questions = false;
   for (const part of parts.slice(at + 1)) {
     if (part.fenced) {
       after.push(part);
@@ -296,15 +299,24 @@ export function withUnitTail(reply: string): string {
     for (const paragraph of part.text.split(/\n[ \t]*\n/)) {
       const text = paragraph.trim();
       if (!text) continue;
-      if (CARE_LINE.test(text)) {
+      if (/^\*\*Before you build/i.test(text)) questions = true;
+      if (CARE_LINE.test(text) && !questions) {
         care.push({ fenced: false, text });
         changed = true;
-      } else if (/^(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|\*\*Before you build|\*\*Not yet taught|>|\|)/i.test(text) || BUILD_LINE.test(text)) kept.push(paragraph);
+      } else if (/^(?:\d+[.)]\s|#{1,6}\s|\*\*Before you build|\*\*Not yet taught|>|\|)/i.test(text) || (questions && /^[-*+]\s/.test(text)) || BUILD_LINE.test(text)) kept.push(paragraph);
       else changed = true;
     }
     after.push({ fenced: false, text: kept.join('\n\n') });
   }
+  // A lead that ends on a colon points at what no longer follows it ("A few things to note before you look it over:").
+  const before = parts.slice(0, at).map((part) => {
+    if (part.fenced || !/:\s*$/.test(part.text)) return part;
+    const sentences = splitSentences(part.text.trim());
+    if (sentences.length < 2) return part;
+    changed = true;
+    return { ...part, text: sentences.slice(0, -1).join(' ') };
+  });
   if (!changed) return reply;
   // The care note right after the board, before its questions: above it, a long lead pushes the board down the page.
-  return joinParts([...parts.slice(0, at), parts[at]!, ...care, ...after]);
+  return joinParts([...before, parts[at]!, ...care, ...after]);
 }

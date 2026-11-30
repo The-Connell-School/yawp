@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   buildDayRequest,
   buildUnitContext,
@@ -7,6 +9,8 @@ import {
   markFailedUnitPlans,
   readUnitPlan,
   validateUnitPlan,
+  withReadableUnitJson,
+  withStrayQuotesEscaped,
 } from './unit-plan';
 
 function block(body: unknown): string {
@@ -311,5 +315,27 @@ describe('a unit map\'s rubric (S8: built backward, every criterion taught befor
     const read = validateUnitPlan(map('a rubric in prose'));
     expect(read.ok).toBe(true);
     expect(read.ok && read.unit.rubric).toBeUndefined();
+  });
+});
+
+describe('a map with a quotation mark inside a string still builds (poetry unit, Nov 30)', () => {
+  const reply = readFileSync(join(import.meta.dir, 'fixtures/reply-poetry-unit-nov-30.md'), 'utf8');
+  const json = /```yawp-unit\n([\s\S]*?)```/.exec(reply)![1]!;
+
+  test('the map reads, with the title as written', () => {
+    expect(() => JSON.parse(json)).toThrow();
+    const read = validateUnitPlan(json);
+    expect(read.ok).toBe(true);
+    expect(read.ok && read.unit.days.find((day) => day.day === 4)!.reading).toContain(`'"Out, Out—"' (1916)`);
+  });
+
+  test('the reply is rewritten with readable JSON; a readable one is left as it is', () => {
+    const fixed = withReadableUnitJson(reply);
+    expect(() => JSON.parse(/```yawp-unit\n([\s\S]*?)```/.exec(fixed)![1]!)).not.toThrow();
+    expect(withReadableUnitJson(fixed)).toBe(fixed);
+  });
+
+  test('escapes only what does not end a string', () => {
+    expect(JSON.parse(withStrayQuotesEscaped('{"a": "say "hi" now", "b": ["x"]}'))).toEqual({ a: 'say "hi" now', b: ['x'] });
   });
 });
