@@ -1,4 +1,5 @@
 import { test, expect } from '../test-setup';
+import { expectNewAssignmentBuilderPage } from '../helpers/assignment-builder-v3-page';
 
 test.describe.serial('Class Starter prompt library', () => {
   test('teacher gets the open-ended prompt library on Class Starter', async ({
@@ -34,12 +35,14 @@ test.describe.serial('Class Starter prompt library', () => {
     await expect(prompt).toBeVisible();
     await prompt.click();
 
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Prompt' })).toHaveValue(
+    await expectNewAssignmentBuilderPage(page);
+    await expect(page.locator('#abv3-prompt')).toHaveValue(
       'I am the captain of my destiny. Agree or disagree and explain your rationale.'
     );
-    await page.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('link', { name: 'Back' }).click();
+    await expect(page).toHaveURL(
+      new RegExp(`/app/assignment-types/${e2eContext.classStarterAssignmentTypeId}`)
+    );
   });
 
   test('teacher can prefill an assignment from the prompt library without changing the default blank path', async ({
@@ -71,17 +74,19 @@ test.describe.serial('Class Starter prompt library', () => {
     await expect(prompt).toBeVisible();
     await prompt.click();
 
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Prompt' })).toHaveValue(
+    await expectNewAssignmentBuilderPage(page);
+    await expect(page.locator('#abv3-prompt')).toHaveValue(
       'I am the captain of my destiny. Agree or disagree and explain your rationale.'
     );
-    await page.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('link', { name: 'Back' }).click();
+    await expect(page).toHaveURL(
+      new RegExp(`/app/assignment-types/${e2eContext.classStarterAssignmentTypeId}`)
+    );
 
     await page.getByRole('button', { name: /^New/ }).click();
     await page.getByRole('menuitem', { name: 'Assignment' }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Prompt' })).toHaveValue('');
+    await expectNewAssignmentBuilderPage(page);
+    await expect(page.locator('#abv3-prompt')).toHaveValue('');
   });
 
   test('student does not see teacher-only Class Starter prompt library', async ({
