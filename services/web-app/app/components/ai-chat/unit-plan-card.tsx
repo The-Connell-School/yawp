@@ -112,6 +112,15 @@ export function UnitPlanCard({
           </span>
         </p>
       ) : null}
+      {unit.rubric?.length ? (
+        // What it is graded on, at the top as well: below the days it sits under 10 to 15 rows (Nov 30 units).
+        <p data-testid="unit-graded-on" className="flex items-start gap-2 border-b border-primary/20 px-4 py-1.5 text-xs text-muted-foreground">
+          <ListChecks size={13} className="mt-0.5 shrink-0 text-primary" aria-hidden />
+          <span>
+            <span className="font-medium text-foreground">Graded on:</span> {unit.rubric.map((item) => item.criterion.split(/\s+[—–-]\s+|[,(]/)[0]!.trim()).join(' · ')}
+          </span>
+        </p>
+      ) : null}
       <ol className="divide-y divide-primary/15">
         {unit.days.map((day) => (
           <li

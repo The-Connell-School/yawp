@@ -55,9 +55,27 @@ export function unitDayActivities(day: Pick<Day, 'reading' | 'students' | 'check
 }
 
 /** The reading, short enough for one line of the map ("Antigone, Scene 1 — read aloud in class" → "Antigone, Scene 1"). */
+const HOMEWORK = /\b(?:homework|tonight|at home|the night before|before (?:the next )?class)\b/i;
+
+/** A homework part of the reading, in a few words: "Acts 4–5 for homework" → "Acts 4–5". */
+function homeworkPart(part: string): string {
+  return part
+    .replace(/\b(?:assigned |read )?(?:for homework|as homework|at home|tonight)(?: before (?:the next )?class)?\b/gi, '')
+    .replace(/\b(?:the night before|before (?:the next )?class)\b/gi, '')
+    .replace(/^\s*(?:and|then|plus|with)\s+/i, '')
+    .replace(/[\s,;:—–-]+$/, '')
+    .trim();
+}
+
 export function shortReading(reading: string | undefined | null): string | null {
-  if (!reading || NO_READING.test(reading)) return null;
+  if (!reading) return null;
   // Not at "pp. 1–26" or "ch. 3" (Nov 25: "Chapter 1 (pp").
-  const head = reading.split(/\s+[—–]\s+|;\s+|(?<!\b(?:pp?|ch|chs|sc|vol|ll?|no|vv?))\.\s+/i)[0]!.trim();
-  return head.length > 60 ? `${head.slice(0, 59)}…` : head;
+  const parts = reading.split(/\s+[—–]\s+|;\s+|(?<!\b(?:pp?|ch|chs|sc|vol|ll?|no|vv?))\.\s+/i).map((part) => part.trim()).filter(Boolean);
+  const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+  // The homework the day sets is kept on the line, never hidden after a ";" (Nov 30 units).
+  const homework = parts.slice(1).find((part) => HOMEWORK.test(part) && homeworkPart(part).length >= 3);
+  if (NO_READING.test(reading)) return homework ? cut(`Homework: ${homeworkPart(homework)}`, 70) : null;
+  const head = parts[0] ?? reading.trim();
+  if (homework && !HOMEWORK.test(head)) return cut(`${cut(head, 50)} · homework: ${homeworkPart(homework)}`, 90);
+  return cut(head, 60);
 }

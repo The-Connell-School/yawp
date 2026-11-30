@@ -105,3 +105,12 @@ describe('the unit set after the Nov 29 units: built backward, with a rubric', (
     expect(unit).toContain('before the drafting day');
   });
 });
+
+describe('the unit set after the Nov 30 units: reading in class, Day 1, the counterclaim', () => {
+  it('says so', () => {
+    const unit = genreRulesSection('unit').join('\n');
+    expect(unit).toContain('Every part of the book is worked on in class at least once');
+    expect(unit).toContain('Day 1 introduces the book');
+    expect(unit).toContain('graded on a counterclaim answered');
+  });
+});

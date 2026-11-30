@@ -70,6 +70,8 @@ import { readGenre } from '~/domain/lesson-planner/genre-rules';
 import { castLinesFor, CAST_LINES_SCHEMA } from '~/domain/lesson-planner/cast-lines.server';
 import { exitTicketsFor, exitTicketsToAdd, EXIT_TICKETS_SCHEMA, withExitTicketAnswers, withExitTickets } from '~/domain/lesson-planner/exit-tickets.server';
 import { withShortQuotesInTextForm } from '~/domain/lesson-planner/short-quotes';
+import { companionDays, withCareOnDayOne, withTaughtOnChecked, withTrackerOnReadingDays, withUnitNotes } from '~/domain/lesson-planner/unit-shape';
+import { COMPANION_TEXTS } from '~/domain/lesson-planner/companion-texts-data';
 import { needsRubric, RUBRIC_SCHEMA, rubricFor, withRubric, withUntaughtNote } from '~/domain/lesson-planner/unit-rubric.server';
 import { claimStartersIn, STARTER_QUESTIONS_SCHEMA, starterQuestionsFor, withStarterQuestions } from '~/domain/lesson-planner/starter-questions.server';
 import { needsWorldSlide, WORLD_SLIDE_SCHEMA, withWorldScenesPictured, withWorldSlideAdded, worldSlideFor } from '~/domain/lesson-planner/world-slide.server';
@@ -770,6 +772,8 @@ async function turnAction({ request }: ActionFunctionArgs) {
 
     // A unit, or a paired lesson, asks what it is for before it is built (Nov 26).
     const askPurpose = intakeV2 && !dayTarget ? purposeToAsk(turn.message, { firstTurn: priorMessages.length === 0 }) : null;
+    // No companion was chosen this turn: one may be offered, never built in (Nov 26).
+    const companionNotChosen = !askPurpose && !dayTarget && companionOnlyOffered(turn.message, { firstTurn: priorMessages.length === 0 });
     // What the teacher has asked, latest first: for the genre of the lesson.
     const askedSoFar = [turn.message, ...[...priorMessages].reverse().filter((message) => message.role === AgentType.User).map((message) => String(message.content))];
     // Rules by genre (Nov 28): the latest message that says, else an earlier one.
@@ -780,7 +784,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
       lessonLength,
       askPurpose,
       // A companion is the teacher's choice (Nov 26): not chosen, only offered.
-      companionOffer: !askPurpose && !dayTarget && companionOnlyOffered(turn.message, { firstTurn: priorMessages.length === 0 }),
+      companionOffer: companionNotChosen,
       organizationName: access.membership.organization.name,
       lessonInventory: conversation?.materials ?? [],
       stackContents,
@@ -1139,7 +1143,14 @@ async function turnAction({ request }: ActionFunctionArgs) {
         const shortQuotes = withShortQuotesInTextForm(reply, checkedSource?.text ?? null);
         reply = shortQuotes.reply;
         // What the rubric grades and no day before drafting teaches, said once after the board.
-        if (genreRules) reply = withUntaughtNote(withRubric(reply, rubric));
+        if (genreRules) {
+          // The unit map checked in code (C1–C3, C5, C6; Nov 30): taught-on days true, a
+          // tracker on the reading days, Day 1 with the care note, and the reading and any
+          // companion not chosen named for the teacher.
+          const nonfiction = /\bnonfiction\b|\bnarrative of the life\b|\bspeech(?:es)?\b|\bessays?\b|\bmemoir\b/i.test(askedSoFar.join(' '));
+          const companions = companionNotChosen ? companionDays(reply, COMPANION_TEXTS.map((companion) => companion.title)) : [];
+          reply = withUnitNotes(withCareOnDayOne(withTrackerOnReadingDays(withUntaughtNote(withTaughtOnChecked(withRubric(reply, rubric))), { nonfiction })), { companions });
+        }
         reply = withCheckNote(reply, [
           // The shape is checked again below, so its problems are not carried over.
           ...(repair.left as Array<Problem & { note?: string }>).filter((problem) => !firstStructural.includes(problem as Problem & { note: string })).map((problem) => problem.note ?? problem.what),

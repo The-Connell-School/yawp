@@ -306,7 +306,7 @@ export function withUnitTail(reply: string): string {
       if (CARE_LINE.test(text) && !questions) {
         care.push({ fenced: false, text });
         changed = true;
-      } else if (/^(?:\d+[.)]\s|#{1,6}\s|\*\*Before you build|\*\*Not yet taught|>|\|)/i.test(text) || (questions && /^[-*+]\s/.test(text)) || BUILD_LINE.test(text)) kept.push(paragraph);
+      } else if (/^(?:\d+[.)]\s|#{1,6}\s|\*\*Before you build|\*\*Not yet taught|\*\*Reading to check|\*\*A companion you did not choose|>|\|)/i.test(text) || (questions && /^[-*+]\s/.test(text)) || BUILD_LINE.test(text)) kept.push(paragraph);
       else changed = true;
     }
     after.push({ fenced: false, text: kept.join('\n\n') });

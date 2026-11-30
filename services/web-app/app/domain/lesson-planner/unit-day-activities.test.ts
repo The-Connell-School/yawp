@@ -54,3 +54,9 @@ test('a page range in parentheses is kept whole (Nov 25)', () => {
   expect(shortReading('Chapter 1 (pp. 1–26), read for homework before class')).toBe('Chapter 1 (pp. 1–26), read for homework before class');
   expect(shortReading('Act 1, sc. 3; ll. 1–40 aloud')).toBe('Act 1, sc. 3');
 });
+
+test('the day\'s homework stays on the line (Nov 30 units: homework hidden after a ";")', () => {
+  expect(shortReading('Act 4, scene 1, read aloud in class; Acts 4–5 for homework')).toBe('Act 4, scene 1, read aloud in class · homework: Acts 4–5');
+  expect(shortReading('None — skill day; Chapter 6 for homework')).toBe('Homework: Chapter 6');
+  expect(shortReading('None — this day is entirely student-driven')).toBeNull();
+});
