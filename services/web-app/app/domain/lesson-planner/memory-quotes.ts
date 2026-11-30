@@ -30,11 +30,29 @@ function printed(content: string): string[] {
   return [...quoted, ...proseRuns(content)].filter((text) => words(text) >= MIN_WORDS);
 }
 
-export function printedFromMemory(reply: string, { checked, literature }: { checked: boolean; literature: boolean }): MemoryProblem[] {
+type MemoryOptions = { checked: boolean; literature: boolean; keep?: string[] };
+
+const flat = (text: string) => text.replace(/^\s{0,3}>\s?/gm, '').replace(/[“”"]/g, '').replace(/\s+/g, ' ').trim();
+
+/**
+ * A passage Yawp! checked against a text it holds (a companion poem, Nov 30:
+ * "Richard Cory" was printed whole, checked, then emptied into a slot).
+ */
+function heldOnes(keep: string[] = []) {
+  const lines = keep.map(flat).filter((line) => line.length >= 12);
+  return (passage: string) => {
+    const text = flat(passage);
+    return lines.some((line) => text.includes(line) || line.includes(text.slice(0, 60)));
+  };
+}
+
+export function printedFromMemory(reply: string, { checked, literature, keep }: MemoryOptions): MemoryProblem[] {
   if (checked || !literature) return [];
+  const held = heldOnes(keep);
   const passages = readLessonMaterials(reply)
     .materials.filter((material) => !OWN_WRITING.test(material.title))
-    .flatMap((material) => printed(material.content));
+    .flatMap((material) => printed(material.content))
+    .filter((passage) => !held(passage));
   if (!passages.length) return [];
   const first = passages[0]!.split('\n')[0]!.replace(/^["“]/, '');
   const anchor = first.slice(0, Math.min(first.length, 90));
@@ -78,8 +96,9 @@ export const MEMORY_SLOT = '[The passage: print it here from your copy of the bo
  * memory gives way to a labeled slot, and its questions stay. The teacher is
  * told the slot is there.
  */
-export function withMemorySlots(reply: string, { checked, literature }: { checked: boolean; literature: boolean }): { reply: string; slots: number } {
-  if (!printedFromMemory(reply, { checked, literature }).length) return { reply, slots: 0 };
+export function withMemorySlots(reply: string, { checked, literature, keep }: MemoryOptions): { reply: string; slots: number } {
+  if (!printedFromMemory(reply, { checked, literature, keep }).length) return { reply, slots: 0 };
+  const held = heldOnes(keep);
   let out = reply;
   let slots = 0;
   for (const material of readLessonMaterials(reply).materials.filter((m) => !OWN_WRITING.test(m.title))) {
@@ -87,6 +106,7 @@ export function withMemorySlots(reply: string, { checked, literature }: { checke
     if (start < 0) continue;
     let content = material.content;
     for (const passage of printedBlocks(material.content)) {
+      if (held(passage.join('\n\n'))) continue;
       const first = content.indexOf(passage[0]!);
       if (first < 0) continue;
       content = content.slice(0, first) + MEMORY_SLOT + content.slice(first + passage[0]!.length);

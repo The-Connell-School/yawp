@@ -78,3 +78,12 @@ describe('withMemorySlots: what the repair pass left, done in code (Their Eyes, 
     expect(withMemorySlots(handout(RECALLED), { checked: true, literature: true })).toEqual({ reply: handout(RECALLED), slots: 0 });
   });
 });
+
+describe('a companion poem Yawp! holds and checked is never emptied into a slot (C1a, Nov 30: "Richard Cory")', () => {
+  it('keeps a passage whose lines were verified against a held text', () => {
+    const lesson = handout(RECALLED);
+    const verified = ['Atticus was feeble: he was nearly fifty.'];
+    expect(printedFromMemory(lesson, { checked: false, literature: true, keep: verified })).toEqual([]);
+    expect(withMemorySlots(lesson, { checked: false, literature: true, keep: verified })).toEqual({ reply: lesson, slots: 0 });
+  });
+});

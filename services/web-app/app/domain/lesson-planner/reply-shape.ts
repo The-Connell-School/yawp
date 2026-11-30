@@ -23,6 +23,9 @@ const PROCESS_TALK = [
   // Nov 29 units: "The *Narrative* is public domain, so key passages can go…", "Good — I have the library results, the assignment types, and the companion options."
   /\bis (?:in the )?public[- ]domain\b[^.!?]*\bso\b/i,
   /\bI (?:now )?have the (?:library |search )?results\b/i,
+  // Nov 30 companion lessons: "Good — "Richard Cory" is the right companion here."
+  /^\s*Good\s*[—–-]+\s/,
+  /\bis the right companion\b/i,
   /\bI['’]m using\b.*\b(?:translation|edition|text)\b/i,
   // Nov 26: "One companion text came back that fits this unit well: …"
   /\b(?:came back|turned up|the search (?:returned|found)|the (?:library|tool) (?:returned|gave))\b/i,

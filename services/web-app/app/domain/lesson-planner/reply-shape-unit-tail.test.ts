@@ -55,3 +55,8 @@ it('drops the planner\'s bulleted remarks after the board and the lead-in that p
   expect(out).toContain('1. Do these days cover it?');
   expect(out).toContain('- or a bullet question');
 });
+
+it('takes out "Good — … is the right companion here." (Nov 30)', async () => {
+  const { withoutProcessTalk } = await import('./reply-shape');
+  expect(withoutProcessTalk('Good — "Richard Cory" is the right companion here. Both texts put loneliness at the center.\n\n# Lesson')).toBe('Both texts put loneliness at the center.\n\n# Lesson');
+});

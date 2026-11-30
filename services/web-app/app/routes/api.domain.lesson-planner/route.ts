@@ -1060,7 +1060,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
           // Care with hard content (S7): a commonly taught work, a full care note.
           ...careNoteProblems(text, askedSoFar),
           // Never quoted from memory (R24): a literature work Yawp! could not check.
-          ...printedFromMemory(text, { checked: against.kind !== 'none', literature }),
+          ...printedFromMemory(text, { checked: against.kind !== 'none', literature, keep: companions.verified }),
           // Every class starter a claim: the repair pass asks it as a question (R27).
           ...(literature ? claimStarterProblems(text) : []),
         ];
@@ -1095,7 +1095,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
         // passage printed from memory), and the rest gets a second repair
         // (with the rules by genre).
         repairedReply = withCareNote(repairedReply, askedSoFar);
-        const slotted = withMemorySlots(repairedReply, { checked: against.kind !== 'none', literature });
+        const slotted = withMemorySlots(repairedReply, { checked: against.kind !== 'none', literature, keep: companions.verified });
         repairedReply = slotted.reply;
         const leftover = structural(repairedReply);
         if (leftover.length && askRepair && genreRules) {
