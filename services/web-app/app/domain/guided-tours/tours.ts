@@ -31,6 +31,8 @@ export const TOUR_IDS = [
   'type-claim-evidence-reasoning',
   'document',
   'teacher-assignment',
+  'student-home',
+  'student-document',
   /** Turning off automatic welcome cards on every page; manual replay stays on. */
   'auto-welcome-suppressed',
 ] as const;
@@ -594,6 +596,53 @@ const TOURS: Record<TourId, PageTour> = {
     ],
   },
   document: DOCUMENT_TOUR,
+  'student-home': {
+    id: 'student-home',
+    welcome: {
+      title: 'Welcome to Yawp!',
+      body: 'This is your dashboard. A quick look shows where your classes and assignments are.',
+      icon: 'home',
+    },
+    steps: [
+      {
+        target: 'student-classes',
+        title: 'Your classes',
+        body: 'Open a class to see the assignments your teacher gave you, then start writing.',
+      },
+    ],
+  },
+  'student-document': {
+    id: 'student-document',
+    welcome: {
+      title: 'Welcome to your assignment',
+      body: 'This is where you write. A quick look shows the prompt, the Tutor, and how to turn your work in.',
+      icon: 'document',
+    },
+    steps: [
+      {
+        target: 'doc-prompt',
+        title: 'Your prompt',
+        body: "Your teacher's prompt stays at the top. Collapse it with the arrow when you want more room to write.",
+      },
+      {
+        target: 'doc-tutor',
+        title: 'The Tutor',
+        body: 'Ask the Tutor questions while you write. It helps you think, and it will never write the assignment for you.',
+      },
+      {
+        target: 'doc-write',
+        also: ['doc-toolbar'],
+        title: 'Write here',
+        body: 'The page in the middle is your document. It saves on its own.',
+        side: 'right',
+      },
+      {
+        target: 'doc-submit',
+        title: 'Submit',
+        body: 'When you are done, submit here so your teacher can read your work.',
+      },
+    ],
+  },
 };
 
 /** Assignment type kinds with a tour of their page, and which tour. */
@@ -642,10 +691,15 @@ export function isTourStatus(value: unknown): value is TourStatus {
  * assignment type page names its kind there. `waitingForApproval` is true
  * while the teacher's administrator has not yet approved their classroom.
  */
+export type TourAudience = 'teacher' | 'student';
+
 export function tourForPage(
   pathname: string,
   variant: string | null | undefined,
-  { waitingForApproval = false }: { waitingForApproval?: boolean } = {}
+  {
+    waitingForApproval = false,
+    audience = 'teacher',
+  }: { waitingForApproval?: boolean; audience?: TourAudience } = {}
 ): PageTour | null {
   const path =
     pathname.length > 1 && pathname.endsWith('/')
@@ -654,6 +708,11 @@ export function tourForPage(
   // A teacher waiting for approval can only record the waiting tour, so that
   // is the one tour they get, on their dashboard. Page tours start after
   // approval.
+  if (audience === 'student') {
+    if (path === '/app') return TOURS['student-home'];
+    if (/^\/app\/documents\/[^/]+$/.test(path)) return TOURS['student-document'];
+    return null;
+  }
   if (waitingForApproval) {
     return path === '/app' || path === '/app/free-tier/preview'
       ? TOURS['waiting-preview']
@@ -695,8 +754,8 @@ export function tourForPathname(pathname: string): PageTour | null {
 export const AUTO_WELCOME_SUPPRESSED_TOUR_ID: TourId = 'auto-welcome-suppressed';
 
 /**
- * Tours are for teachers in a free classroom, and only while the free tier is
- * switched on.
+ * Tours are for teachers and students in a free classroom, and only while the
+ * free tier is switched on. Students get their own pages, not the teacher tour.
  */
 export function guidedToursAvailable({
   freeTierEnabled,
@@ -707,7 +766,11 @@ export function guidedToursAvailable({
   role: string | null | undefined;
   plan: string | null | undefined;
 }) {
-  return freeTierEnabled && role === 'TEACHER' && plan === 'FREE_CLASSROOM';
+  return (
+    freeTierEnabled &&
+    plan === 'FREE_CLASSROOM' &&
+    (role === 'TEACHER' || role === 'STUDENT')
+  );
 }
 
 /** The status to store when a teacher leaves a tour; null stores nothing. */

@@ -20,9 +20,9 @@ partway through records nothing.
 
 ## Who sees it
 
-Teachers whose organization plan is `FREE_CLASSROOM`, and only while the
+Teachers and students whose organization plan is `FREE_CLASSROOM`, and only while the
 `free_tier` flag is on and the separate `guided-tours` flag is enabled for their organization. `guided-tours` defaults OFF on demo and production, with no deployment override. Nobody sees it during read-only impersonation. Paid
-accounts and students never do.
+accounts never do. Students get `student-home` on the dashboard and `student-document` on an assignment, not the teacher tours.
 
 ## Pages and steps
 

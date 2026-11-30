@@ -114,7 +114,9 @@ export async function loadGuidedTours(
     dismissedTourIds,
     autoWelcomeSuppressed,
     storageScope,
-    waitingForApproval: await isWaitingForApproval(userId),
+    audience: membership.role === 'STUDENT' ? 'student' as const : 'teacher' as const,
+    waitingForApproval:
+      membership.role === 'STUDENT' ? false : await isWaitingForApproval(userId),
   };
 }
 

@@ -122,11 +122,18 @@ describe('tour definitions', () => {
 });
 
 describe('guidedToursAvailable', () => {
-  test('only free classroom teachers with the free tier on', () => {
+  test('only free classroom teachers and students with the free tier on', () => {
     expect(
       guidedToursAvailable({
         freeTierEnabled: true,
         role: 'TEACHER',
+        plan: 'FREE_CLASSROOM',
+      })
+    ).toBe(true);
+    expect(
+      guidedToursAvailable({
+        freeTierEnabled: true,
+        role: 'STUDENT',
         plan: 'FREE_CLASSROOM',
       })
     ).toBe(true);
@@ -147,7 +154,7 @@ describe('guidedToursAvailable', () => {
     expect(
       guidedToursAvailable({
         freeTierEnabled: true,
-        role: 'STUDENT',
+        role: 'ADMIN',
         plan: 'FREE_CLASSROOM',
       })
     ).toBe(false);
@@ -277,6 +284,15 @@ describe('teachers waiting for approval', () => {
   });
 
   test('approved teachers get the full dashboard tour on the same page', () => {
+    expect(tourForPage('/app', null, { audience: 'student' })?.id).toBe(
+      'student-home'
+    );
+    expect(
+      tourForPage('/app/documents/doc-1', null, { audience: 'student' })?.id
+    ).toBe('student-document');
+    expect(
+      tourForPage('/app/my-classes', null, { audience: 'student' })
+    ).toBeNull();
     expect(tourForPage('/app', null)?.id).toBe('dashboard');
     expect(tourForPage('/app', null, { waitingForApproval: false })?.id).toBe(
       'dashboard'
