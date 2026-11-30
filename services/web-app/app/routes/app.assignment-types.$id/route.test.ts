@@ -88,11 +88,11 @@ mock.module('~/domain/teacher-trainings/thesis-essay-course.server', () => ({
       Object.keys(course?.videoModules ?? {}).map((n) => [n, `/app/assignment-types/${assignmentTypeId}/tutorial/${n}`])
     ),
 }));
-const redirectLockedPreviewAssignmentTypeHomeToGuide = mock(async () => {});
+const assignmentTypeHomeTeachingLocked = mock(async () => false);
 mock.module(
-  '~/domain/free-tier/locked-preview-assignment-type-routing.server',
+  '~/domain/free-tier/locked-preview-assignment-type-home.server',
   () => ({
-    redirectLockedPreviewAssignmentTypeHomeToGuide,
+    assignmentTypeHomeTeachingLocked,
   })
 );
 mock.module('~/domain/assignment-types/how-to-teach-it.server', () => ({
@@ -162,8 +162,8 @@ describe('app.assignment-types.$id action', () => {
     createDocumentForAssignmentType.mockReset();
     redirectWithToast.mockReset();
     isAssignmentTypeAvailableForAnyScope.mockReset();
-    redirectLockedPreviewAssignmentTypeHomeToGuide.mockReset();
-    redirectLockedPreviewAssignmentTypeHomeToGuide.mockResolvedValue(undefined);
+    assignmentTypeHomeTeachingLocked.mockReset();
+    assignmentTypeHomeTeachingLocked.mockResolvedValue(false);
 
     requireUserId.mockResolvedValue('user-1');
     requireMembership.mockResolvedValue({
@@ -851,6 +851,7 @@ describe('app.assignment-types.$id loader landing page', () => {
     requireMembership.mockReset().mockResolvedValue(teacher);
     getAssignmentTypeLandingFlags.mockReset();
     getAvailableAssignmentTypesForScopes.mockReset();
+    assignmentTypeHomeTeachingLocked.mockReset().mockResolvedValue(false);
   });
 
   async function load(type: Record<string, unknown>) {
@@ -932,6 +933,29 @@ describe('app.assignment-types.$id loader landing page', () => {
     findThesisEssayCourse.mockClear();
     expect((await load({ title: "GBA 300: Int'l Expansion Plan" })).data.landingVideos).toEqual({});
     expect(findThesisEssayCourse).not.toHaveBeenCalled();
+  });
+
+  test('pending teachers get the homepage itself, with How to Teach It locked (Brian, Nov 28)', async () => {
+    getAssignmentTypeLandingFlags.mockResolvedValue({ v2: true, thesisEssay: false, lessonPlans: false });
+    assignmentTypeHomeTeachingLocked.mockResolvedValue(true);
+    for (const type of [
+      { title: 'Class Starter' },
+      { title: 'Exit Ticket', kind: 'exit_ticket' },
+      { title: 'The 5-Paragraph Essay', kind: 'five_paragraph_essay' },
+      { title: 'Claim, Evidence, Reasoning', kind: 'claim_evidence_reasoning' },
+    ]) {
+      const response = await load(type);
+      expect(response.data.howToTeachAssetsLocked).toBe(true);
+      expect(response.data.teachingLocked).toBe(true);
+    }
+    expect(assignmentTypeHomeTeachingLocked).toHaveBeenCalledWith('user-1');
+  });
+
+  test('approved teachers keep How to Teach It open', async () => {
+    getAssignmentTypeLandingFlags.mockResolvedValue({ v2: true, thesisEssay: false, lessonPlans: false });
+    const response = await load({ title: 'Class Starter' });
+    expect(response.data.howToTeachAssetsLocked).toBe(false);
+    expect(response.data.teachingLocked).toBe(false);
   });
 
   test('Thesis Statement gets no library', async () => {

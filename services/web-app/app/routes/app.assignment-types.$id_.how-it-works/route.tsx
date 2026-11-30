@@ -5,7 +5,7 @@
  * writing-step-guide.tsx, class-starter-guide.tsx and exit-ticket-guide.tsx.
  *
  * With Brian's landing pages on (`assignment-type-landing-v2`) the four
- * shorter guides open with their overview video and How to Teach It, and
+ * shorter guides open with How to Teach It (no video, Brian, Nov 28), and
  * Exit Ticket has a guide at all (Kevin, Nov 10). Off: as before.
  */
 import { redirect, type LoaderFunctionArgs } from 'react-router';
@@ -23,6 +23,10 @@ import {
   freeClassroomSiteLicenseLockedBrowseAllowed,
 } from '~/domain/free-tier/site-license-locked-assignment-tiles';
 import { isAssignmentTypeHowToTeachLockedForTeacher } from '~/domain/free-tier/site-license-how-to-teach.server';
+import {
+  HowToTeachLockMessageProvider,
+  howToTeachLockMessage,
+} from '~/components/free-tier/site-license-how-to-teach-lock';
 import { isThesisDrivenEssayTitle } from '~/domain/assignment-types/thesis-driven-essay';
 import {
   findThesisEssayCourse,
@@ -81,10 +85,13 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     throw redirect(LOCKED_PREVIEW_APP_HOME);
   }
 
-  const howToTeachAssetsLocked = await isAssignmentTypeHowToTeachLockedForTeacher({
+  const siteLicenseLocked = await isAssignmentTypeHowToTeachLockedForTeacher({
     organizationPlan: profile.organization.plan,
     assignmentTypeId: assignmentType.id,
   });
+  // Waiting on approval: decks, tutorials and downloads stay locked here too
+  // (Brian, Nov 28). The tap says which: approval or a site license.
+  const howToTeachAssetsLocked = siteLicenseLocked || teachingLocked;
 
   const { v2 } = await getAssignmentTypeLandingFlags(profile.organization.id);
   const lockedPreviewBack = () =>
@@ -105,6 +112,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       teachingLocked,
       v2,
       howToTeachAssetsLocked,
+      siteLicenseLocked,
       lesson: await getLessonMaterialsForAssignmentType(
         assignmentType.kind,
         profile.id
@@ -119,7 +127,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     return {
       guide: 'exit-ticket' as const,
       pagePath,
+      teachingLocked,
       howToTeachAssetsLocked,
+      siteLicenseLocked,
     };
   }
   const titleGuide = howItWorksGuideFor(assignmentType.title);
@@ -132,6 +142,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       teachingLocked,
       v2,
       howToTeachAssetsLocked,
+      siteLicenseLocked,
     };
   }
   if (titleGuide === 'daily-pages') {
@@ -151,11 +162,29 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     teachingLocked,
     coursePath: course?.coursePath ?? null,
     howToTeachAssetsLocked,
+    siteLicenseLocked,
   };
 }
 
 export default function HowItWorksRoute() {
   const data = useLoaderData<typeof loader>();
+  return (
+    <HowToTeachLockMessageProvider
+      message={howToTeachLockMessage({
+        siteLicense: data.siteLicenseLocked,
+        teachingLocked: data.teachingLocked,
+      })}
+    >
+      <HowItWorksGuide data={data} />
+    </HowToTeachLockMessageProvider>
+  );
+}
+
+function HowItWorksGuide({
+  data,
+}: {
+  data: ReturnType<typeof useLoaderData<typeof loader>>;
+}) {
   if (data.guide === 'writing-step') {
     return (
       <WritingStepGuide
@@ -188,6 +217,7 @@ export default function HowItWorksRoute() {
     return (
       <ExitTicketGuide
         pagePath={data.pagePath}
+        teachingLocked={data.teachingLocked}
         howToTeachAssetsLocked={data.howToTeachAssetsLocked}
       />
     );

@@ -287,7 +287,8 @@ async function capture(page: import('@playwright/test').Page, state: string) {
 }
 
 /** Pending and approved free dashboards expose the six entitled bundle kinds. */
-async function openLockedEntitledHowItWorks(
+/** Brian, Nov 28: pending tiles open the assignment homepage, not How It Works. */
+async function openLockedEntitledHome(
   page: import('@playwright/test').Page,
   label: string
 ) {
@@ -296,7 +297,7 @@ async function openLockedEntitledHowItWorks(
     .filter({ hasText: new RegExp(label) });
   await tile.scrollIntoViewIfNeeded();
   const href = await tile.getAttribute('href');
-  expect(href).toMatch(/how-it-works/);
+  expect(href).toMatch(/\/app\/assignment-types\/[^/]+$/);
   await page.goto(href!);
 }
 
@@ -315,13 +316,12 @@ async function clickLockedDashboardNewAssignmentTile(
 
 async function expectFreeDashboardAssignmentTiles(
   page: import('@playwright/test').Page,
-  options?: { teachingApproved?: boolean }
+  _options?: { teachingApproved?: boolean }
 ) {
   const tiles = page.getByTestId('free-assignment-tiles');
   await expect(tiles.getByTestId('dashboard-assignment-tile')).toHaveCount(6);
-  await expect(tiles.getByTestId('site-license-locked-assignment-tile')).toHaveCount(
-    options?.teachingApproved ? 5 : 0
-  );
+  // Pending teachers see the site-license tiles grayed out too (Brian, Nov 28).
+  await expect(tiles.getByTestId('site-license-locked-assignment-tile')).toHaveCount(5);
   const tileNames = await tiles
     .getByTestId('dashboard-assignment-tile')
     .getByTestId('assignment-type-tile-name')
@@ -422,9 +422,10 @@ for (const width of [390, 1440]) {
       page,
       page.getByTestId('free-assignment-tiles')
     );
+    // Six free tiles and five grayed-out site-license tiles.
     await expect(
       page.getByTestId('free-assignment-tiles').locator('img')
-    ).toHaveCount(6);
+    ).toHaveCount(11);
     await expect(page.getByTestId('free-account-checklist')).toHaveCount(0);
     await expect(page.getByTestId('teacher-grading-grid')).toHaveCount(0);
     await expect(page.getByTestId('preview-assignment-creation-disabled')).toHaveCount(
@@ -436,34 +437,34 @@ for (const width of [390, 1440]) {
     if (width === 1440) {
       await capture(page, 'dashboard-pending-1440');
     }
-    await openLockedEntitledHowItWorks(page, 'Class Starter');
-    await expect(page).toHaveURL(/\/app\/assignment-types\/[^/]+\/how-it-works$/);
-    await expect(page.getByRole('button', { name: 'Prompt Library' })).toHaveCount(
-      0
-    );
-    await expect(page.getByTestId('preview-assignment-creation-disabled')).toHaveCount(
-      0
-    );
+    await openLockedEntitledHome(page, 'Class Starter');
+    await expect(page).toHaveURL(/\/app\/assignment-types\/[^/]+$/);
+    // The homepage, locked: the tour and See how it works, nothing to create.
+    // (How to Teach It comes with the landing-v2 flag, which this run leaves off;
+    // its lock is covered by the route and component unit tests.)
+    await expect(page.getByRole('link', { name: /See how it works/i })).toBeVisible();
     if (width === 1440) {
-      await capture(page, 'locked-class-starter-how-it-works-1440');
+      await capture(page, 'locked-class-starter-home-1440');
     }
-    await page.goto('/app');
-    await expectFreeDashboardAssignmentTiles(page);
-    await clickLockedDashboardNewAssignmentTile(
-      page,
-      /New Pre[\u2011-]writing assignment/i
-    );
-    await expect(page).toHaveURL(/\/app\/assignment-types\/[^/]+\/how-it-works$/);
+    // Tile names use non-breaking hyphens (\u2011).
+    for (const label of [
+      'Exit Ticket',
+      '5[\u2011-]Paragraph Essay',
+      'C[\u2011-]E[\u2011-]R|CER Paragraph',
+    ]) {
+      await page.goto('/app');
+      await openLockedEntitledHome(page, label);
+      await expect(page).toHaveURL(/\/app\/assignment-types\/[^/]+$/);
+    }
     await page.goto('/app');
     await clickLockedDashboardNewAssignmentTile(
       page,
       /New Thesis Builder assignment/i
     );
-    await expect(page).toHaveURL(/\/app\/assignment-types\/[^/]+\/how-it-works$/);
-    const thesisTypeId = page.url().match(/assignment-types\/([^/]+)/)?.[1];
-    expect(thesisTypeId).toBeTruthy();
-    await page.goto(`/app/assignment-types/${thesisTypeId}`);
+    await expect(page).toHaveURL(/\/app\/assignment-types\/[^/]+$/);
+    await page.getByRole('link', { name: /See how it works/i }).click();
     await expect(page).toHaveURL(/\/how-it-works$/);
+    await expect(page.getByTestId('guide-overview-video')).toHaveCount(0);
     await page.goto('/app/reporter');
     await expect(
       page.getByRole('heading', { name: 'Unlocks after approval' })

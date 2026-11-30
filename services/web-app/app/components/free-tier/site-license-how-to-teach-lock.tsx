@@ -1,6 +1,8 @@
 import {
   cloneElement,
+  createContext,
   isValidElement,
+  useContext,
   useId,
   useState,
   type MouseEvent,
@@ -14,10 +16,46 @@ import {
   PopoverContent,
 } from '~/components/ui/popover';
 import { SITE_LICENSE_HOW_TO_TEACH_LOCK_MESSAGE } from '~/domain/free-tier/site-license-how-to-teach';
+import { TEACHING_ACCESS_LOCKED_TOOLTIP } from '~/domain/free-tier/teaching-access-copy';
 import { cn } from '~/utils/misc';
 
 const SPOTLIGHT_BOX =
   'rounded-xl border bg-[#F8F6F2] p-4 dark:border-border dark:bg-card';
+
+/**
+ * What a tap on locked How to Teach It says. Site-license types say they come
+ * with a site license; for a teacher waiting on approval, the free types say
+ * they unlock on approval (Brian, Nov 28).
+ */
+const HowToTeachLockMessageContext = createContext<string>(
+  SITE_LICENSE_HOW_TO_TEACH_LOCK_MESSAGE
+);
+
+export function howToTeachLockMessage({
+  siteLicense,
+  teachingLocked,
+}: {
+  siteLicense: boolean;
+  teachingLocked: boolean;
+}) {
+  return teachingLocked && !siteLicense
+    ? TEACHING_ACCESS_LOCKED_TOOLTIP
+    : SITE_LICENSE_HOW_TO_TEACH_LOCK_MESSAGE;
+}
+
+export function HowToTeachLockMessageProvider({
+  message,
+  children,
+}: {
+  message: string;
+  children: ReactNode;
+}) {
+  return (
+    <HowToTeachLockMessageContext.Provider value={message}>
+      {children}
+    </HowToTeachLockMessageContext.Provider>
+  );
+}
 
 export function LockHowToTeachControl({
   children,
@@ -25,6 +63,7 @@ export function LockHowToTeachControl({
   children: ReactElement;
 }) {
   const [open, setOpen] = useState(false);
+  const message = useContext(HowToTeachLockMessageContext);
   if (!isValidElement(children)) return children;
   const child = children as ReactElement<Record<string, unknown>>;
   const lockedChild = cloneElement(child, {
@@ -63,7 +102,7 @@ export function LockHowToTeachControl({
         className="w-auto max-w-xs px-3 py-2 text-sm"
         data-testid="how-to-teach-license-popover"
       >
-        {SITE_LICENSE_HOW_TO_TEACH_LOCK_MESSAGE}
+        {message}
       </PopoverContent>
     </Popover>
   );
@@ -83,6 +122,7 @@ export function SiteLicenseHowToTeachLockedSection({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const message = useContext(HowToTeachLockMessageContext);
   const headingId = useId();
 
   return (
@@ -121,7 +161,7 @@ export function SiteLicenseHowToTeachLockedSection({
         className="w-auto max-w-xs px-3 py-2 text-sm"
         data-testid="how-to-teach-license-popover"
       >
-        {SITE_LICENSE_HOW_TO_TEACH_LOCK_MESSAGE}
+        {message}
       </PopoverContent>
     </Popover>
   );

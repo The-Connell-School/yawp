@@ -74,7 +74,10 @@ export function WritingStepGuide({
         highlight={copy.guideHighlight}
         lede={copy.lede}
         video={
-          v2 && !howToTeachAssetsLocked ? GUIDE_OVERVIEW_VIDEOS[guideKey] : null
+          // No video while waiting on approval (Brian, Nov 28).
+          v2 && !howToTeachAssetsLocked && !teachingLocked
+            ? GUIDE_OVERVIEW_VIDEOS[guideKey]
+            : null
         }
       />
 
