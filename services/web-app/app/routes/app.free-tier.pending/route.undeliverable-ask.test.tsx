@@ -109,11 +109,12 @@ test('ask=1 opens the change-administrator dialog on a bounced request, prefille
   expect(html).toContain('value="Principal"');
 });
 
-test('ask=1 opens the dialog on a request that did not bounce, without prefill', () => {
+test('ask=1 leaves the dialog closed on a request that did not bounce', () => {
+  // The deny email and the forward form's own post also carry ask=1.
   askOpen = true;
   const html = renderWithCardPageChrome(<Page />);
-  expect(html).toContain('pending-forward-dialog-open');
-  expect(html).not.toContain('value="malm.brain@usd377.org"');
+  expect(html).not.toContain('pending-forward-dialog-open');
+  expect(html).toContain('data-testid="pending-forward-disclosure"');
 });
 
 test('without ask the dialog is closed; a bounced request offers an update button', () => {

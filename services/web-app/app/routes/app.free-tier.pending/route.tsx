@@ -351,7 +351,10 @@ export default function FreeTierPendingRoute() {
   const canChangeAdmin =
     app?.status === 'SENT' && Boolean(approvalV2?.approval);
   const [askAnotherOpen, setAskAnotherOpen] = useState(askOpen);
-  const [forwardOpen, setForwardOpen] = useState(askOpen && canChangeAdmin);
+  // ask=1 comes from the bounce email; the deny email and the forward form's
+  // own post also carry it, so only auto-open while the email didn't go through.
+  const autoOpenForward = askOpen && canChangeAdmin && adminEmailUndeliverable;
+  const [forwardOpen, setForwardOpen] = useState(autoOpenForward);
   const forwarding = forwardFetcher.state !== 'idle';
   const changeForwardOpen = (open: boolean) => {
     setForwardOpen(open);
@@ -363,8 +366,8 @@ export default function FreeTierPendingRoute() {
   }, [askOpen]);
 
   useEffect(() => {
-    if (askOpen && canChangeAdmin) setForwardOpen(true);
-  }, [askOpen, canChangeAdmin]);
+    if (autoOpenForward) setForwardOpen(true);
+  }, [autoOpenForward]);
 
   useEffect(() => {
     if (isForwardActionError(forwardActionData)) setForwardOpen(true);

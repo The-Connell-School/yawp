@@ -1,3 +1,5 @@
+import { ADMIN_EMAIL_CORRECTED_STOP } from '~/domain/free-tier/admin-approval-undeliverable-copy';
+
 /** Public projections. No signed links, delivery payloads or provider errors leave this module. */
 export type ApprovalHistoryRow = {
   id: string; createdAt: Date; adminName: string; adminEmail: string; adminRole: string | null;
@@ -66,7 +68,7 @@ export function approvalHistory(approvals: ApprovalHistoryRow[], emails: Approva
         toAdminName: replacement.adminName, toAdminEmail: replacement.adminEmail,
         forwardedAt: iso(previous.decidedAt), byRole: role(replacement.forwardedByRole),
         // Additive and optional: only a teacher's fix of an undeliverable address carries it.
-        ...(previous.stopReason === 'admin_email_corrected' ? { reason: 'email_corrected' as const } : {}) }] : [];
+        ...(previous.stopReason === ADMIN_EMAIL_CORRECTED_STOP ? { reason: 'email_corrected' as const } : {}) }] : [];
     }),
   };
 }
