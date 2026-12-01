@@ -4,12 +4,6 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, expect, mock, test } from 'bun:test';
-import {
-  handleInboundEmailEvent,
-  isSnsAmazonUrl,
-  snsStringToSign,
-  verifyResendWebhookSignature,
-} from './email-provider-events.server';
 
 const record = mock(
   async (_args: { providerMessageId: string; reason: 'bounced' | 'failed' }) => ({
@@ -18,6 +12,17 @@ const record = mock(
     teamNotified: true,
   })
 );
+
+mock.module('~/utils/email-audit.server', () => ({
+  applyEmailLogDeliveryEvent: async () => undefined,
+}));
+
+const {
+  handleInboundEmailEvent,
+  isSnsAmazonUrl,
+  snsStringToSign,
+  verifyResendWebhookSignature,
+} = await import('./email-provider-events.server');
 
 let certPem = '';
 let keyPem = '';

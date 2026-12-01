@@ -1,5 +1,6 @@
 import { createHmac, createVerify, timingSafeEqual, X509Certificate } from 'node:crypto';
 import { recordUndeliverableByProviderMessage } from './admin-approval-undeliverable.server';
+import { applyEmailLogDeliveryEvent } from '~/utils/email-audit.server';
 
 const FIVE_MINUTES_MS = 5 * 60 * 1000;
 
@@ -148,11 +149,29 @@ export async function handleInboundEmailEvent(args: {
     } catch {
       return { status: 400, body: { error: 'invalid_json' } };
     }
-    const reason = reasonFromResendType(event.type);
     const providerMessageId = event.data?.email_id;
+    if (event.type === 'email.delivered' && providerMessageId) {
+      await applyEmailLogDeliveryEvent({
+        providerMessageId,
+        status: 'delivered',
+      });
+      return { status: 200, body: { received: true } };
+    }
+    if (event.type === 'email.complained' && providerMessageId) {
+      await applyEmailLogDeliveryEvent({
+        providerMessageId,
+        status: 'complained',
+      });
+      return { status: 200, body: { received: true } };
+    }
+    const reason = reasonFromResendType(event.type);
     if (!reason || !providerMessageId) {
       return { status: 200, body: { ignored: true } };
     }
+    await applyEmailLogDeliveryEvent({
+      providerMessageId,
+      status: reason === 'bounced' ? 'bounced' : 'failed',
+    });
     const result = await record({
       providerMessageId,
       reason,
@@ -201,7 +220,31 @@ export async function handleInboundEmailEvent(args: {
     return { status: 200, body: { ignored: true } };
   }
   const ses = reasonFromSesNotification(message.Message ?? '');
-  if (!ses) return { status: 200, body: { ignored: true } };
+  if (!ses) {
+    try {
+      const parsed = JSON.parse(message.Message ?? '{}') as {
+        eventType?: string;
+        notificationType?: string;
+        mail?: { messageId?: string };
+      };
+      const type = parsed.notificationType ?? parsed.eventType;
+      const providerMessageId = parsed.mail?.messageId;
+      if (type === 'Delivery' && providerMessageId) {
+        await applyEmailLogDeliveryEvent({
+          providerMessageId,
+          status: 'delivered',
+        });
+        return { status: 200, body: { received: true } };
+      }
+    } catch {
+      // ignore parse errors
+    }
+    return { status: 200, body: { ignored: true } };
+  }
+  await applyEmailLogDeliveryEvent({
+    providerMessageId: ses.providerMessageId,
+    status: ses.reason === 'bounced' ? 'bounced' : 'failed',
+  });
   const result = await record(ses);
   if (!result.teacherNotified && !result.skipped) {
     return { status: 500, body: { error: 'teacher_notice_failed' } };

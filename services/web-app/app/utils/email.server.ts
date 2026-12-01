@@ -11,6 +11,11 @@ import {
 	buildSafeEmailLogSummary,
 	canLogFullEmailBody,
 } from './email-log.server'
+import {
+	createTriggeredEmailLog,
+	markEmailLogProviderAccepted,
+	type EmailAuditContext,
+} from './email-audit.server'
 
 const resendErrorSchema = z.union([
 	z.object({
@@ -45,6 +50,11 @@ type SendEmailOptions = {
 	singleAttempt?: boolean
 	/** Optional label for safe server logs only (never sent to providers). */
 	logKind?: string
+	/** Audit metadata — never changes delivery behavior. */
+	dedupeKey?: string
+	userId?: string
+	organizationId?: string
+	triggerSource?: string
 	to: string
 	bcc?: string[]
 	subject: string
@@ -105,17 +115,32 @@ export async function sendEmail(options: SendEmailOptions) {
 
   // Opt-in capture for isolated local authentication QA. Intercept at the
   // existing abstraction so invitation/approval helpers cannot send externally.
+	const auditCtx: EmailAuditContext = {
+		kind: options.logKind,
+		dedupeKey: options.dedupeKey,
+		userId: options.userId,
+		organizationId: options.organizationId,
+		triggerSource: options.triggerSource,
+	}
+	const auditId = await createTriggeredEmailLog(email, auditCtx)
+
   if (process.env.SIGNON_MAIL_CAPTURE_DIR) {
     const { captureLocalEmail } = await import('./local-email-capture.server');
     await captureLocalEmail(email);
-    return { status: 'success', data: { id: 'local-captured' } } as const;
+    const captured = { status: 'success', data: { id: 'local-captured' } } as const;
+    await markEmailLogProviderAccepted({ logId: auditId, result: captured });
+    return captured;
   }
 
+	let result
 	if (getEmailProvider() === 'ses') {
-		return sendEmailWithSes(email, options.singleAttempt)
+		result = await sendEmailWithSes(email, options.singleAttempt)
+	} else {
+		result = await sendEmailWithResend(email, { kind: options.logKind })
 	}
 
-	return sendEmailWithResend(email, { kind: options.logKind })
+	await markEmailLogProviderAccepted({ logId: auditId, result })
+	return result
 }
 
 function getEmailProvider(): EmailProvider {

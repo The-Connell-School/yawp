@@ -26,6 +26,15 @@ mock.module('@aws-sdk/client-sesv2', () => ({
   SendEmailCommand: MockSendEmailCommand,
 }));
 
+const emailLogCreate = mock(async () => ({ id: 'audit-1' }));
+const emailLogUpdate = mock(async () => ({}));
+mock.module('./db.server.ts', () => ({
+  prisma: {
+    emailLog: { create: emailLogCreate, update: emailLogUpdate },
+    user: { findFirst: async () => null },
+  },
+}));
+
 const { sendEmail } = await import('./email.server');
 
 const originalFetch = globalThis.fetch;
@@ -450,5 +459,45 @@ describe('sendEmail', () => {
       data: { id: 'preview-captured' },
     });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test('writes audit log before provider and updates after success', async () => {
+    emailLogCreate.mockReset();
+    emailLogUpdate.mockReset();
+    emailLogCreate.mockResolvedValue({ id: 'audit-1' });
+    process.env.MOCKS = '1';
+    await sendEmail({
+      to: 'teacher@school.edu',
+      subject: 'Audit',
+      html: '<p>a</p>',
+      text: 'a',
+      logKind: 'audit_test',
+    });
+    expect(emailLogCreate).toHaveBeenCalled();
+    expect(emailLogUpdate).toHaveBeenCalled();
+    const createArg = (emailLogCreate.mock.calls as unknown as Array<
+      [{ data: { status: string } }]
+    >)[0][0];
+    expect(createArg.data.status).toBe('triggered');
+    const updateArg = (emailLogUpdate.mock.calls as unknown as Array<
+      [{ where: { id: string }; data: { status: string } }]
+    >)[0][0];
+    expect(updateArg.where.id).toBe('audit-1');
+    expect(updateArg.data.status).toBe('provider_accepted');
+  });
+
+  test('still sends when audit log write fails', async () => {
+    emailLogCreate.mockReset();
+    emailLogUpdate.mockReset();
+    emailLogCreate.mockRejectedValue(new Error('db down'));
+    process.env.MOCKS = '1';
+    const result = await sendEmail({
+      to: 'teacher@school.edu',
+      subject: 'No audit',
+      html: '<p>b</p>',
+      text: 'b',
+    });
+    expect(result.status).toBe('success');
+    expect(emailLogUpdate).not.toHaveBeenCalled();
   });
 });
