@@ -57,10 +57,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     ...(Object.keys(createdAt).length ? { createdAt } : {}),
   };
 
-  if (url.searchParams.get('reconcile') === '1') {
-    await reconcileRecentEmailLogs();
-  }
-
   const [rows, summary, detail] = await Promise.all([
     prisma.emailLog.findMany({
       where,

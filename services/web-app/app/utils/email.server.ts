@@ -122,25 +122,68 @@ export async function sendEmail(options: SendEmailOptions) {
 		organizationId: options.organizationId,
 		triggerSource: options.triggerSource,
 	}
-	const auditId = await createTriggeredEmailLog(email, auditCtx)
+	// Audit row is written before the send. The audit helpers never throw, and
+	// a slow/hung audit DB write is bounded so it can never block delivery.
+	const auditIdPromise = createTriggeredEmailLog(email, auditCtx)
+	await withAuditTimeout(auditIdPromise, AUDIT_WRITE_TIMEOUT_MS)
+	const recordResult = (result: { status: string; data?: unknown; error?: unknown }) =>
+		withAuditTimeout(
+			auditIdPromise.then((logId) =>
+				markEmailLogProviderAccepted({ logId, result }),
+			),
+			AUDIT_WRITE_TIMEOUT_MS,
+		)
 
   if (process.env.SIGNON_MAIL_CAPTURE_DIR) {
     const { captureLocalEmail } = await import('./local-email-capture.server');
     await captureLocalEmail(email);
     const captured = { status: 'success', data: { id: 'local-captured' } } as const;
-    await markEmailLogProviderAccepted({ logId: auditId, result: captured });
+    await recordResult(captured);
     return captured;
   }
 
 	let result
-	if (getEmailProvider() === 'ses') {
-		result = await sendEmailWithSes(email, options.singleAttempt)
-	} else {
-		result = await sendEmailWithResend(email, { kind: options.logKind })
+	try {
+		if (getEmailProvider() === 'ses') {
+			result = await sendEmailWithSes(email, options.singleAttempt)
+		} else {
+			result = await sendEmailWithResend(email, { kind: options.logKind })
+		}
+	} catch (error) {
+		// Unchanged behavior: the error still propagates to the caller.
+		await recordResult({
+			status: 'error',
+			error: {
+				message:
+					error instanceof Error ? error.message : 'email_send_threw',
+			},
+		})
+		throw error
 	}
 
-	await markEmailLogProviderAccepted({ logId: auditId, result })
+	await recordResult(result)
 	return result
+}
+
+const AUDIT_WRITE_TIMEOUT_MS = 3000
+
+async function withAuditTimeout<T>(
+	promise: Promise<T>,
+	ms: number,
+): Promise<T | null> {
+	let timer: ReturnType<typeof setTimeout> | undefined
+	try {
+		return await Promise.race([
+			promise,
+			new Promise<null>((resolve) => {
+				timer = setTimeout(() => resolve(null), ms)
+			}),
+		])
+	} catch {
+		return null
+	} finally {
+		if (timer) clearTimeout(timer)
+	}
 }
 
 function getEmailProvider(): EmailProvider {

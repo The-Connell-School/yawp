@@ -19,6 +19,8 @@ const {
   markEmailLogProviderAccepted,
   duplicateCountsForLogs,
   resendLastEventToStatus,
+  reconcileRecentEmailLogs,
+  resetReconcileThrottleForTests,
 } = await import('./email-audit.server');
 
 describe('createTriggeredEmailLog', () => {
@@ -119,5 +121,51 @@ describe('resendLastEventToStatus', () => {
     expect(resendLastEventToStatus('delivered')).toBe('delivered');
     expect(resendLastEventToStatus('bounced')).toBe('bounced');
     expect(resendLastEventToStatus('sent')).toBe('provider_accepted');
+    // A delay is not a failure; leave the row as-is.
+    expect(resendLastEventToStatus('delivery_delayed')).toBeNull();
+  });
+});
+describe('reconcileRecentEmailLogs', () => {
+  beforeEach(() => {
+    resetReconcileThrottleForTests();
+    prisma.emailLog.findMany.mockReset();
+    prisma.emailLog.findUnique.mockReset();
+    prisma.emailLog.update.mockReset();
+  });
+
+  test('is throttled to one run per minute', async () => {
+    prisma.emailLog.findMany.mockResolvedValue([]);
+    const first = await reconcileRecentEmailLogs({ now: 1_000_000, gapMs: 0 });
+    const second = await reconcileRecentEmailLogs({ now: 1_010_000, gapMs: 0 });
+    expect(first).toEqual({ scanned: 0, updated: 0 });
+    expect(second).toEqual({ scanned: 0, updated: 0, throttled: true });
+  });
+
+  test('provider API errors leave rows untouched', async () => {
+    process.env.RESEND_API_KEY = 're_test';
+    delete process.env.EMAIL_PROVIDER;
+    prisma.emailLog.findMany.mockResolvedValue([{ id: 'log-1' }] as never);
+    prisma.emailLog.findUnique.mockResolvedValue({
+      providerMessageId: 're_1',
+      status: 'provider_accepted',
+    } as never);
+    const fetchImpl = mock(async () => {
+      throw new Error('network down');
+    }) as unknown as typeof fetch;
+    const result = await reconcileRecentEmailLogs({ fetchImpl, gapMs: 0 });
+    expect(result).toEqual({ scanned: 1, updated: 0 });
+    expect(prisma.emailLog.update).not.toHaveBeenCalled();
+    delete process.env.RESEND_API_KEY;
+  });
+
+  test('skips Resend lookups when SES is the provider', async () => {
+    process.env.RESEND_API_KEY = 're_test';
+    process.env.EMAIL_PROVIDER = 'ses';
+    prisma.emailLog.findMany.mockResolvedValue([{ id: 'log-1' }] as never);
+    const fetchImpl = mock(async () => new Response('{}')) as unknown as typeof fetch;
+    await reconcileRecentEmailLogs({ fetchImpl, gapMs: 0 });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    delete process.env.RESEND_API_KEY;
+    delete process.env.EMAIL_PROVIDER;
   });
 });

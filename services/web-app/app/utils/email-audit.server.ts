@@ -81,6 +81,7 @@ export async function markEmailLogProviderAccepted(args: {
 }) {
   if (!args.logId) return;
   const providerMessageId = providerMessageIdFromSendResult(args.result);
+  const rawId = rawSendResultId(args.result);
   const now = new Date();
   try {
     if (args.result.status === 'success') {
@@ -91,8 +92,10 @@ export async function markEmailLogProviderAccepted(args: {
           providerMessageId,
           acceptedAt: now,
           lastEventAt: now,
-          providerResponse: providerMessageId
-            ? ({ id: providerMessageId } satisfies Prisma.InputJsonValue)
+          // Keep the raw id even for local/preview capture stand-ins
+          // ("preview-captured", "mocked") so the log shows it was not a real send.
+          providerResponse: rawId
+            ? ({ id: rawId } satisfies Prisma.InputJsonValue)
             : undefined,
         },
       });
@@ -109,12 +112,24 @@ export async function markEmailLogProviderAccepted(args: {
         providerError: safeErrorTextForLog(err ?? 'email_send_failed'),
         failedAt: now,
         lastEventAt: now,
-        providerResponse: args.result.error as Prisma.InputJsonValue,
+        providerResponse: (args.result.error ?? undefined) as
+          | Prisma.InputJsonValue
+          | undefined,
       },
     });
   } catch (error) {
     reportAuditWriteFailure(error, 'provider_result');
   }
+}
+
+function rawSendResultId(result: { status: string; data?: unknown }): string | null {
+  if (result.status !== 'success' || !result.data || typeof result.data !== 'object') {
+    return null;
+  }
+  const data = result.data as { id?: unknown; data?: { id?: unknown } };
+  const nested = data.data && typeof data.data === 'object' ? data.data.id : undefined;
+  const id = typeof data.id === 'string' ? data.id : nested;
+  return typeof id === 'string' && id ? id.slice(0, 200) : null;
 }
 
 export async function applyEmailLogDeliveryEvent(args: {
@@ -161,7 +176,6 @@ export function resendLastEventToStatus(
     case 'complained':
       return 'complained';
     case 'failed':
-    case 'delivery_delayed':
       return 'failed';
     case 'sent':
       return 'provider_accepted';
@@ -176,6 +190,9 @@ export async function reconcileEmailLogFromResend(
 ): Promise<{ updated: boolean; status?: EmailLogStatus }> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) return { updated: false };
+  const provider = process.env.EMAIL_PROVIDER?.toLowerCase();
+  // Only Resend exposes a per-message status API; SES truth arrives via SNS.
+  if (provider === 'ses' || provider === 'aws-ses') return { updated: false };
   const row = await prisma.emailLog.findUnique({
     where: { id: logId },
     select: { providerMessageId: true, status: true },
@@ -188,6 +205,7 @@ export async function reconcileEmailLogFromResend(
       `https://api.resend.com/emails/${encodeURIComponent(row.providerMessageId)}`,
       {
         headers: { Authorization: `Bearer ${apiKey}` },
+        signal: AbortSignal.timeout(RECONCILE_FETCH_TIMEOUT_MS),
       }
     );
   } catch {
@@ -203,6 +221,7 @@ export async function reconcileEmailLogFromResend(
   const next = resendLastEventToStatus(body.last_event);
   if (!next || next === row.status) return { updated: false, status: row.status };
   const now = new Date();
+  try {
   await prisma.emailLog.update({
     where: { id: logId },
     data: {
@@ -215,14 +234,33 @@ export async function reconcileEmailLogFromResend(
       providerResponse: body as Prisma.InputJsonValue,
     },
   });
+  } catch (error) {
+    reportAuditWriteFailure(error, 'reconcile');
+    return { updated: false };
+  }
   return { updated: true, status: next };
 }
+
+const RECONCILE_FETCH_TIMEOUT_MS = 5000;
+const RECONCILE_MIN_INTERVAL_MS = 60 * 1000;
+// Resend's default API limit is 2 req/s; stay well under it.
+const RECONCILE_REQUEST_GAP_MS = 600;
+let lastReconcileStartedAt = 0;
 
 export async function reconcileRecentEmailLogs(args?: {
   limit?: number;
   fetchImpl?: typeof fetch;
+  now?: number;
+  gapMs?: number;
 }) {
-  const limit = args?.limit ?? 40;
+  const startedAt = args?.now ?? Date.now();
+  if (startedAt - lastReconcileStartedAt < RECONCILE_MIN_INTERVAL_MS) {
+    return { scanned: 0, updated: 0, throttled: true as const };
+  }
+  lastReconcileStartedAt = startedAt;
+  const limit = Math.min(args?.limit ?? 20, 20);
+  const gapMs = args?.gapMs ?? RECONCILE_REQUEST_GAP_MS;
+  try {
   const rows = await prisma.emailLog.findMany({
     where: {
       providerMessageId: { not: null },
@@ -234,11 +272,18 @@ export async function reconcileRecentEmailLogs(args?: {
     select: { id: true },
   });
   let updated = 0;
-  for (const row of rows) {
+  for (const [index, row] of rows.entries()) {
+    if (index > 0 && gapMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, gapMs));
+    }
     const result = await reconcileEmailLogFromResend(row.id, args?.fetchImpl);
     if (result.updated) updated += 1;
   }
   return { scanned: rows.length, updated };
+  } catch (error) {
+    reportAuditWriteFailure(error, 'reconcile');
+    return { scanned: 0, updated: 0 };
+  }
 }
 
 export type EmailLogDuplicateFlags = Map<string, number>;
@@ -265,10 +310,13 @@ export async function duplicateCountsForLogs(
         },
       ],
     },
-    select: { kind: true, to: true, dedupeKey: true, createdAt: true },
+    select: { id: true, kind: true, to: true, dedupeKey: true, createdAt: true, status: true },
   });
+  const failedIds = new Set(peers.filter((p) => p.status === 'failed').map((p) => p.id));
   for (const log of logs) {
+    if (failedIds.has(log.id)) continue;
     const count = peers.filter((p) => {
+      if (p.status === 'failed') return false;
       if (log.dedupeKey && p.dedupeKey === log.dedupeKey) return true;
       if (p.to === log.to && p.kind === log.kind) {
         const delta = Math.abs(p.createdAt.getTime() - log.createdAt.getTime());
@@ -322,6 +370,10 @@ export async function emailLogSummaryCounts(now = new Date()) {
     stuckTriggered,
     duplicates,
   };
+}
+
+export function resetReconcileThrottleForTests() {
+  lastReconcileStartedAt = 0;
 }
 
 export { DUPLICATE_WINDOW_MS, STUCK_TRIGGERED_MS };

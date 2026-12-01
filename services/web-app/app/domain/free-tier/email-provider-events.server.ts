@@ -122,6 +122,19 @@ function reasonFromSesNotification(message: string): {
   return null;
 }
 
+function sesAuditStatus(
+  message: string,
+  reason: 'bounced' | 'failed'
+): 'bounced' | 'failed' | 'complained' {
+  try {
+    const parsed = JSON.parse(message) as { notificationType?: string; eventType?: string };
+    if ((parsed.notificationType ?? parsed.eventType) === 'Complaint') return 'complained';
+  } catch {
+    // fall through
+  }
+  return reason;
+}
+
 export async function handleInboundEmailEvent(args: {
   rawBody: string;
   headers: Headers;
@@ -157,20 +170,19 @@ export async function handleInboundEmailEvent(args: {
       });
       return { status: 200, body: { received: true } };
     }
-    if (event.type === 'email.complained' && providerMessageId) {
-      await applyEmailLogDeliveryEvent({
-        providerMessageId,
-        status: 'complained',
-      });
-      return { status: 200, body: { received: true } };
-    }
     const reason = reasonFromResendType(event.type);
     if (!reason || !providerMessageId) {
       return { status: 200, body: { ignored: true } };
     }
+    // Complaints keep flowing into the existing undeliverable handling below.
     await applyEmailLogDeliveryEvent({
       providerMessageId,
-      status: reason === 'bounced' ? 'bounced' : 'failed',
+      status:
+        event.type === 'email.complained'
+          ? 'complained'
+          : reason === 'bounced'
+            ? 'bounced'
+            : 'failed',
     });
     const result = await record({
       providerMessageId,
@@ -243,7 +255,7 @@ export async function handleInboundEmailEvent(args: {
   }
   await applyEmailLogDeliveryEvent({
     providerMessageId: ses.providerMessageId,
-    status: ses.reason === 'bounced' ? 'bounced' : 'failed',
+    status: sesAuditStatus(message.Message ?? '', ses.reason),
   });
   const result = await record(ses);
   if (!result.teacherNotified && !result.skipped) {
