@@ -129,6 +129,8 @@ export const LESSON_PLANNER_CONTEXT_TOOLS_FLAG = 'lesson_planner_context_tools' 
 export const LESSON_PLANNER_FOUND_PICTURES_FLAG = 'lesson_planner_found_pictures' as const;
 /** Rules by genre (Nov 28): the planner gets the rules for every lesson, plus its genre's own set. */
 export const LESSON_PLANNER_GENRE_RULES_FLAG = 'lesson_planner_genre_rules' as const;
+/** Something to see while the lesson loads (Dec 1): what Yawp! finds, and the outline first. */
+export const LESSON_PLANNER_PROGRESSIVE_FLAG = 'lesson_planner_progressive' as const;
 
 /**
  * The teacher's own deck flags as they apply (Nov 1): keeping the deck needs
@@ -417,6 +419,11 @@ export const FEATURE_FLAGS = {
     label: 'Lesson Planner: rules by genre',
     description:
       'Rules for every lesson, plus a set for each genre (Kevin, Nov 28). Yawp! reads which kind of lesson a request is (novel, play, poem, short story, speech or essay, memoir, writing, grammar, research, seminar, unit) and gives the planner that genre’s own rules, and tells it which general rules do not apply to it (a world slide in a grammar lesson, pictures in a seminar). Off: every lesson gets the same rules, as before.',
+  },
+  [LESSON_PLANNER_PROGRESSIVE_FLAG]: {
+    label: 'Lesson Planner: the outline first, and what it finds while it writes',
+    description:
+      'Something to see while a lesson loads (Kevin, Dec 1). Under the progress bar, short sentences say what Yawp! has found (class starters, a companion poem, a Lounge deck, then the checks and pictures), each fading in and out. About ten seconds in, the outline appears: the title and the steps with their minutes. When the lesson is ready, the teacher opens it from the outline. Off: the progress bar alone, and the lesson when it is ready, as before.',
   },
   [CLASS_CODE_UNIQUE_FLAG]: {
     label: 'Unique class codes',

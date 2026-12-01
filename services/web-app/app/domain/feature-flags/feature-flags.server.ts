@@ -25,6 +25,7 @@ import {
   LESSON_PLANNER_CONTEXT_TOOLS_FLAG,
   LESSON_PLANNER_FOUND_PICTURES_FLAG,
   LESSON_PLANNER_GENRE_RULES_FLAG,
+  LESSON_PLANNER_PROGRESSIVE_FLAG,
   deckUploadFlags,
   LESSON_PLANNER_TEACH_NOTES_FLAG,
   LESSON_PLANNER_LIBRARY_V2_FLAG,
@@ -329,6 +330,7 @@ export async function getLessonPlannerReviewFlags(
     contextTools,
     foundPictures,
     genreRules,
+    progressive,
   ] = await Promise.all([
     isFeatureFlagEnabled(LESSON_PLANNER_INTAKE_V2_FLAG, orgId),
     isFeatureFlagEnabled(LESSON_PLANNER_STACK_V2_FLAG, orgId),
@@ -355,6 +357,7 @@ export async function getLessonPlannerReviewFlags(
     isFeatureFlagEnabled(LESSON_PLANNER_CONTEXT_TOOLS_FLAG, orgId),
     isFeatureFlagEnabled(LESSON_PLANNER_FOUND_PICTURES_FLAG, orgId),
     isFeatureFlagEnabled(LESSON_PLANNER_GENRE_RULES_FLAG, orgId),
+    isFeatureFlagEnabled(LESSON_PLANNER_PROGRESSIVE_FLAG, orgId),
   ]);
   const deckFlags = deckUploadFlags({ uploads, uploadPictures, teachMySlides, refreshMyDeck });
   // The panel shows the stack v2 list; without stack v2 it has nothing to show.
@@ -391,6 +394,8 @@ export async function getLessonPlannerReviewFlags(
     foundPictures: foundPictures && contextTools && deckKitV4 && deckGallery && deckV2,
     // Rules by genre (Nov 28): needs nothing else.
     genreRules,
+    // The outline first, and what it finds while it writes (Dec 1): needs nothing else.
+    progressive,
   };
 }
 
@@ -442,6 +447,8 @@ export type LessonPlannerReviewFlags = {
   foundPictures: boolean;
   /** Rules for every lesson, plus its genre's own set (Nov 28). */
   genreRules: boolean;
+  /** The outline first, and what it finds while it writes (Dec 1). */
+  progressive: boolean;
 };
 
 /** Yawp! Lesson Planner for teachers at the given school. */

@@ -94,6 +94,8 @@ export const LESSON_PLANNER_REVIEW_FLAG_SETTINGS = [
   'feature_flag.lesson_planner_found_pictures',
   // Rules by genre (Nov 28).
   'feature_flag.lesson_planner_genre_rules',
+  // The outline first, and what it finds while it writes (Dec 1).
+  'feature_flag.lesson_planner_progressive',
 ] as const;
 
 /**

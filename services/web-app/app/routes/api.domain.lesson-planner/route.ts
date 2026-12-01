@@ -75,6 +75,8 @@ import { COMPANION_TEXTS } from '~/domain/lesson-planner/companion-texts-data';
 import { clipAskedNotGiven, companionWritingProblems, withBuiltForWhenNotAsked } from '~/domain/lesson-planner/companion-lesson-checks';
 import { chapterAsked, knownLineProblems } from '~/domain/lesson-planner/known-lines';
 import { withFictionalPlaces, withoutFlaggedPins } from '~/domain/lesson-planner/map-pins';
+import { foundFromChecks, foundFromTool } from '~/domain/lesson-planner/planning-found';
+import { OUTLINE_SCHEMA, outlineFor, outlineWanted } from '~/domain/lesson-planner/lesson-outline.server';
 import { needsRubric, RUBRIC_SCHEMA, rubricFor, withRubric, withUntaughtNote } from '~/domain/lesson-planner/unit-rubric.server';
 import { claimStartersIn, STARTER_QUESTIONS_SCHEMA, starterQuestionsFor, withStarterQuestions } from '~/domain/lesson-planner/starter-questions.server';
 import { needsWorldSlide, WORLD_SLIDE_SCHEMA, withWorldScenesPictured, withWorldSlideAdded, worldSlideFor } from '~/domain/lesson-planner/world-slide.server';
@@ -228,7 +230,7 @@ type TurnOutcome = { status: number; payload: Record<string, unknown> };
 
 /** Newline-delimited JSON: one event per line, read as it arrives. */
 function progressStream(
-  run: (report: (progress: PlanningProgress) => void) => Promise<TurnOutcome>
+  run: (report: (progress: PlanningProgress) => void, emit: (event: Record<string, unknown>) => void) => Promise<TurnOutcome>
 ): Response {
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -248,10 +250,17 @@ function progressStream(
         if (Date.now() - last >= HEARTBEAT_MS) write({ type: 'keepalive' });
       }, HEARTBEAT_MS);
       try {
-        const outcome = await run((progress) => {
-          last = Date.now();
-          write({ type: 'progress', ...progress });
-        });
+        const outcome = await run(
+          (progress) => {
+            last = Date.now();
+            write({ type: 'progress', ...progress });
+          },
+          // What it found, and the outline (Dec 1): any other event, as it comes.
+          (event) => {
+            last = Date.now();
+            write(event);
+          }
+        );
         write({ type: 'done', ...outcome });
       } catch {
         // The turn threw somewhere it was not expected to. The teacher still
@@ -640,6 +649,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
       contextTools,
       foundPictures,
       genreRules,
+      progressive,
       uploads: uploadsOn,
       teachMySlides,
       refreshMyDeck,
@@ -835,9 +845,26 @@ async function turnAction({ request }: ActionFunctionArgs) {
      * plain path it is a no-op.
      */
     async function runTurn(
-      report: (progress: PlanningProgress) => void
+      report: (progress: PlanningProgress) => void,
+      emit: (event: Record<string, unknown>) => void = () => {}
     ): Promise<TurnOutcome> {
       let reply: string;
+      // Something to see while it writes (Dec 1): what it found, as it finds it.
+      const found = (text: string | null) => {
+        if (progressive && text) emit({ type: 'found', text });
+      };
+      // The outline first, written beside the lesson and shown when it is ready.
+      let lessonReady = false;
+      if (progressive && outlineWanted(turn.message, { cardDue: Boolean(askPurpose) })) {
+        const askOutline = factCheckCall(
+          () => ({ organizationId: ctx.organizationId, membershipId: ctx.membershipId, route: 'routes/api.domain.lesson-planner', requestId: crypto.randomUUID(), ipHash: computeIpHash(request) }),
+          { schema: OUTLINE_SCHEMA as unknown as Record<string, unknown>, feature: 'lesson-planner-outline', maxTokens: 900, timeoutMs: 25_000 }
+        );
+        const asked = [...askedSoFar].reverse().join('\n\n');
+        void outlineFor(asked, askOutline).then((outline) => {
+          if (outline && !lessonReady) emit({ type: 'outline', outline });
+        });
+      }
       let toolRound = 0;
       // What the teacher is told while they wait: the lookup in hand, then
       // "Writing the lesson" once the lookups have stopped (bot test, Nov 19).
@@ -888,6 +915,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
               if (name === UPLOAD_TOOL.name) return JSON.stringify(readUploadPart(sources, input));
               const result = await handleLessonPlannerToolCall(name, input, ctx);
               for (const link of collectToolLinks(result)) toolLinks.add(link);
+              found(foundFromTool(name, result));
               return result;
             } finally {
               clock.lookedUp();
@@ -941,6 +969,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
       // few seconds after the last lookup; this is for a reply that came
       // back sooner than that.
       clock.writing();
+      lessonReady = true;
       // A blank the planner ran on for pages is a short blank (Nov 22).
       reply = withoutRunawayBlanks(reply);
 
@@ -1023,6 +1052,12 @@ async function turnAction({ request }: ActionFunctionArgs) {
         reply = companions.reply;
         const quoted = await checkQuotes(reply);
         reply = quoted.reply;
+        for (const said of foundFromChecks({
+          checkedAgainst: against.kind === 'pages' ? 'your pages' : quoted.work ? `Yawp!'s copy of ${quoted.work.title}` : null,
+          verified: quoted.verified.length,
+          corrected: quoted.corrections.length,
+        }))
+          found(said);
         const attribution = () => ({
           organizationId: ctx.organizationId,
           membershipId: ctx.membershipId,
@@ -1156,6 +1191,14 @@ async function turnAction({ request }: ActionFunctionArgs) {
         const excerpts = checkedWork && !checkedWork.verifyOnly ? withExcerptsFromSource(reply, checkedSource) : { reply, rewritten: 0 };
         reply = excerpts.reply;
         if (world) reply = withWorldSlideAdded(reply, world);
+        for (const said of foundFromChecks({
+          factsCorrected: facts.applied.length,
+          repaired,
+          worldSlide: world && typeof world.title === 'string' ? world.title : null,
+          startersAsked: starterQuestions?.questions.length ?? 0,
+          exitTicketsAdded: exitTickets.length,
+        }))
+          found(said);
         reply = withStarterQuestions(reply, starterQuestions);
         // The card was due and the lesson came without it: it says so (D2, Nov 30).
         reply = withBuiltForWhenNotAsked(reply, Boolean(askPurpose));
@@ -1273,6 +1316,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
             }
           );
           reply = pictured.reply;
+          for (const said of foundFromChecks({ pictures: pictured.ids.length })) found(said);
           // A world slide shows what was found, never empty boxes (Nov 29).
           if (genreRules) reply = withWorldScenesPictured(reply);
           foundPictureIds.push(...pictured.ids);
@@ -1536,9 +1580,9 @@ async function turnAction({ request }: ActionFunctionArgs) {
     // last line; the plain turn is byte-for-byte what it always was, so the
     // client can stop asking for the stream at any time.
     if (turn.stream === '1') {
-      const response = progressStream(async (progress) => {
+      const response = progressStream(async (progress, emit) => {
         try {
-          return await runTurn(progress);
+          return await runTurn(progress, emit);
         } finally {
           if (reservation) await failMonthlyOperation(reservation);
         }

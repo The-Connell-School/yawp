@@ -139,6 +139,8 @@ import {
   PlanningProgressBar,
   type PlanningProgressState,
 } from '~/components/ai-chat/planning-progress-bar';
+import { LessonOutlineCard, type LessonOutlineView } from '~/components/ai-chat/lesson-outline-card';
+import { PlanningFoundTicker } from '~/components/ai-chat/planning-found-ticker';
 import { PLANNING_PROGRESS_START } from '~/domain/lesson-planner/planning-progress';
 import { cleanLessonTitle } from '~/domain/lesson-planner/lesson-title';
 
@@ -535,6 +537,10 @@ export default function LessonPlannerRoute() {
     null
   );
   const [progress, setProgress] = useState<PlanningProgressState | null>(null);
+  // Something to see while it writes (Dec 1): what it found, and the outline,
+  // from which the teacher opens the full lesson when it is ready.
+  const [foundItems, setFoundItems] = useState<string[]>([]);
+  const [outline, setOutline] = useState<{ view: LessonOutlineView; messageId: string | null; open: boolean } | null>(null);
 
   const [messages, setMessages] = useState<ChatMessage[]>(
     selectedConversation?.messages ?? []
@@ -1083,6 +1089,8 @@ export default function LessonPlannerRoute() {
     });
 
     setProgress(PLANNING_PROGRESS_START);
+    setFoundItems([]);
+    setOutline(null);
     let landed: LessonPlannerActionData | null = null;
     let heard = false;
     try {
@@ -1147,6 +1155,11 @@ export default function LessonPlannerRoute() {
           }
           if (event.type === 'progress') {
             setProgress({ label: event.label, fraction: event.fraction });
+          } else if (event.type === 'found' && typeof event.text === 'string') {
+            const text: string = event.text;
+            setFoundItems((items) => [...items, text]);
+          } else if (event.type === 'outline' && event.outline && Array.isArray(event.outline.steps)) {
+            setOutline({ view: event.outline as LessonOutlineView, messageId: null, open: false });
           } else if (event.type === 'done') {
             landed = event.payload as LessonPlannerActionData;
           }
@@ -1160,11 +1173,39 @@ export default function LessonPlannerRoute() {
       setProgress(null);
     }
 
+    // The outline opens the lesson it previewed; a reply that is a question
+    // card, or no lesson at all, leaves no outline behind (Dec 1).
+    const outlined = landed?.reply && landed.messageId && !/```yawp-ask\b/.test(landed.reply) ? landed.messageId : null;
+    setOutline((current) => (current && outlined ? { ...current, messageId: outlined } : null));
     // Heard from, then no lesson: the planner stopped, not the connection.
     setStreamed(landed ?? { error: heard ? PLANNER_UNFINISHED : PLANNER_UNREACHABLE });
     // The loader owns the lesson list and which unit days are built, and the
     // fetcher would have refreshed both for us.
     if (landed?.reply || landed?.conversationId) revalidator.revalidate();
+  }
+
+  /**
+   * Open the lesson the outline previewed, at a step when one is given: the
+   * first heading in the lesson that starts like the step's title, or the top.
+   */
+  function openFromOutline(messageId: string, step?: string) {
+    setOutline((current) => (current ? { ...current, open: true } : current));
+    const words = (step ?? '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter((word) => word.length > 2).slice(0, 3);
+    window.requestAnimationFrame(() =>
+      window.requestAnimationFrame(() => {
+        const box = document.getElementById(`lp-message-${messageId}`);
+        if (!box) return;
+        const headings = Array.from(box.querySelectorAll('h1, h2, h3, h4, strong'));
+        const match = words.length
+          ? headings.find((heading) => {
+              const text = (heading.textContent ?? '').toLowerCase();
+              return words.every((word) => text.includes(word));
+            })
+          : null;
+        const target = (match ?? box.firstElementChild) as HTMLElement | null;
+        target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      })
+    );
   }
 
   const hasMessages = messages.length > 0;
@@ -1381,9 +1422,13 @@ export default function LessonPlannerRoute() {
                 sources={sources}
               />
             ) : (
-              messages.map((message, index) => (
+              messages.map((message, index) =>
+                // The lesson that just landed waits behind its outline until the teacher opens it (Dec 1).
+                reviewFlags.progressive && outline && !outline.open && message.id && outline.messageId === message.id ? (
+                  <LessonOutlineCard key={message.id} outline={outline.view} ready onOpen={(step) => openFromOutline(message.id!, step)} />
+                ) : (
+                <div key={message.id ?? index} id={message.id ? `lp-message-${message.id}` : undefined} className="contents">
                 <MessageBubble
-                  key={message.id ?? index}
                   message={message}
                   isLast={index === messages.length - 1}
                   isOpeningReply={index === firstAssistantIndex}
@@ -1424,7 +1469,9 @@ export default function LessonPlannerRoute() {
                   stackHasPieces={keptCount > 0}
                   disabled={isSending}
                 />
-              ))
+                </div>
+                )
+              )
             )}
             {/* "Rework it, or keep it as is?" for an uploaded deck, in the
                 conversation under the planner's reply (Brian, Nov 4). */}
@@ -1442,7 +1489,11 @@ export default function LessonPlannerRoute() {
             {isSending &&
             pendingSubmission?.conversationKey === conversationKey ? (
               progress ? (
-                <PlanningProgressBar progress={progress} />
+                <div className="flex w-full flex-col gap-3">
+                  <PlanningProgressBar progress={progress} />
+                  {reviewFlags.progressive ? <PlanningFoundTicker items={foundItems} /> : null}
+                  {reviewFlags.progressive && outline ? <LessonOutlineCard outline={outline.view} ready={false} /> : null}
+                </div>
               ) : (
                 <div
                   className="lp-status-planning flex items-center"
