@@ -113,6 +113,7 @@ import { hidePromptIds } from '~/domain/lesson-planner/prompt-ids';
 import { teacherFacingMarkdown } from '~/domain/lesson-planner/step-type-tags';
 import { overTime, planMinutes } from '~/domain/lesson-planner/plan-timing';
 import { readPlanSteps, readStepHeading, splitAtStepHeadings } from '~/domain/lesson-planner/plan-steps';
+import { outlineFromLesson } from '~/domain/lesson-planner/outline-from-lesson';
 import { SegmentToggle } from '~/components/lesson-planner/segment-toggle';
 import { TEMPLATE_DAYS, TEMPLATE_SLOTS, type LessonTemplate } from '~/domain/lesson-planner/lesson-templates';
 import { TemplateChip, TemplateList } from './template-picker';
@@ -1176,7 +1177,10 @@ export default function LessonPlannerRoute() {
     // The outline opens the lesson it previewed; a reply that is a question
     // card, or no lesson at all, leaves no outline behind (Dec 1).
     const outlined = landed?.reply && landed.messageId && !/```yawp-ask\b/.test(landed.reply) ? landed.messageId : null;
-    setOutline((current) => (current && outlined ? { ...current, messageId: outlined } : null));
+    // The sketch becomes the lesson's own title and steps, so each step opens
+    // exactly that step.
+    const reply = landed?.reply ?? '';
+    setOutline((current) => (current && outlined ? { ...current, view: outlineFromLesson(current.view, reply), messageId: outlined } : null));
     // Heard from, then no lesson: the planner stopped, not the connection.
     setStreamed(landed ?? { error: heard ? PLANNER_UNFINISHED : PLANNER_UNREACHABLE });
     // The loader owns the lesson list and which unit days are built, and the
@@ -1195,13 +1199,13 @@ export default function LessonPlannerRoute() {
       window.requestAnimationFrame(() => {
         const box = document.getElementById(`lp-message-${messageId}`);
         if (!box) return;
-        const headings = Array.from(box.querySelectorAll('h1, h2, h3, h4, strong'));
-        const match = words.length
-          ? headings.find((heading) => {
-              const text = (heading.textContent ?? '').toLowerCase();
-              return words.every((word) => text.includes(word));
-            })
-          : null;
+        // The lesson's step headings first, then anything bold.
+        const find = (selector: string) =>
+          Array.from(box.querySelectorAll(selector)).find((heading) => {
+            const text = (heading.textContent ?? '').toLowerCase();
+            return words.every((word) => text.includes(word));
+          });
+        const match = words.length ? (find('h2, h3') ?? find('h1, h4, strong')) : null;
         const target = (match ?? box.firstElementChild) as HTMLElement | null;
         target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       })
