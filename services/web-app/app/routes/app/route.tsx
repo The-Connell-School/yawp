@@ -563,6 +563,14 @@ export default function Route() {
           />
         </div>
         <div className="flex shrink-0 flex-col justify-end">
+          {guidedTours && !isReadOnlyImpersonation ? (
+            <TourThisPageButton
+              navExpanded={navExpanded}
+              onClick={() => setIsMobileNavOpen(false)}
+              waitingForApproval={guidedTours.waitingForApproval}
+              audience={guidedTours.audience}
+            />
+          ) : null}
           <AppNavNeedHelp
             navExpanded={navExpanded}
             isStudent={schoolYearScope.isStudent}
@@ -675,23 +683,12 @@ export default function Route() {
                   />
                 </div>
               ) : null}
-              {guidedTours && !isReadOnlyImpersonation ? (
-                <div className="border-b p-1 empty:hidden">
-                  <TourThisPageButton
-                    variant="menu"
-                    navExpanded={navExpanded}
-                    className="w-full justify-start gap-2 rounded-lg"
-                    onClick={() => {
-                      setIsSettingsMenuOpen(false);
-                      setIsMobileNavOpen(false);
-                    }}
-                    waitingForApproval={guidedTours.waitingForApproval}
-                    audience={guidedTours.audience}
-                  />
-                  {/* Reset is refused until approval: only the waiting tour is saved. */}
-                  {!guidedTours.waitingForApproval ? (
-                    <RestartToursButton className="w-full justify-start gap-2 rounded-lg" />
-                  ) : null}
+              {/* Reset is refused until approval: only the waiting tour is saved. */}
+              {guidedTours &&
+              !guidedTours.waitingForApproval &&
+              !isReadOnlyImpersonation ? (
+                <div className="border-b p-1">
+                  <RestartToursButton className="w-full justify-start gap-2 rounded-lg" />
                 </div>
               ) : null}
               <Form action="/auth/logout" method="POST" className="p-1">
