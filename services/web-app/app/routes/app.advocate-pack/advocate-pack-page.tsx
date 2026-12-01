@@ -1,10 +1,13 @@
 import { Link } from 'react-router';
 import { X } from 'lucide-react';
-import { FULL_ACCESS_CONTACT } from '~/components/free-account-usage';
+import { EmailOptionsMenu } from '~/components/free-tier/email-options-menu';
+
+export const ADVOCATE_PACK_CONTACT_EMAIL = 'hello@yawp.school';
 
 /**
- * "Share with a colleague" opens this page. It has to be closable: teachers
- * treated it as a popup and had no way back except the browser.
+ * The dashboard's "Get the Advocate Pack" button opens this page. It has to
+ * be closable: teachers treated it as a popup and had no way back except the
+ * browser. Referring a colleague is a separate action on the dashboard.
  */
 export function AdvocatePackPage() {
   return (
@@ -26,19 +29,33 @@ export function AdvocatePackPage() {
           <p className="mt-3 text-muted-foreground">
             The Advocate Pack PDF is coming soon.
           </p>
-          <p className="mt-4">Unlimited with a site license</p>
-          <a
-            className="mt-4 inline-block text-link underline"
-            href={FULL_ACCESS_CONTACT}
-          >
-            Need more? Talk to us
-          </a>
-        </div>
-        <div className="rounded-xl border bg-popover p-6">
-          <h2 className="text-xl font-semibold">Refer a colleague</h2>
-          <p className="mt-3 text-muted-foreground">
-            Referrals are coming soon.
-          </p>
+          <EmailOptionsMenu
+            heading="Talk to us"
+            description={
+              <>
+                Email{' '}
+                <span className="font-medium text-foreground">
+                  {ADVOCATE_PACK_CONTACT_EMAIL}
+                </span>{' '}
+                and we&rsquo;ll get back to you quickly.
+              </>
+            }
+            draft={{
+              to: ADVOCATE_PACK_CONTACT_EMAIL,
+              subject: 'More access to Yawp!',
+            }}
+            copyText={ADVOCATE_PACK_CONTACT_EMAIL}
+            copyLabel="Copy email address"
+            testId="advocate-pack-talk-to-us-menu"
+            trigger={
+              <button
+                type="button"
+                className="mt-4 inline-block border-0 bg-transparent p-0 text-link underline"
+              >
+                Need more? Talk to us
+              </button>
+            }
+          />
         </div>
       </div>
     </section>

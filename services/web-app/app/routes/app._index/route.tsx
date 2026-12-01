@@ -1,8 +1,8 @@
+import { FreeTierAnnouncements } from '~/components/free-tier/free-tier-announcements';
 import {
   useFreeAccountUsage,
   FreeAssignmentTiles,
   FreeAccountChecklist,
-  AdvocatePackEntry,
 } from '~/components/free-account-usage';
 import {
   freeTierShowAdvocatePack,
@@ -628,15 +628,9 @@ export default function AppRoute() {
     );
     const welcomeName = teacherFirstName(user.name ?? 'Teacher');
     // Getting started sits beside the first class card in both locked preview
-    // and the approved free tier, so approval doesn't move it. The rail carries
-    // the pending card while locked and the advocate pack once approved.
-    const freeAccountRail = !freeUsage
-      ? null
-      : locked ? null : freeTierShowAdvocatePack(freeUsage) ? (
-          <div className="space-y-5" data-testid="free-account-rail">
-            <AdvocatePackEntry />
-          </div>
-        ) : null;
+    // and the approved free tier, so approval doesn't move it. Once the
+    // teacher has graded, that same slot becomes a small announcements tile
+    // (refer a colleague, Advocate Pack) instead of a full-width banner.
     const lockedPendingBanner = locked ? (
       <LockedDashboardPendingCard includeTourAnchor />
     ) : null;
@@ -648,6 +642,8 @@ export default function AppRoute() {
         usage={freeUsage}
         classStarterAssignmentTypeId={classStarterType?.id}
       />
+    ) : freeTierShowAdvocatePack(freeUsage) ? (
+      <FreeTierAnnouncements onlyClass={data.teacherClassCards.length === 1} />
     ) : null;
 
     const dashboardSections = (
@@ -743,7 +739,6 @@ export default function AppRoute() {
       >
         <TeacherDashboardColumns
           pendingBanner={lockedPendingBanner}
-          advocateRail={freeAccountRail}
           welcome={
             <h1 className="locked-home-welcome">
               Welcome, {welcomeName}!
