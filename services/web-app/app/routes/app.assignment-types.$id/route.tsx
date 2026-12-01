@@ -1182,6 +1182,9 @@ export default function AppAssignmentTypesIdRoute() {
         // The tutor toggle is back on exit tickets (Brian, Nov 24), so the
         // page keeps its "Tutor off or on?" paragraph.
         exitTicketNoTutor: false,
+        // Landing copy replaced AboutExitTicket on this type, so v2 scoring
+        // (points, not bands) has to be said here when the flag is on.
+        exitTicketGradingV2: data.exitTicketRevisedBuilderEnabled,
       })
     : null;
   const isApHistoryAssignmentType =

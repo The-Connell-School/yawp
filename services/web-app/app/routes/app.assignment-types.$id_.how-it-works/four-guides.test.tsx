@@ -293,6 +293,16 @@ describe('the Exit Ticket guide', () => {
     expect(wont).toContain('Show a student a grade before you release it.');
   });
 
+  it('with grading v2, will / how-it-works say points, not the four-band scale', () => {
+    const root = render(<ExitTicketGuide pagePath={PAGE} gradingV2 />);
+    const text = root.textContent ?? '';
+    const will = root.querySelector('[data-testid="guide-will"]')?.textContent ?? '';
+    expect(text).toContain('whole points (default 5), not the old four-band Understanding scale');
+    expect(will).toContain('whole-point score out of the total you set');
+    expect(will).toContain('not the old four-band Understanding scale');
+    expect(will).not.toContain('suggest a score and a comment for you to review');
+  });
+
   it('ends with the way back to Exit Ticket', () => {
     const root = render(<ExitTicketGuide pagePath={PAGE} />);
     const back = [...root.querySelectorAll('a')].filter((a) => a.getAttribute('href') === PAGE);

@@ -15,6 +15,7 @@ import { assignmentTypeHasHowItWorksGuide } from '~/domain/assignment-types/assi
 import { assignmentTypeAvailableForTeacher } from '~/domain/assignment-types/available-for-teacher.server';
 import { howItWorksGuideFor } from '~/domain/assignment-types/how-it-works-guide';
 import { EXIT_TICKET_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/exit-ticket';
+import { isExitTicketGradingV2RolloutEnabled } from '~/domain/assignment-types/exit-ticket-grading-v2-gate.server';
 import { getAssignmentTypeLandingFlags } from '~/domain/assignment-types/landing-page-gate.server';
 import { LOCKED_PREVIEW_APP_HOME } from '~/domain/free-tier/locked-preview';
 import { userHasPendingFreeTierTeachingLock } from '~/domain/free-tier/locked-preview.server';
@@ -130,6 +131,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       teachingLocked,
       howToTeachAssetsLocked,
       siteLicenseLocked,
+      gradingV2: await isExitTicketGradingV2RolloutEnabled(),
     };
   }
   const titleGuide = howItWorksGuideFor(assignmentType.title);
@@ -219,6 +221,7 @@ function HowItWorksGuide({
         pagePath={data.pagePath}
         teachingLocked={data.teachingLocked}
         howToTeachAssetsLocked={data.howToTeachAssetsLocked}
+        gradingV2={data.gradingV2}
       />
     );
   }

@@ -847,16 +847,33 @@ export function enabledLandingPageKey(
 }
 
 /**
+ * Landing copy when `exit-ticket-grading-v2` is on. The type page now uses
+ * Brian's short landing instead of AboutExitTicket, so this is the place
+ * teachers actually read how scoring works. Keep it short: the Exit Ticket
+ * landing is deliberately a couple hundred words.
+ */
+export const EXIT_TICKET_GRADING_V2_LANDING_LINE =
+  "**Grading is optional.** When you turn it on, scores are whole points out of the total you set (default 5), not the old four-band Understanding scale. Leave it ungraded if you just want to see who got it.";
+
+/**
  * The page as a teacher gets it. With the revised exit ticket builder
  * (exit-ticket-grading-v2), exit tickets have no tutor, so the Exit Ticket
  * page says so where it used to say when to turn it on (Brian, Nov 17).
+ * When that same flag is on, the grading line also switches from "an easy
+ * grade" to whole points — the landing page replaced AboutExitTicket, and
+ * that About copy was the only place that said scores are points, not bands.
  */
 export function landingPageFor(
   key: LandingPageKey,
-  { exitTicketNoTutor }: { exitTicketNoTutor: boolean }
+  {
+    exitTicketNoTutor,
+    exitTicketGradingV2 = false,
+  }: { exitTicketNoTutor: boolean; exitTicketGradingV2?: boolean }
 ): LandingPage {
   const page = LANDING_PAGES[key];
-  if (key !== 'exit-ticket' || !exitTicketNoTutor) return page;
+  if (key !== 'exit-ticket' || (!exitTicketNoTutor && !exitTicketGradingV2)) {
+    return page;
+  }
   return {
     ...page,
     sections: page.sections.map((section) =>
@@ -864,12 +881,23 @@ export function landingPageFor(
         ? section
         : {
             ...section,
-            blocks: section.blocks.map((block) =>
-              block.type === 'paragraph' &&
-              block.text.startsWith('**Tutor off or on?**')
-                ? p(EXIT_TICKET_NO_TUTOR_LINE)
-                : block
-            ),
+            blocks: section.blocks.map((block) => {
+              if (
+                exitTicketNoTutor &&
+                block.type === 'paragraph' &&
+                block.text.startsWith('**Tutor off or on?**')
+              ) {
+                return p(EXIT_TICKET_NO_TUTOR_LINE);
+              }
+              if (
+                exitTicketGradingV2 &&
+                block.type === 'paragraph' &&
+                block.text.startsWith('**Grading is optional.**')
+              ) {
+                return p(EXIT_TICKET_GRADING_V2_LANDING_LINE);
+              }
+              return block;
+            }),
           }
     ),
   };
