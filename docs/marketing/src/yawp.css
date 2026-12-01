@@ -1,0 +1,117 @@
+/* Shared print styles for the Yawp! marketing PDFs (US Letter). */
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 500; src: url(fonts/cormorant-garamond-latin-500-normal.woff2); }
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 600; src: url(fonts/cormorant-garamond-latin-600-normal.woff2); }
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 700; src: url(fonts/cormorant-garamond-latin-700-normal.woff2); }
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 500; font-style: italic; src: url(fonts/cormorant-garamond-latin-500-italic.woff2); }
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 600; font-style: italic; src: url(fonts/cormorant-garamond-latin-600-italic.woff2); }
+@font-face { font-family: 'Roboto'; font-weight: 400; src: url(fonts/roboto-latin-400-normal.woff2); }
+@font-face { font-family: 'Roboto'; font-weight: 400; font-style: italic; src: url(fonts/roboto-latin-400-italic.woff2); }
+@font-face { font-family: 'Roboto'; font-weight: 500; src: url(fonts/roboto-latin-500-normal.woff2); }
+@font-face { font-family: 'Roboto'; font-weight: 700; src: url(fonts/roboto-latin-700-normal.woff2); }
+@font-face { font-family: 'Roboto Mono'; font-weight: 500; src: url(fonts/roboto-mono-latin-500-normal.woff2); }
+
+:root {
+  --green: #1f4d3a;
+  --green-mid: #577a6b;
+  --green-soft: #c7d3ce;
+  --green-wash: #e4eae7;
+  --page: #f7f5ee;
+  --card: #fffdf9;
+  --rule: #e6e2d6;
+  --ink: #3c3828;
+  --muted: #6b6758;
+  --sun: #ffd84d;
+  --serif: 'Cormorant Garamond', Georgia, serif;
+  --sans: Roboto, Arial, sans-serif;
+  --mono: 'Roboto Mono', monospace;
+}
+
+@page { size: 8.5in 11in; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: var(--sans); color: var(--ink); font-size: 10pt; line-height: 1.45; }
+
+.page {
+  width: 8.5in; height: 11in; position: relative; overflow: hidden;
+  background: var(--page); padding: 0.45in 0.6in 0.4in;
+  display: flex; flex-direction: column;
+  page-break-after: always;
+}
+.page:last-child { page-break-after: auto; }
+
+/* Wordmark: the black logo PNG used as a mask so it can take any colour. */
+.wordmark { display: inline-block; aspect-ratio: 1500 / 767; background: url(img/wordmark-green.png) no-repeat left center / contain; }
+.wordmark.light { background-image: url(img/wordmark-white.png); }
+
+.topbar { display: flex; align-items: center; justify-content: space-between; }
+.topbar .wordmark { height: 0.5in; }
+.eyebrow {
+  font-family: var(--mono); font-size: 7.5pt; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--green-mid);
+}
+.eyebrow .brand { text-transform: none; letter-spacing: 0.04em; }
+
+h1, h2, h3 { font-family: var(--serif); color: var(--green); font-weight: 600; line-height: 1.05; }
+h1 { font-size: 34pt; letter-spacing: -0.01em; }
+h1 em { font-style: italic; font-weight: 600; }
+h2 { font-size: 18pt; margin-bottom: 0.07in; }
+h3 { font-size: 14pt; margin-bottom: 0.03in; }
+.lede { font-size: 12pt; line-height: 1.5; color: var(--ink); max-width: 6.4in; }
+.muted { color: var(--muted); }
+.hl { background: linear-gradient(transparent 55%, var(--sun) 55%, var(--sun) 92%, transparent 92%); padding: 0 1px; }
+
+.card {
+  background: var(--card); border: 1px solid var(--rule); border-radius: 10px;
+  padding: 0.16in 0.18in;
+}
+.band {
+  background: var(--green); color: #fff; border-radius: 12px;
+  padding: 0.16in 0.24in;
+}
+.band h2, .band h3 { color: #fff; }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.16in; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.16in; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.16in; }
+
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); }
+.stats div { padding: 0 0.15in; border-left: 1px solid rgba(255,255,255,0.25); }
+.stats div:first-child { border-left: 0; padding-left: 0; }
+.stats dt { font-family: var(--serif); font-size: 26pt; font-weight: 700; line-height: 1; }
+.stats dd { font-size: 9pt; opacity: 0.85; margin-top: 3px; }
+
+.num {
+  width: 0.3in; height: 0.3in; border-radius: 50%; background: var(--green-wash);
+  color: var(--green); font-family: var(--serif); font-weight: 700; font-size: 13pt;
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+}
+
+.shot { border-radius: 8px; border: 1px solid var(--rule); display: block; width: 100%; object-fit: cover; object-position: top; }
+
+table.vs { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+table.vs th { font-family: var(--mono); font-size: 7.5pt; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 500; text-align: center; padding: 0 0 6px; }
+table.vs th.brand { text-transform: none; letter-spacing: 0.04em; color: var(--green); }
+table.vs td { padding: 6px 0; border-top: 1px solid var(--rule); }
+table.vs td.mark { text-align: center; width: 0.95in; font-size: 12pt; }
+.yes { color: var(--green); font-weight: 700; }
+.no { color: #b9b4a3; }
+
+blockquote { font-family: var(--serif); font-style: italic; font-size: 13.5pt; line-height: 1.25; color: var(--green); }
+figcaption { font-size: 8.5pt; color: var(--muted); margin-top: 4px; }
+
+.cta { display: flex; align-items: center; gap: 0.25in; }
+.cta a { color: #fff; text-decoration: none; }
+.btn {
+  display: inline-block; background: var(--sun); color: var(--green) !important; font-weight: 700;
+  border-radius: 999px; padding: 7px 16px; font-size: 10pt; text-decoration: none;
+}
+a { color: var(--green); }
+
+.foot {
+  margin-top: auto; padding-top: 0.12in; border-top: 1px solid var(--rule);
+  display: flex; justify-content: space-between; font-size: 7.5pt; color: var(--muted);
+}
+ul.ticks { list-style: none; }
+ul.ticks li { padding-left: 0.2in; position: relative; margin: 3px 0; }
+ul.ticks li::before { content: '✓'; position: absolute; left: 0; color: var(--green); font-weight: 700; }
+.band ul.ticks li::before { color: var(--sun); }
