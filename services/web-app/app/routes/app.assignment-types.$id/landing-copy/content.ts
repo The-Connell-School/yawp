@@ -83,7 +83,15 @@ export type LandingBlock =
    * (Pre-Writing, Thesis Statement): its slide deck and its tutorial video.
    * `lead` sits above it.
    */
-  | { type: 'lesson'; slug: YawpLessonSlug; lead?: string };
+  | { type: 'lesson'; slug: YawpLessonSlug; lead?: string }
+  /**
+   * A file for teachers to download, shown as its label beside a document
+   * icon, in the style of the Thesis-Driven Essay course's rubric link
+   * (Brian, Nov 25: the 5-Paragraph Essay's student rubric). `href` is under
+   * public/; `fileName` is what the download is saved as. Its extension
+   * names the format for screen readers: .docx is Word, .pdf is PDF.
+   */
+  | { type: 'download'; label: string; href: string; fileName: string };
 
 /**
  * What one step asks of students and how the Tutor helps, for the module
@@ -276,10 +284,10 @@ const PREWRITING: LandingPage = {
   key: 'prewriting',
   description: [
     p(
-      '**Step one of the critical essay writing process.** Start here, before students write a word of their essay.'
+      "**Step one of the Thesis-driven Essay writing process.** Start here, before students write a word of their essay. Note: This is a standalone pre-writing step for higher level essays. If you're teaching the 5-paragraph essay, the first module of that assignment type offers pre-writing specifically for that essay."
     ),
     p(
-      'Pre-writing may be the most important (and most overlooked) part of the writing process. Most students skip straight from the prompt to the essay, and it shows. They end up sorting out their ideas in the essay itself, which can result in a big, hot, rambling mess. Pre-writing is where students figure out what they actually think about the topic or prompt...*before they write their essay.* We promise: the writing they do before the actual writing of their essays will greatly improve the quality of their finished products (and the quality of your reading/grading experience)!'
+      'Pre-writing may be the most important (and most overlooked) part of the writing process. Most students skip straight from the prompt to the essay, and it shows. They end up sorting out their ideas in the essay itself, which can result in a big, hot, rambling mess. Pre-writing is where students figure out what they actually think about the topic or prompt...*before* they write their essay. We promise: the writing they do before the actual writing of their essays will greatly improve the quality of their finished products (and the quality of your reading/grading experience)!'
     ),
   ],
   sections: [
@@ -325,12 +333,13 @@ const PREWRITING: LandingPage = {
     // Kevin and Brian, Nov 11: "Have your own prompt? Click New above…" is
     // gone (How it works says it), and the note is its own box. The library
     // follows it, with nothing loose in between.
+    // Brian, Nov 27: prompts about literature are open too.
     {
       id: 'philosophy',
       heading: PHILOSOPHY_HEADING,
       blocks: [
         p(
-          "We've found that students write their best essays about something they actually care about, so many of our prompts are open on purpose and let students choose their own adventure within a topic. That's exactly what pre-writing is for. Still, some students and teachers prefer a tighter, more specific scope, and that's OK too! Either way, help students find their personal connection to the topic. If a student is stuck, send them to the emotional charge: what they loved, what grabbed them, what made them upset."
+          "We've found that students write their best essays about something they actually care about, so many of our prompts (even those about literature or other source material) are open on purpose and let students choose their own adventure within a topic. That's exactly what pre-writing is for. Still, some students and teachers prefer a tighter, more specific scope, and that's OK too! Either way, help students find their personal connection to the topic. If a student is stuck, send them to the emotional charge: what they loved, what grabbed them, what made them upset, etc."
         ),
       ],
     },
@@ -345,10 +354,10 @@ const THESIS_STATEMENT: LandingPage = {
   key: 'thesis-statement',
   description: [
     p(
-      '**Step 2 of the Yawp! writing process.** Note: Before you ask students to write a thesis statement, we highly recommend letting them pre-write on your prompt (Step 1).'
+      '**Step 2 of the Thesis-driven Essay process.** Note: Before you ask students to write a thesis statement, we highly recommend letting them pre-write on your prompt (Step 1).'
     ),
     p(
-      "The classic three-part thesis of the five-paragraph essay is a great place to start with younger writers, and it's easy enough to teach. What we’re teaching here takes it to a higher level: a more complex thesis for a more complex essay. In one class period, students turn an observation and an analysis into one clear, arguable sentence. It's the heart of Yawp!'s Thesis-Driven Essay as a standalone assignment, so students can practice it with any text or topic."
+      "You're familiar with the simpler three-part thesis of the five-paragraph essay. What we’re teaching here takes it to a higher level: a more complex thesis for a more complex essay. In one class period, students turn an observation and an analysis into one clear, arguable sentence. It's the heart of Yawp!'s Thesis-driven Essay as a standalone assignment, so students can practice it with any text or topic."
     ),
   ],
   sections: [
@@ -565,9 +574,21 @@ const FIVE_PARAGRAPH_ESSAY: LandingPage = {
         // Brian, Nov 17: his note, word for word, in place of the old
         // "Teach the steps below in order" intro, then the steps. The Lesson
         // Planner paragraph was removed Nov 24 (the planner is not live yet).
+        // Nov 25: How long, word for word, and the student grading rubric
+        // (from Brian's Google Doc, exported to Word so teachers can change
+        // the wording; it opens in Google Docs too) right above the modules.
         p(
           'Most English teachers already have a way of teaching the five-paragraph essay, and Yawp! is built to work alongside yours. As you teach the process, students work through the steps below in their documents, and the Yawp! Tutor coaches them through each one: pre-writing, a three-point thesis, an introduction, three body paragraphs, a conclusion, a title, and a final review.'
         ),
+        p(
+          '**How long.** Plan on 5 to 7 class periods if students are writing in class (which we support and recommend!). Most students finish one or two modules a day.'
+        ),
+        {
+          type: 'download',
+          label: 'Grading rubric',
+          href: '/courses/five-paragraph-essay/five-paragraph-essay-student-rubric.docx',
+          fileName: 'Yawp! 5-Paragraph Essay Student Rubric.docx',
+        },
         { type: 'steps', descriptions: FIVE_PARAGRAPH_STEP_DESCRIPTIONS },
       ],
     },
@@ -735,7 +756,8 @@ export const CER_PARAGRAPH_TITLE = 'The CER Paragraph';
 
 /**
  * The title at the top of a landing page. A type still titled Daily Pages
- * reads Short Response; a type still titled C-E-R reads The CER Paragraph.
+ * reads Short Response; a type titled C-E-R or CER Paragraph reads The CER
+ * Paragraph.
  * A title a school chose for it, and every other type's title, is shown as
  * it is.
  */
@@ -749,7 +771,9 @@ export function landingPageHeading(
   }
   if (
     key === 'cer-paragraph' &&
-    (normalized === 'c-e-r' || normalized === 'the cer paragraph')
+    (normalized === 'c-e-r' ||
+      normalized === 'cer paragraph' ||
+      normalized === 'the cer paragraph')
   ) {
     return CER_PARAGRAPH_TITLE;
   }
@@ -796,6 +820,7 @@ export function resolveLandingPageKey(type: {
     case 'the 5-paragraph essay':
       return 'five-paragraph-essay';
     case 'c-e-r':
+    case 'cer paragraph':
     case 'the cer paragraph':
       return 'cer-paragraph';
     case 'act writing section':
@@ -865,6 +890,7 @@ export function landingPagePlainText(page: LandingPage): string {
     .flatMap((block) => {
       if (block.type === 'paragraph') return [block.text];
       if (block.type === 'bullets') return block.items;
+      if (block.type === 'download') return [block.label];
       return block.lead ? [block.lead] : [];
     })
     .map(stripMarkup)

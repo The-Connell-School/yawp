@@ -1149,7 +1149,7 @@ export function TeacherGradingPanel({
         {/* A points scale records earned points directly, so it gets the grade
             its own scale produces. */}
         {isRawPoints ? (
-          <div className="space-y-2">
+          <div className="space-y-2" data-tour="grading-total-points">
             <Label htmlFor="overall-score">
               Total points
               {scaleScoreOutOf === null ? '' : ` (out of ${scaleScoreOutOf})`}
@@ -1197,7 +1197,7 @@ export function TeacherGradingPanel({
             />
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-2" data-tour="grading-total-points">
             <div className="flex items-center gap-2">
               <Label htmlFor="overall-points">
                 Total points (out of {scaleScoreOutOf})
@@ -1236,7 +1236,7 @@ export function TeacherGradingPanel({
           </div>
         )}
 
-        <div className="space-y-2">
+        <div className="space-y-2" data-tour="grading-overall-feedback">
           <Label htmlFor="overall-comment">Overall Feedback</Label>
           <Textarea
             id="overall-comment"
@@ -1254,7 +1254,7 @@ export function TeacherGradingPanel({
           />
         </div>
 
-        <div className="space-y-2 border-t pt-4">
+        <div className="space-y-2 border-t pt-4" data-tour="grading-rubric">
           <div className="flex items-center justify-between gap-2">
             <div className="text-sm font-medium">Rubric</div>
             {gradingRubricSummary ? (

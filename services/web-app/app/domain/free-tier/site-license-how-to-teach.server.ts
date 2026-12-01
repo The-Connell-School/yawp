@@ -67,6 +67,11 @@ export async function shouldBlockSiteLicenseCourseAsset(request: Request) {
   const profile = await requireMembership(request, userId).catch(() => null);
   if (!profile || profile.role !== 'TEACHER') return true;
   if (profile.organization.plan !== 'FREE_CLASSROOM') return false;
+  // Waiting on approval: no decks, lesson plans or tutorials yet (Brian, Nov 28).
+  const { assignmentTypeHomeTeachingLocked } = await import(
+    './locked-preview-assignment-type-home.server'
+  );
+  if (await assignmentTypeHomeTeachingLocked(userId)) return true;
   // Pre-writing and Thesis Statement pages link these files for free teachers.
   if (isFreeClassroomCourseAssetPath(url.pathname)) return false;
   const assignmentTypeId = url.searchParams.get('assignmentTypeId');

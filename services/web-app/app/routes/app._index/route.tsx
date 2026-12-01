@@ -1,8 +1,8 @@
+import { FreeTierAnnouncements } from '~/components/free-tier/free-tier-announcements';
 import {
   useFreeAccountUsage,
   FreeAssignmentTiles,
   FreeAccountChecklist,
-  AdvocatePackEntry,
 } from '~/components/free-account-usage';
 import {
   freeTierShowAdvocatePack,
@@ -44,6 +44,8 @@ import { StudentClassCard } from '~/components/student-class-card';
 import { getTeacherClassCardStats } from '~/utils/teacher-class-card-stats.server';
 import { getTeacherRecentActiveClassIds } from '~/utils/teacher-dashboard-recent-classes.server';
 import { getStudentEnrolledClasses } from '~/utils/student-classes.server';
+import { loadRecentlyGradedForStudent } from '~/utils/student-recently-graded.server';
+import { StudentRecentlyGraded } from '~/components/student-recently-graded';
 import {
   resolveSchoolYearScopeForMembership,
   schoolYearWhere,
@@ -52,6 +54,7 @@ import { ClassesAtAGlance } from './components/classes-at-a-glance';
 import { TeacherDashboardColumns } from './components/teacher-dashboard-columns';
 import { LessonSetCelebration } from '~/routes/app.lesson-planner_.$conversationId.packet/v3/lesson-set-celebration';
 import { playYawpUnlessPlaying } from '~/domain/lesson-planner/celebration';
+import { useYawpOnAssignmentCreate } from '~/components/free-tier/assignment-created-yawp';
 import { TeacherGradingAtAGlance } from './components/teacher-grading-at-a-glance';
 import { formatClassLabel } from '~/utils/class-display';
 import { useNavigateToNewAssignmentPage } from '~/domain/free-tier/navigate-to-new-assignment-page';
@@ -173,6 +176,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
   const enrolledClasses = useStudentExperience
     ? await getStudentEnrolledClasses(profile.id, schoolYearScope)
+    : [];
+
+  // Released grades only, each linking straight to the graded submission, so a
+  // student sees "it's graded" the moment they land (Brian, Nov 30).
+  const recentlyGraded = useStudentExperience
+    ? await loadRecentlyGradedForStudent(profile.id)
     : [];
 
   const hideTeachingSecrets = !useStudentExperience
@@ -358,9 +367,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
     gradesGrammar: gradesGrammarIds.has(type.id),
     ...quotaByTypeId.get(type.id),
   }));
-  const siteLicenseLockedAssignmentTiles = hideTeachingSecrets
-    ? []
-    : await loadSiteLicenseLockedAssignmentTiles(profile.organization);
+  // Pending teachers see the site-license tiles grayed out too (Brian, Nov 28).
+  const siteLicenseLockedAssignmentTiles =
+    await loadSiteLicenseLockedAssignmentTiles(profile.organization);
 
   // A student's assigned Writing Fundamentals practice, surfaced on their
   // dashboard alongside their classes (each card links into the practice
@@ -448,6 +457,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   return dataResponse({
     requiresClassCode: isStudentOnlyWithNoClasses,
     enrolledClasses,
+    recentlyGraded,
     writingPracticeAssignments,
     teacherClasses: teacherClassesForClient,
     assignmentsEnabled,
@@ -482,6 +492,7 @@ function teacherFirstName(fullName: string) {
 export default function AppRoute() {
   const data = useLoaderData<typeof loader>();
   const freeUsage = useFreeAccountUsage();
+  const yawpOnAssignmentCreate = useYawpOnAssignmentCreate();
   const { locked, loading } = useTeachingAccess();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -617,15 +628,9 @@ export default function AppRoute() {
     );
     const welcomeName = teacherFirstName(user.name ?? 'Teacher');
     // Getting started sits beside the first class card in both locked preview
-    // and the approved free tier, so approval doesn't move it. The rail carries
-    // the pending card while locked and the advocate pack once approved.
-    const freeAccountRail = !freeUsage
-      ? null
-      : locked ? null : freeTierShowAdvocatePack(freeUsage) ? (
-          <div className="space-y-5" data-testid="free-account-rail">
-            <AdvocatePackEntry />
-          </div>
-        ) : null;
+    // and the approved free tier, so approval doesn't move it. Once the
+    // teacher has graded, that same slot becomes a small announcements tile
+    // (refer a colleague, Advocate Pack) instead of a full-width banner.
     const lockedPendingBanner = locked ? (
       <LockedDashboardPendingCard includeTourAnchor />
     ) : null;
@@ -637,6 +642,8 @@ export default function AppRoute() {
         usage={freeUsage}
         classStarterAssignmentTypeId={classStarterType?.id}
       />
+    ) : freeTierShowAdvocatePack(freeUsage) ? (
+      <FreeTierAnnouncements onlyClass={data.teacherClassCards.length === 1} />
     ) : null;
 
     const dashboardSections = (
@@ -732,7 +739,6 @@ export default function AppRoute() {
       >
         <TeacherDashboardColumns
           pendingBanner={lockedPendingBanner}
-          advocateRail={freeAccountRail}
           welcome={
             <h1 className="locked-home-welcome">
               Welcome, {welcomeName}!
@@ -755,7 +761,7 @@ export default function AppRoute() {
         >
           {dashboardSections}
         </TeacherDashboardColumns>
-        {showFirstAssignmentCelebration && freeUsage ? (
+        {showFirstAssignmentCelebration && (freeUsage || yawpOnAssignmentCreate) ? (
           <FirstAssignmentYawpCelebration />
         ) : null}
         <FirstAssignmentCelebrationScrim
@@ -786,7 +792,7 @@ export default function AppRoute() {
           </div>
         </div>
         <div className="mx-auto w-full max-w-screen-lg px-3 py-3 pb-24 sm:px-5">
-          <div className="flex flex-col">
+          <div className="flex flex-col" data-tour="student-classes">
             <p className="my-2 text-foreground/60">Classes</p>
             {data.enrolledClasses.length > 0 ? (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
@@ -801,6 +807,7 @@ export default function AppRoute() {
               />
             )}
           </div>
+          <StudentRecentlyGraded items={data.recentlyGraded} />
           {data.writingPracticeAssignments.length > 0 ? (
             <div className="mt-8 flex flex-col">
               <p className="my-2 text-foreground/60">Writing practice</p>

@@ -3,6 +3,10 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createE2EPrismaClient } from '../prisma-client';
 import { submitUnifiedLogin } from '../helpers/unified-login';
+import {
+  expectNewAssignmentBuilderPage,
+  finishAssignmentCreatedView,
+} from '../helpers/assignment-builder-v3-page';
 
 const db = createE2EPrismaClient();
 const orgId = 'preview-free-classroom';
@@ -36,13 +40,17 @@ async function login(page: Page, email = 'dev.teacher.free@yawp.local') {
   await submitUnifiedLogin(page, email, 'yawp-dev');
   await page.waitForURL('**/app**');
 }
-async function openSheet(page: Page) {
+async function openNewAssignmentBuilder(page: Page) {
   await page.goto(`/app/my-classes/${klass.id}?tab=assignments`);
   await page
     .getByRole('button', { name: /New Assignment/i })
     .first()
     .click();
-  return page.getByRole('dialog');
+  await expectNewAssignmentBuilderPage(page);
+}
+
+async function typeSelectTrigger(page: Page) {
+  return page.locator('.abv3-type-select-trigger');
 }
 
 test.beforeAll(async () => {
@@ -99,8 +107,8 @@ for (const width of [1280, 390]) {
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await login(page);
-    const sheet = await openSheet(page);
-    const picker = sheet.getByRole('combobox').first();
+    await openNewAssignmentBuilder(page);
+    const picker = await typeSelectTrigger(page);
     if (!before) await expect(picker).toContainText('Class Starter');
     await capture(page, 'default');
     await picker.click();
@@ -118,9 +126,9 @@ for (const width of [1280, 390]) {
     await expect(picker).toContainText('Prewriting');
     const title = `Bundle local essay setup ${width} ${Date.now()}`;
     createdTitles.push(title);
-    await sheet.getByLabel(/^Title/).fill(title);
-    await sheet
-      .getByLabel('Prompt', { exact: true })
+    await page.locator('#abv3-title').fill(title);
+    await page
+      .locator('#abv3-prompt')
       .fill(
         'Explore whether community gardens should be part of new developments.'
       );
@@ -130,11 +138,9 @@ for (const width of [1280, 390]) {
         r.url().includes('/api/assignments/create') &&
         r.request().method() === 'POST'
     );
-    await sheet
-      .getByRole('button', { name: 'Create Assignment', exact: true })
-      .click();
+    await page.getByRole('button', { name: 'Create assignment' }).click();
     expect((await post).status()).toBe(200);
-    await expect(sheet).not.toBeVisible();
+    await finishAssignmentCreatedView(page);
     expect(await db.assignment.count({ where: { title } })).toBe(prior + 1);
     const saved = await db.assignment.findFirstOrThrow({
       where: { title },
@@ -168,14 +174,15 @@ for (const width of [1280, 390]) {
     });
     try {
       await login(page);
-      const sheet = await openSheet(page);
+      await openNewAssignmentBuilder(page);
       await capture(page, 'empty');
       await expect(
-        sheet.getByText(/No assignment types are available/)
-      ).toBeVisible();
-      await expect(
-        sheet.getByRole('button', { name: 'Create Assignment', exact: true })
+        page.getByRole('button', { name: 'Create assignment' })
       ).toBeDisabled();
+      await (await typeSelectTrigger(page)).click();
+      await expect(
+        page.getByRole('option', { name: paidType.title, exact: true })
+      ).toHaveAttribute('aria-disabled', 'true');
     } finally {
       await db.teacherAssignmentType.deleteMany({
         where: { membershipId: teacher.id, assignmentTypeId: paidType.id },
@@ -248,7 +255,8 @@ for (const width of [1280, 390]) {
       .getByRole('button', { name: /New Assignment/i })
       .first()
       .click();
-    const picker = page.getByRole('dialog').getByRole('combobox').first();
+    await expectNewAssignmentBuilderPage(page);
+    const picker = await typeSelectTrigger(page);
     await expect(picker).toContainText(paidType.title);
     await capture(page, 'paid-default');
     await picker.click();
@@ -272,14 +280,15 @@ for (const width of [1280, 390]) {
     await page
       .getByRole('menuitem', { name: 'Assignment', exact: true })
       .click();
-    const sheet = page.getByRole('dialog');
+    await expectNewAssignmentBuilderPage(page);
     await capture(page, 'direct-paid-type');
     await expect(
-      sheet.getByText(/No assignment types are available/)
-    ).toBeVisible();
-    await expect(
-      sheet.getByRole('button', { name: 'Create Assignment', exact: true })
+      page.getByRole('button', { name: 'Create assignment' })
     ).toBeDisabled();
+    await (await typeSelectTrigger(page)).click();
+    await expect(
+      page.getByRole('option', { name: paidType.title, exact: true })
+    ).toHaveAttribute('aria-disabled', 'true');
   });
 }
 
@@ -332,9 +341,14 @@ for (const width of [1280, 390]) {
       await capture(page, 'existing-locked-saved');
       await page.goto(`/app/my-classes/${paidClass.id}?tab=assignments`);
       await page.getByRole('button', { name: /New Assignment/i }).first().click();
-      const createSheet = page.getByRole('dialog');
-      await expect(createSheet.getByText(/No assignment types are available/)).toBeVisible();
-      await expect(createSheet.getByRole('button', { name: 'Create Assignment', exact: true })).toBeDisabled();
+      await expectNewAssignmentBuilderPage(page);
+      await expect(
+        page.getByRole('button', { name: 'Create assignment' })
+      ).toBeDisabled();
+      await (await typeSelectTrigger(page)).click();
+      await expect(
+        page.getByRole('option', { name: paidType.title, exact: true })
+      ).toHaveAttribute('aria-disabled', 'true');
       await capture(page, 'existing-catalog-create-blocked');
     } finally {
       await db.assignment.delete({ where: { id: assignment.id } });

@@ -43,5 +43,9 @@
   "catalog:per-type:prod-qa-writing-assignment-type": "e680c6dd036a1c9ab46fff7c507ef913191e5663feafc6a9ffd2f51f258e2ff6",
   "catalog:per-type:prod-qa-v3-writing-assignment-type": "e680c6dd036a1c9ab46fff7c507ef913191e5663feafc6a9ffd2f51f258e2ff6",
   "assembly:thesis-default-grammar-off": "f0ea1aea7561c7240bddaaa632eb987bbb49153ff610f4408e53064243f8c16f",
-  "assembly:managed-template": "5af692783af447082e28834847c3d14bc1a853cb9952396b60407e866d1442be"
+  "assembly:managed-template": "5af692783af447082e28834847c3d14bc1a853cb9952396b60407e866d1442be",
+  "starter:c-e-r": "13c12cb26f0717d1ea498e67d442d7fceb0a8f61e643442a30817768263f26d4",
+  "starter:short-response": "c29a22465538cd0f4383ac14cffcc7b07e719bee8651466b9842e62432fc1030",
+  "library:c-e-r": "13c12cb26f0717d1ea498e67d442d7fceb0a8f61e643442a30817768263f26d4",
+  "library:short-response": "c29a22465538cd0f4383ac14cffcc7b07e719bee8651466b9842e62432fc1030"
 }

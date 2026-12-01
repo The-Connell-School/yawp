@@ -6,11 +6,9 @@ import {
 } from './terms-version';
 
 describe('terms version', () => {
-  test('the published version is the current /terms date and is easy to bump', () => {
-    // Bump TERMS_VERSION (and this expectation) when PR #1026 lands.
-    expect(TERMS_VERSION).toBe('2026-10-14');
-    expect(formatTermsUpdatedLabel()).toBe('October 14, 2026');
-    expect(formatTermsUpdatedLabel('2026-11-28')).toBe('November 28, 2026');
+  test('the published version is the current /terms date', () => {
+    expect(TERMS_VERSION).toBe('2026-11-28');
+    expect(formatTermsUpdatedLabel()).toBe('November 28, 2026');
   });
 
   test('signup records the server time and the current version', () => {

@@ -67,6 +67,40 @@ export default function TermsRoute() {
         </p>
       </PublicLegalSection>
 
+      <PublicLegalSection title="Ownership of Yawp!">
+        <p>
+          Yawp!, including its software, Tutor prompts and responses, lessons,
+          rubrics, assignment designs, character art, and written content, is
+          owned by The Connell School of Writing, LLC and protected by
+          copyright and trademark law. Using Yawp! gives you a limited license
+          to use it for classroom instruction. It does not transfer any
+          ownership. Teachers and students keep ownership of the writing and
+          classroom materials they create.
+        </p>
+      </PublicLegalSection>
+
+      <PublicLegalSection title="Prohibited Uses">
+        <p>You may not:</p>
+        <List>
+          <li>
+            copy, reproduce, or republish Yawp! content except for your own
+            classroom use;
+          </li>
+          <li>
+            scrape, crawl, or use automated tools to collect data from Yawp!;
+          </li>
+          <li>
+            reverse engineer the software or try to extract the Tutor&apos;s
+            instructions;
+          </li>
+          <li>
+            use Yawp! content, Tutor conversations, or outputs to build, train,
+            or improve any competing product or AI model; or
+          </li>
+          <li>use Yawp! on behalf of a competing business.</li>
+        </List>
+      </PublicLegalSection>
+
       <PublicLegalSection title="Automated Feedback Features">
         <p>
           Yawp! includes automated feedback and drafting-support features.
@@ -92,6 +126,20 @@ export default function TermsRoute() {
           Yawp! is provided as a hosted software product. The product may change
           over time, and access may occasionally be interrupted for maintenance,
           security, operational issues, or factors outside Yawp!'s control.
+        </p>
+      </PublicLegalSection>
+
+      <PublicLegalSection title="Suspension and Termination">
+        <p>
+          We may suspend or end access for any violation of these Terms.
+        </p>
+      </PublicLegalSection>
+
+      <PublicLegalSection title="Remedies">
+        <p>
+          Because a breach of these restrictions could cause harm that money
+          can&apos;t fully repair, we may seek an injunction in addition to any
+          other remedy.
         </p>
       </PublicLegalSection>
 

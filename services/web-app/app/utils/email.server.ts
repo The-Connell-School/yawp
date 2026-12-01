@@ -11,6 +11,11 @@ import {
 	buildSafeEmailLogSummary,
 	canLogFullEmailBody,
 } from './email-log.server'
+import {
+	createTriggeredEmailLog,
+	markEmailLogProviderAccepted,
+	type EmailAuditContext,
+} from './email-audit.server'
 
 const resendErrorSchema = z.union([
 	z.object({
@@ -45,6 +50,11 @@ type SendEmailOptions = {
 	singleAttempt?: boolean
 	/** Optional label for safe server logs only (never sent to providers). */
 	logKind?: string
+	/** Audit metadata — never changes delivery behavior. */
+	dedupeKey?: string
+	userId?: string
+	organizationId?: string
+	triggerSource?: string
 	to: string
 	bcc?: string[]
 	subject: string
@@ -105,17 +115,75 @@ export async function sendEmail(options: SendEmailOptions) {
 
   // Opt-in capture for isolated local authentication QA. Intercept at the
   // existing abstraction so invitation/approval helpers cannot send externally.
+	const auditCtx: EmailAuditContext = {
+		kind: options.logKind,
+		dedupeKey: options.dedupeKey,
+		userId: options.userId,
+		organizationId: options.organizationId,
+		triggerSource: options.triggerSource,
+	}
+	// Audit row is written before the send. The audit helpers never throw, and
+	// a slow/hung audit DB write is bounded so it can never block delivery.
+	const auditIdPromise = createTriggeredEmailLog(email, auditCtx)
+	await withAuditTimeout(auditIdPromise, AUDIT_WRITE_TIMEOUT_MS)
+	const recordResult = (result: { status: string; data?: unknown; error?: unknown }) =>
+		withAuditTimeout(
+			auditIdPromise.then((logId) =>
+				markEmailLogProviderAccepted({ logId, result }),
+			),
+			AUDIT_WRITE_TIMEOUT_MS,
+		)
+
   if (process.env.SIGNON_MAIL_CAPTURE_DIR) {
     const { captureLocalEmail } = await import('./local-email-capture.server');
     await captureLocalEmail(email);
-    return { status: 'success', data: { id: 'local-captured' } } as const;
+    const captured = { status: 'success', data: { id: 'local-captured' } } as const;
+    await recordResult(captured);
+    return captured;
   }
 
-	if (getEmailProvider() === 'ses') {
-		return sendEmailWithSes(email, options.singleAttempt)
+	let result
+	try {
+		if (getEmailProvider() === 'ses') {
+			result = await sendEmailWithSes(email, options.singleAttempt)
+		} else {
+			result = await sendEmailWithResend(email, { kind: options.logKind })
+		}
+	} catch (error) {
+		// Unchanged behavior: the error still propagates to the caller.
+		await recordResult({
+			status: 'error',
+			error: {
+				message:
+					error instanceof Error ? error.message : 'email_send_threw',
+			},
+		})
+		throw error
 	}
 
-	return sendEmailWithResend(email, { kind: options.logKind })
+	await recordResult(result)
+	return result
+}
+
+const AUDIT_WRITE_TIMEOUT_MS = 3000
+
+async function withAuditTimeout<T>(
+	promise: Promise<T>,
+	ms: number,
+): Promise<T | null> {
+	let timer: ReturnType<typeof setTimeout> | undefined
+	try {
+		return await Promise.race([
+			promise,
+			new Promise<null>((resolve) => {
+				timer = setTimeout(() => resolve(null), ms)
+			}),
+		])
+	} catch {
+		return null
+	} finally {
+		if (timer) clearTimeout(timer)
+	}
 }
 
 function getEmailProvider(): EmailProvider {

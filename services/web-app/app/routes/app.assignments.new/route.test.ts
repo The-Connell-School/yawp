@@ -54,11 +54,33 @@ const readFreeAccountUsage = mock(async () => ({
     graded: false,
   },
 }));
-const createAssignmentDeployedToClasses = mock(async () => ({
-  id: 'assignment-new',
-}));
 const classAssignmentCount = mock(async () => 1);
-const isAssignmentTypeAvailableForEveryScope = mock(async () => true);
+const loadAssignmentBuilderV3Data = mock(async () => ({
+  assignmentTypes: [
+    {
+      id: 'type-class-starter',
+      title: 'Class Starter',
+      kind: 'class_starter',
+      rubricName: 'Class Starter rubric',
+      collaborationSupported: false,
+      gradesGrammar: false,
+      quotaExhausted: false,
+      unavailableReason: null,
+    },
+    {
+      id: 'type-1',
+      title: 'Prewriting',
+      kind: 'prewriting',
+      rubricName: 'Prewriting rubric',
+      collaborationSupported: false,
+      gradesGrammar: false,
+      quotaExhausted: false,
+      unavailableReason: null,
+    },
+  ],
+  siteLicenseLockedAssignmentTiles: [],
+  classes: [{ id: 'class-1', label: 'Grade 11 · Period 1' }],
+}));
 
 mock.module('~/utils/auth.server', () => ({
   requireUserId,
@@ -67,12 +89,16 @@ mock.module('~/utils/auth.server', () => ({
 mock.module('~/domain/feature-flags/feature-flags.server', () => ({
   isFreeTierEnabled,
 }));
+const isExitTicketGradingV2RolloutEnabled = mock(async () => false);
+mock.module(
+  '~/domain/assignment-types/exit-ticket-grading-v2-gate.server',
+  () => ({ isExitTicketGradingV2RolloutEnabled })
+);
 mock.module('~/domain/free-tier/teaching-approval-required.server', () => ({
   guardTeachingFormAction,
 }));
 mock.module('~/utils/assignment-type-access.server', () => ({
   getAvailableAssignmentTypesForScopes,
-  isAssignmentTypeAvailableForEveryScope,
 }));
 mock.module('~/domain/free-tier/site-license-locked-assignment-tiles.server', () => ({
   loadSiteLicenseLockedAssignmentTiles,
@@ -80,8 +106,8 @@ mock.module('~/domain/free-tier/site-license-locked-assignment-tiles.server', ()
 mock.module('~/domain/free-tier/inapp-usage.server', () => ({
   readFreeAccountUsage,
 }));
-mock.module('~/utils/assignment-deployment.server', () => ({
-  createAssignmentDeployedToClasses,
+mock.module('~/components/assignments/assignment-builder-v3-loader.server', () => ({
+  loadAssignmentBuilderV3Data,
 }));
 mock.module('~/utils/db.server', () => ({
   prisma: {
@@ -107,6 +133,7 @@ mock.module('~/utils/db.server', () => ({
         kind: 'class_starter',
         rubric: { name: 'Class Starter rubric' },
       })),
+      findMany: mock(async () => []),
     },
     classAssignment: {
       count: classAssignmentCount,
@@ -114,8 +141,13 @@ mock.module('~/utils/db.server', () => ({
   },
 }));
 
-const { loader, action, FIRST_ASSIGNMENT_DEFAULT_POINT_VALUE, FIRST_ASSIGNMENT_DEFAULT_PROMPT, FIRST_ASSIGNMENT_DEFAULT_TITLE } =
-  await import('./route');
+const {
+  loader,
+  FIRST_ASSIGNMENT_DEFAULT_POINT_VALUE,
+  FIRST_ASSIGNMENT_DEFAULT_PROMPT,
+  FIRST_ASSIGNMENT_DEFAULT_TITLE,
+  FIRST_ASSIGNMENT_INTRO,
+} = await import('./route');
 
 describe('app.assignments.new route gate', () => {
   afterEach(() => {
@@ -126,12 +158,10 @@ describe('app.assignments.new route gate', () => {
     getAvailableAssignmentTypesForScopes.mockClear();
     loadSiteLicenseLockedAssignmentTiles.mockClear();
     readFreeAccountUsage.mockClear();
-    createAssignmentDeployedToClasses.mockClear();
+    loadAssignmentBuilderV3Data.mockClear();
     classAssignmentCount.mockClear();
-    isAssignmentTypeAvailableForEveryScope.mockClear();
     isFreeTierEnabled.mockResolvedValue(true);
     guardTeachingFormAction.mockResolvedValue(null);
-    isAssignmentTypeAvailableForEveryScope.mockResolvedValue(true);
     classAssignmentCount.mockResolvedValue(1);
   });
 
@@ -142,7 +172,7 @@ describe('app.assignments.new route gate', () => {
       context: {} as never,
     } as never);
     expect(result.selectableTypes.length).toBeGreaterThan(0);
-    expect(result.siteLicenseLockedAssignmentTiles).toHaveLength(1);
+    expect(result.siteLicenseLockedAssignmentTiles).toHaveLength(0);
   });
 
   test('first-assignment query preselects Class Starter defaults', async () => {
@@ -159,6 +189,12 @@ describe('app.assignments.new route gate', () => {
     expect(result.defaults.title).toBe(FIRST_ASSIGNMENT_DEFAULT_TITLE);
     expect(result.defaults.prompt).toBe(FIRST_ASSIGNMENT_DEFAULT_PROMPT);
     expect(result.defaults.pointValue).toBe(String(FIRST_ASSIGNMENT_DEFAULT_POINT_VALUE));
+  });
+
+  test('first-assignment intro recommends the Class Starter in Brian\'s words', () => {
+    expect(FIRST_ASSIGNMENT_INTRO).toBe(
+      "You're approved! For your first assignment, we recommend this Class Starter: a short, low-stakes write that gets every student easing into Yawp! on day one. We've had great luck with this one, but feel free to edit or change it if you'd like."
+    );
   });
 
   test('prompt query pre-fills the assignment prompt when not first assignment', async () => {
@@ -185,103 +221,14 @@ describe('app.assignments.new route gate', () => {
     expect(result.defaults.title).toBe('Copy of Essay');
   });
 
-  test('action creates assignment for approved teacher', async () => {
-    const form = new FormData();
-    form.set('intent', 'create-assignment');
-    form.set('assignmentTypeId', 'type-class-starter');
-    form.set('classId', 'class-1');
-    form.set('title', FIRST_ASSIGNMENT_DEFAULT_TITLE);
-    form.set('prompt', FIRST_ASSIGNMENT_DEFAULT_PROMPT);
-    form.set('pointValue', String(FIRST_ASSIGNMENT_DEFAULT_POINT_VALUE));
-    form.set('submitForGrade', 'true');
-    form.set('gradingAssistantStrictnessLevel', 'beginner');
-    form.set('tutorEnabled', 'true');
-
-    const result = await action({
-      request: new Request('http://localhost/app/assignments/new', {
-        method: 'POST',
-        body: form,
-      }),
+  test('apHistoryLibraryEntryId query is passed through to the builder', async () => {
+    const result = await loader({
+      request: new Request(
+        'http://localhost/app/assignments/new?assignmentTypeId=type-1&apHistoryLibraryEntryId=apush-dbq-1'
+      ),
       params: {},
       context: {} as never,
     } as never);
-
-    expect(result).toMatchObject({
-      status: 302,
-      headers: expect.objectContaining({
-        get: expect.any(Function),
-      }),
-    });
-    expect(createAssignmentDeployedToClasses).toHaveBeenCalledWith(
-      expect.objectContaining({
-        classIds: ['class-1'],
-        data: expect.objectContaining({
-          assignmentTypeId: 'type-class-starter',
-          prompt: FIRST_ASSIGNMENT_DEFAULT_PROMPT,
-          pointValue: FIRST_ASSIGNMENT_DEFAULT_POINT_VALUE,
-        }),
-      })
-    );
-  });
-
-  test('first teacher assignment redirects to dashboard celebration', async () => {
-    classAssignmentCount.mockResolvedValue(0);
-    const form = new FormData();
-    form.set('intent', 'create-assignment');
-    form.set('assignmentTypeId', 'type-class-starter');
-    form.set('classId', 'class-1');
-    form.set('title', FIRST_ASSIGNMENT_DEFAULT_TITLE);
-    form.set('prompt', FIRST_ASSIGNMENT_DEFAULT_PROMPT);
-    form.set('pointValue', String(FIRST_ASSIGNMENT_DEFAULT_POINT_VALUE));
-    form.set('submitForGrade', 'true');
-    form.set('gradingAssistantStrictnessLevel', 'beginner');
-    form.set('tutorEnabled', 'true');
-
-    const result = await action({
-      request: new Request('http://localhost/app/assignments/new', {
-        method: 'POST',
-        body: form,
-      }),
-      params: {},
-      context: {} as never,
-    } as never);
-
-    expect((result as Response).headers.get('Location')).toBe(
-      '/app?firstAssignment=assignment-new&firstAssignmentClassId=class-1'
-    );
-  });
-
-  test('action returns inline approval_required for a pending teacher', async () => {
-    guardTeachingFormAction.mockResolvedValue(
-      dataResponse(
-        {
-          error: 'approval_required',
-          approvalRequired: true as const,
-          fields: { title: 'Community Gardens' },
-        },
-        { status: 403 }
-      )
-    );
-    const form = new FormData();
-    form.set('intent', 'create-assignment');
-    form.set('title', 'Community Gardens');
-    const result = await action({
-      request: new Request('http://localhost/app/assignments/new', {
-        method: 'POST',
-        body: form,
-      }),
-      params: {},
-      context: {} as never,
-    } as never);
-    expect(result).toMatchObject({
-      type: 'DataWithResponseInit',
-      init: { status: 403 },
-      data: {
-        approvalRequired: true,
-        fields: { title: 'Community Gardens' },
-      },
-    });
-    expect(guardTeachingFormAction).toHaveBeenCalled();
-    expect(createAssignmentDeployedToClasses).not.toHaveBeenCalled();
+    expect(result.apHistoryLibraryEntryId).toBe('apush-dbq-1');
   });
 });

@@ -2,10 +2,10 @@
  * Terms of Service version a teacher agrees to at free-tier signup.
  * This is the "Last updated" date on `/terms`.
  *
- * Live text on main is October 14, 2026. When PR #1026 publishes the
- * IP-protection Terms, bump this to `2026-11-28` in that same change.
+ * `2026-11-28` is the IP-protection Terms from PR #1026. Bump this in the
+ * same change that publishes a new Terms page.
  */
-export const TERMS_VERSION = '2026-10-14';
+export const TERMS_VERSION = '2026-11-28';
 
 export const TERMS_ACCEPTANCE_REQUIRED_MESSAGE =
   'Please agree to the Terms of Service to create your account.';

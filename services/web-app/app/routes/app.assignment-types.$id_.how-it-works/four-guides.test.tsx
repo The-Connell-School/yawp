@@ -52,14 +52,14 @@ const GUIDES: {
   /** Brian's tutorial for the lesson, with sound: it has captions. */
   captions?: string;
   accent: string;
-  element: (v2: boolean) => ReactElement;
+  element: (v2: boolean, teachingLocked?: boolean) => ReactElement;
 }[] = [
   {
     name: 'Class Starter',
     media: '/img/class-starter-guide/overview.mp4',
     accent: GUIDE_ACCENTS.maroon,
-    element: (v2) => (
-      <ClassStarterGuide {...GUIDE_BACK} pagePath={PAGE} v2={v2} />
+    element: (v2, teachingLocked) => (
+      <ClassStarterGuide {...GUIDE_BACK} pagePath={PAGE} v2={v2} teachingLocked={teachingLocked} />
     ),
   },
   {
@@ -67,9 +67,10 @@ const GUIDES: {
     media: '/courses/thesis-driven-essay/tutorials/02-pre-writing.mp4',
     captions: '/courses/thesis-driven-essay/tutorials/02-pre-writing.vtt',
     accent: GUIDE_ACCENTS.navy,
-    element: (v2) => (
+    element: (v2, teachingLocked) => (
       <WritingStepGuide
         {...GUIDE_BACK}
+        teachingLocked={teachingLocked}
         kind="prewriting"
         copy={WRITING_STEP_COPY.prewriting}
         pagePath={PAGE}
@@ -84,9 +85,10 @@ const GUIDES: {
     media: '/courses/thesis-driven-essay/tutorials/03-thesis-statement.mp4',
     captions: '/courses/thesis-driven-essay/tutorials/03-thesis-statement.vtt',
     accent: GUIDE_ACCENTS.petrol,
-    element: (v2) => (
+    element: (v2, teachingLocked) => (
       <WritingStepGuide
         {...GUIDE_BACK}
+        teachingLocked={teachingLocked}
         kind="thesis_statement"
         copy={WRITING_STEP_COPY.thesis_statement}
         pagePath={PAGE}
@@ -100,7 +102,9 @@ const GUIDES: {
     name: 'Exit Ticket',
     media: '/img/exit-ticket-guide/overview.mp4',
     accent: GUIDE_ACCENTS.ink,
-    element: () => <ExitTicketGuide pagePath={PAGE} />,
+    element: (_v2, teachingLocked) => (
+      <ExitTicketGuide pagePath={PAGE} teachingLocked={teachingLocked} />
+    ),
   },
 ];
 
@@ -120,6 +124,25 @@ for (const guide of GUIDES) {
       expect(video.querySelector('track[kind="captions"]')?.getAttribute('src') ?? null).toBe(
         guide.captions ?? null
       );
+    });
+
+    it('the video starts smaller, and Expand widens it (Brian, Nov 28)', () => {
+      const root = render(guide.element(true));
+      const figure = root.querySelector('[data-testid="guide-overview-video"]')!;
+      expect(figure.className.split(/\s+/)).toContain('max-w-xl');
+      const expand = root.querySelector('[data-testid="guide-overview-video-expand"]') as HTMLButtonElement;
+      expect(expand.textContent).toContain('Expand video');
+      act(() => expand.click());
+      expect(figure.className.split(/\s+/)).toContain('max-w-full');
+      expect(figure.className.split(/\s+/)).not.toContain('max-w-xl');
+      expect(expand.textContent).toContain('Make smaller');
+    });
+
+    it('shows no video to a teacher waiting on approval (Brian, Nov 28)', () => {
+      const root = render(guide.element(true, true));
+      expect(root.querySelector('[data-testid="guide-overview-video"]')).toBeNull();
+      // Short silent clips of the app further down are illustrations and stay.
+      expect(root.querySelector('video[controls]')).toBeNull();
     });
 
     it('How to Teach It is a white card, open on arrival, and Hide folds it to a preview', () => {
@@ -172,6 +195,37 @@ describe('the lesson on Pre-Writing and Thesis Statement', () => {
       activeRoot = null;
     }
   });
+});
+
+describe('Thesis Statement How It Works headline (Brian, Nov 30)', () => {
+  for (const [v2, teachingLocked] of [
+    [true, false],
+    [false, false],
+    [true, true],
+  ] as const) {
+    it(`says what the teacher teaches (v2 ${v2}, waiting ${teachingLocked})`, () => {
+      const root = render(
+        <WritingStepGuide
+          {...GUIDE_BACK}
+          teachingLocked={teachingLocked}
+          kind="thesis_statement"
+          copy={WRITING_STEP_COPY.thesis_statement}
+          pagePath={PAGE}
+          lesson={null}
+          v2={v2}
+          lessonVideos={VIDEOS}
+        />
+      );
+      const h1 = root.querySelector('h1')!;
+      expect(h1.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        'Teach Students How to Write Great Thesis Statements.'
+      );
+      expect(root.textContent).toContain(
+        'Great thesis statements lead to great essays (and weak thesis statements lead to weak essays!). Students start from the focus they found in prewriting, add two to four pieces of analysis, and shape that into one sentence that takes a clear, complex, arguable position.'
+      );
+      expect(root.textContent).not.toContain('Teach Thesis Builder');
+    });
+  }
 });
 
 describe('with assignment-type-landing-v2 off, the guides stay as they were', () => {

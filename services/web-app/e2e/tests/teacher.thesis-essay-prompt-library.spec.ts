@@ -1,4 +1,5 @@
 import { test, expect } from '../test-setup';
+import { expectNewAssignmentBuilderPage } from '../helpers/assignment-builder-v3-page';
 
 test.describe.serial('Thesis-Driven Essay prompt library', () => {
   test('teacher can prefill an assignment from the thesis prompt library without changing the default blank path', async ({
@@ -45,29 +46,28 @@ test.describe.serial('Thesis-Driven Essay prompt library', () => {
     await expect(prompt).toBeVisible();
     await prompt.click();
 
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Prompt' })).toHaveValue(
+    await expectNewAssignmentBuilderPage(page);
+    await expect(page.locator('#abv3-prompt')).toHaveValue(
       /thesis-driven critical essay on Romeo and Juliet/
     );
 
-    // Title is required on the thesis flow: Create is blocked until it's filled.
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByLabel('Title')).toBeVisible();
     await expect(
-      dialog.getByRole('button', { name: 'Create Assignment' })
+      page.getByRole('button', { name: 'Create assignment' })
     ).toBeDisabled();
-    await dialog.getByLabel('Title').fill('Romeo and Juliet Essay');
+    await page.locator('#abv3-title').fill('Romeo and Juliet Essay');
     await expect(
-      dialog.getByRole('button', { name: 'Create Assignment' })
+      page.getByRole('button', { name: 'Create assignment' })
     ).toBeEnabled();
 
-    await page.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('link', { name: 'Back' }).click();
+    await expect(page).toHaveURL(
+      new RegExp(`/app/assignment-types/${e2eContext.thesisEssayAssignmentTypeId}`)
+    );
 
     await page.getByRole('button', { name: /^New/ }).click();
     await page.getByRole('menuitem', { name: 'Assignment' }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Prompt' })).toHaveValue('');
+    await expectNewAssignmentBuilderPage(page);
+    await expect(page.locator('#abv3-prompt')).toHaveValue('');
   });
 
   test('student does not see the teacher-only thesis prompt library', async ({

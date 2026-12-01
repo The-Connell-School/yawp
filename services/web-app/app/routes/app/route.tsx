@@ -3,6 +3,10 @@ import './app-teacher-shell.css';
 import './free-account.css';
 import { readFreeAccountUsage } from '~/domain/free-tier/inapp-usage.server';
 import { AppNavNeedHelp } from '~/components/app-nav-need-help';
+import {
+  AppNavCollapseToggle,
+  AppNavHeaderCollapseButton,
+} from '~/components/app-nav-collapse-toggle';
 import { FreeTierSidebarUsage } from '~/components/free-tier/free-tier-sidebar-usage';
 import {
   freeTierNavMobileWarningDot,
@@ -31,7 +35,6 @@ import { appSidebarIcons } from '~/components/app-sidebar-icons';
 import { useCallback, useEffect, useState, useRef, createContext } from 'react';
 import { GeneralErrorBoundary } from '~/components/error-boundary';
 import {
-  DoubleArrowLeftIcon,
   DoubleArrowRightIcon,
   ExitIcon,
   HamburgerIcon,
@@ -130,6 +133,7 @@ import {
 } from '~/components/guided-tour/guided-tour';
 import { loadGuidedTours } from '~/domain/guided-tours/guided-tours.server';
 import { TeachingAccessProvider } from '~/components/free-tier/teaching-access-context';
+import { AssignmentCreatedYawp } from '~/components/free-tier/assignment-created-yawp';
 import type { TeachingAccessShellState } from '~/domain/free-tier/teaching-access-shell.server';
 import { getMembershipId } from '~/cookies/membership-id.server';
 import {
@@ -282,6 +286,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
   });
   return data({
     mockAdminAvailable,
+    // The Yawp! celebration when an assignment is created: free-tier teachers.
+    yawpOnAssignmentCreate:
+      profile.role === 'TEACHER' &&
+      profile.organization.plan === 'FREE_CLASSROOM',
     freeAccountUsage: await readFreeAccountUsage(
       profile,
       freeTierRouteOpen,
@@ -328,6 +336,8 @@ export default function Route() {
     shellData;
   const freeAccountUsage =
     'freeAccountUsage' in shellData ? shellData.freeAccountUsage : null;
+  const yawpOnAssignmentCreate =
+    'yawpOnAssignmentCreate' in shellData && shellData.yawpOnAssignmentCreate;
   // Missing on the early free-tier and mock-admin returns: hidden there.
   const teacherLoungeNavVisible =
     'teacherLoungeNavVisible' in shellData
@@ -450,16 +460,10 @@ export default function Route() {
                 />
               </Link>
               <NavStateSwitch>
-                {({ state, fetcher }) => (
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    className="hidden sm:inline-flex"
-                    aria-label="Collapse app navigation"
+                {({ fetcher }) => (
+                  <AppNavHeaderCollapseButton
                     disabled={['submitting', 'loading'].includes(fetcher.state)}
-                  >
-                    <DoubleArrowLeftIcon />
-                  </Button>
+                  />
                 )}
               </NavStateSwitch>
             </>
@@ -560,6 +564,7 @@ export default function Route() {
               navExpanded={navExpanded}
               onClick={() => setIsMobileNavOpen(false)}
               waitingForApproval={guidedTours.waitingForApproval}
+              audience={guidedTours.audience}
             />
           ) : null}
           {freeAccountUsage ? (
@@ -571,7 +576,10 @@ export default function Route() {
               loading={usageNavLoading}
             />
           ) : null}
-          <AppNavNeedHelp navExpanded={navExpanded} />
+          <AppNavNeedHelp
+            navExpanded={navExpanded}
+            isStudent={schoolYearScope.isStudent}
+          />
           <Popover>
             <PopoverTrigger asChild>
               <button
@@ -686,6 +694,9 @@ export default function Route() {
               </Form>
             </PopoverContent>
           </Popover>
+          {mobileDrawer ? null : (
+            <AppNavCollapseToggle navExpanded={navExpanded} />
+          )}
         </div>
       </nav>
       <div
@@ -764,6 +775,9 @@ export default function Route() {
         </TeachingAccessProvider>
         {guidedTours && !isReadOnlyImpersonation ? (
           <GuidedTour {...guidedTours} />
+        ) : null}
+        {yawpOnAssignmentCreate && !isReadOnlyImpersonation ? (
+          <AssignmentCreatedYawp />
         ) : null}
       </div>
       <UserSettingsDialog

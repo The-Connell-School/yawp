@@ -19,7 +19,7 @@
 | Browser blocks submit until the box is checked | `required` on `input[name=acceptTerms]`; local Chrome bubble "Please check this box if you want to proceed." | **Met** |
 | Server rejects `acceptTerms` other than `on` and does not create the account | `action` returns `terms_required` before `createFreeTierTeacherAccount`; unit test; local submit with `required` removed left the user row null and showed "Please agree to the Terms of Service to create your account." | **Met** |
 | Agreement time and Terms version are stored in the same account-creation transaction | `termsAcceptedAt` / `termsVersion` on `User`; `freeTierTeacherUserData` used for both create and passwordless update; integration tests wrote `2026-10-14` and left an existing password account null | **Met** |
-| Version constant is the current `/terms` date and is easy to bump when #1026 lands | `TERMS_VERSION = '2026-10-14'` in `app/domain/terms/terms-version.ts`; `/terms` reads `formatTermsUpdatedLabel()` | **Met** |
+| Version constant is the current `/terms` date | `TERMS_VERSION = '2026-11-28'` after #1026 merged; `/terms` reads `formatTermsUpdatedLabel()` | **Met** |
 | Students do not get the checkbox | Student onboard render test; smoke specs assert no Terms checkbox; student create payload unchanged | **Met** |
 | Additive migration only; existing accounts stay null | `20261130150000_user_terms_acceptance`; nullable columns; no edits to applied migrations | **Met** |
 | Existing form styles; text inputs keep the input-background fill | Name, password, and confirm still use `FreeTierTextInput` / `Input` (`bg-input-background`). Checkbox uses the same fill token | **Met** |
@@ -41,7 +41,7 @@ Pending on the branch tip that contains this review. Do not treat this review as
 
 ## Risk notes (non-blocking)
 
-- Teachers who create an account before PR #1026 merges agree to `2026-10-14` (the Terms that are on `main` today). Bump `TERMS_VERSION` to `2026-11-28` in the same change that publishes #1026's text. `/terms` will pick up the date from the constant; expect a small conflict on `updated={formatTermsUpdatedLabel()}`.
+- #1026 is on main. The merge keeps `updated={formatTermsUpdatedLabel()}` and `TERMS_VERSION` is `2026-11-28`, so new agreements match the published Terms.
 - An account that already exists for the email (`sign_in_required`) is not stamped. The spec records the agreement when the account is created.
 - A second submit after the account exists (idempotent return) does not rewrite the stored agreement.
 - The dev-panel beaker can sit on top of the checkbox sentence at 390px in local demo. It is not on the production page.
