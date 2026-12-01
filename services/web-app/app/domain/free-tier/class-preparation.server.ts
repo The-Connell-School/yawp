@@ -1,7 +1,10 @@
 import { prisma } from '~/utils/db.server';
 import { isFeatureFlagEnabled } from '~/domain/feature-flags/feature-flags.server';
 import { FREE_TIER_FLAG } from '~/domain/feature-flags/feature-flags';
-import { parseClassPreparation } from './class-preparation';
+import {
+  isStarterClassGradeConstraintError,
+  parseClassPreparation,
+} from './class-preparation';
 
 /** Existing site accounts are outside this rollout. No flag is activated here. */
 export async function isClassPreparationEnabled(
@@ -44,24 +47,36 @@ export async function saveClassPreparation(args: {
   ) {
     return { ok: false as const, reason: 'not_allowed' as const };
   }
-  return prisma.$transaction(async (tx) => {
-    // Share the existing provisioning lock: repeated saves never create a class,
-    // and preparation cannot race the approval/provisioning lifecycle.
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('free_tier_provision:' || ${args.applicationId}))`;
-    const result = await tx.freeTierApplication.updateMany({
-      where: {
-        id: args.applicationId,
-        userId: args.userId,
-        status: 'ACCOUNT_CREATED',
-        organizationId: null,
-      },
-      data: {
-        starterClassName: parsed.className,
-        starterClassGrade: parsed.grade,
-      },
+  try {
+    return await prisma.$transaction(async (tx) => {
+      // Share the existing provisioning lock: repeated saves never create a class,
+      // and preparation cannot race the approval/provisioning lifecycle.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('free_tier_provision:' || ${args.applicationId}))`;
+      const result = await tx.freeTierApplication.updateMany({
+        where: {
+          id: args.applicationId,
+          userId: args.userId,
+          status: 'ACCOUNT_CREATED',
+          organizationId: null,
+        },
+        data: {
+          starterClassName: parsed.className,
+          starterClassGrade: parsed.grade,
+        },
+      });
+      return result.count
+        ? { ok: true as const }
+        : { ok: false as const, reason: 'not_allowed' as const };
     });
-    return result.count
-      ? { ok: true as const }
-      : { ok: false as const, reason: 'not_allowed' as const };
-  });
+  } catch (error) {
+    if (isStarterClassGradeConstraintError(error)) {
+      return {
+        ok: false as const,
+        errors: {
+          grade: 'Choose a grade from 6 through 12, or mixed grades.',
+        },
+      };
+    }
+    throw error;
+  }
 }

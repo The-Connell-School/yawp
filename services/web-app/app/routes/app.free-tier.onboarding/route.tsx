@@ -37,6 +37,7 @@ import {
 } from '~/domain/free-tier/class-preparation.server';
 import {
   classGradePrefill,
+  isStarterClassGradeConstraintError,
   needsClassPreparation,
 } from '~/domain/free-tier/class-preparation';
 import { ClassPreparationForm } from '../free-tier/ClassPreparationForm';
@@ -216,13 +217,25 @@ export async function action({ request }: ActionFunctionArgs) {
       className: String(formData.get('className') ?? ''),
       grade: String(formData.get('grade') ?? ''),
     };
-    const result = await saveClassPreparation({
-      applicationId: app.id,
-      userId,
-      ...values,
-    });
-    if (!result.ok) return { ...result, values };
-    return redirect('/app/free-tier/onboarding?step=administrator');
+    try {
+      const result = await saveClassPreparation({
+        applicationId: app.id,
+        userId,
+        ...values,
+      });
+      if (!result.ok) return { ...result, values };
+      return redirect('/app/free-tier/onboarding?step=administrator');
+    } catch (error) {
+      if (error instanceof Response) throw error;
+      return {
+        ok: false as const,
+        values,
+        reason: 'save_failed' as const,
+        errors: isStarterClassGradeConstraintError(error)
+          ? { grade: 'Choose a grade from 6 through 12, or mixed grades.' }
+          : undefined,
+      };
+    }
   }
   if (needsClassPreparation(app, onboardingV2))
     return redirect('/app/free-tier/onboarding');
