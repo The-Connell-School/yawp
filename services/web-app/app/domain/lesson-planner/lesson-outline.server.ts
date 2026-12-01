@@ -82,15 +82,26 @@ export function readOutline(answer: string): LessonOutline | null {
 /**
  * Whether this turn builds a lesson or a unit, so an outline is worth writing:
  * a request to teach, build or plan, or the answers to the question card. Not
- * a turn that will ask the card first, and not a short follow-up ("now the
- * handout").
+ * a short follow-up ("now the handout").
  */
-export function outlineWanted(message: string, { cardDue }: { cardDue: boolean }): boolean {
-  if (cardDue) return false;
+export function outlineWanted(message: string): boolean {
   const text = message.trim();
   if (/\bJust build it\b|\bIf they leave with one thing\b|^For [^.]{2,60}, \d+ minutes/i.test(text)) return true;
   if (text.split(/\s+/).length < 8) return false;
   return /\b(?:teach|build|plan|make|create|design|write)\b[^.]{0,80}\b(?:lesson|unit|day \d|close reading|seminar|class)\b|\b(?:lesson|unit) (?:on|for|about)\b/i.test(text);
+}
+
+/**
+ * How long to hold the outline when the planner may ask its question card
+ * first. The planner decides, and it sometimes builds at once (Dec 1 audit: a
+ * "day 1 of a unit" lesson was built without the card, and showed no outline).
+ * A card turn is over in 10 to 15 seconds, so an outline held to 20 seconds is
+ * shown only when a lesson is really being written.
+ */
+export const OUTLINE_HOLD_WHEN_CARD_MS = 20_000;
+
+export function outlineHoldMs({ cardDue }: { cardDue: boolean }): number {
+  return cardDue ? OUTLINE_HOLD_WHEN_CARD_MS : 0;
 }
 
 /** The outline for this request, or null. Never throws. */

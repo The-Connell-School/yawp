@@ -76,7 +76,7 @@ import { clipAskedNotGiven, companionWritingProblems, withBuiltForWhenNotAsked }
 import { chapterAsked, knownLineProblems } from '~/domain/lesson-planner/known-lines';
 import { withFictionalPlaces, withoutFlaggedPins } from '~/domain/lesson-planner/map-pins';
 import { foundFromChecks, foundFromTool } from '~/domain/lesson-planner/planning-found';
-import { OUTLINE_SCHEMA, outlineFor, outlineWanted } from '~/domain/lesson-planner/lesson-outline.server';
+import { OUTLINE_SCHEMA, outlineFor, outlineHoldMs, outlineWanted } from '~/domain/lesson-planner/lesson-outline.server';
 import { needsRubric, RUBRIC_SCHEMA, rubricFor, withRubric, withUntaughtNote } from '~/domain/lesson-planner/unit-rubric.server';
 import { claimStartersIn, STARTER_QUESTIONS_SCHEMA, starterQuestionsFor, withStarterQuestions } from '~/domain/lesson-planner/starter-questions.server';
 import { needsWorldSlide, WORLD_SLIDE_SCHEMA, withWorldScenesPictured, withWorldSlideAdded, worldSlideFor } from '~/domain/lesson-planner/world-slide.server';
@@ -862,15 +862,23 @@ async function turnAction({ request }: ActionFunctionArgs) {
       };
       // The outline first, written beside the lesson and shown when it is ready.
       let lessonReady = false;
-      if (progressive && outlineWanted(turn.message, { cardDue: Boolean(askPurpose) })) {
+      if (progressive && outlineWanted(turn.message)) {
+        // Held while the planner may still be asking its question card.
+        const showFrom = Date.now() + outlineHoldMs({ cardDue: Boolean(askPurpose) });
         const askOutline = factCheckCall(
           () => ({ organizationId: ctx.organizationId, membershipId: ctx.membershipId, route: 'routes/api.domain.lesson-planner', requestId: crypto.randomUUID(), ipHash: computeIpHash(request) }),
           { schema: OUTLINE_SCHEMA as unknown as Record<string, unknown>, feature: 'lesson-planner-outline', maxTokens: 900, timeoutMs: 25_000 }
         );
         const asked = [...askedSoFar].reverse().join('\n\n');
-        void outlineFor(asked, askOutline).then((outline) => {
-          if (outline && !lessonReady) emit({ type: 'outline', outline });
-        });
+        void outlineFor(asked, askOutline)
+          .then(async (outline) => {
+            const wait = showFrom - Date.now();
+            if (outline && wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+            return outline;
+          })
+          .then((outline) => {
+            if (outline && !lessonReady) emit({ type: 'outline', outline });
+          });
       }
       let toolRound = 0;
       // What the teacher is told while they wait: the lookup in hand, then

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { outlineFor, outlineWanted, readOutline } from './lesson-outline.server';
+import { outlineFor, outlineHoldMs, outlineWanted, readOutline } from './lesson-outline.server';
 
 describe('the outline first (Dec 1)', () => {
   it('reads an outline, kept short, minutes only on a lesson', () => {
@@ -19,13 +19,12 @@ describe('the outline first (Dec 1)', () => {
   });
 
   it("is wanted for a request that builds, and for the card's answers; not for a card turn or a short follow-up", () => {
-    expect(outlineWanted('Teach a 50-minute lesson for 9th grade on chapter 10 of To Kill a Mockingbird. Include the slide deck.', { cardDue: false })).toBe(true);
-    expect(outlineWanted('Build a three-week unit plan for 10th grade on Of Mice and Men, ending in an argument essay.', { cardDue: false })).toBe(true);
-    expect(outlineWanted('Just build it: choose the rest yourself and say in one line what you assumed.', { cardDue: false })).toBe(true);
-    expect(outlineWanted('For English 10 · Period 3, 50 minutes. Lean it toward discussion.', { cardDue: false })).toBe(true);
-    expect(outlineWanted('Build a unit on The Great Gatsby for 11th grade.', { cardDue: true })).toBe(false);
-    expect(outlineWanted('Now the handout', { cardDue: false })).toBe(false);
-    expect(outlineWanted('What do you think of the second stanza? Is it too hard for ninth graders?', { cardDue: false })).toBe(false);
+    expect(outlineWanted('Teach a 50-minute lesson for 9th grade on chapter 10 of To Kill a Mockingbird. Include the slide deck.')).toBe(true);
+    expect(outlineWanted('Build a three-week unit plan for 10th grade on Of Mice and Men, ending in an argument essay.')).toBe(true);
+    expect(outlineWanted('Just build it: choose the rest yourself and say in one line what you assumed.')).toBe(true);
+    expect(outlineWanted('For English 10 · Period 3, 50 minutes. Lean it toward discussion.')).toBe(true);
+    expect(outlineWanted('Now the handout')).toBe(false);
+    expect(outlineWanted('What do you think of the second stanza? Is it too hard for ninth graders?')).toBe(false);
   });
 });
 
@@ -33,5 +32,13 @@ describe('a unit sketch', () => {
   it('the card numbers the days, so the sketch’s own "Day 4:" is taken off', () => {
     const outline = readOutline(JSON.stringify({ title: 'Of Mice and Men', summary: 'x', unit: true, steps: [{ title: 'Day 1: Dust Bowl context' }, { title: 'Day 2 — Chapter 1' }, { title: 'Daydreams' }] }));
     expect(outline?.steps.map((step) => step.title)).toEqual(['Dust Bowl context', 'Chapter 1', 'Daydreams']);
+  });
+});
+
+describe('when the question card may come first', () => {
+  it('the outline is still written, and held until a card turn would be over', () => {
+    expect(outlineWanted('Build day 1 of an Of Mice and Men unit for 10th grade, 50 minutes: introduce the novel and read the opening of chapter 1. Include the slide deck.')).toBe(true);
+    expect(outlineHoldMs({ cardDue: true })).toBe(20_000);
+    expect(outlineHoldMs({ cardDue: false })).toBe(0);
   });
 });
