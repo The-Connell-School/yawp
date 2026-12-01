@@ -16,6 +16,7 @@ import {
   APP_NAV_NEED_HELP_MAILTO,
   AppNavNeedHelp,
   AppNavNeedHelpMenu,
+  AppNavStudentHelpMenu,
   copySupportEmail,
 } from './app-nav-need-help';
 
@@ -174,5 +175,20 @@ describe('AppNavNeedHelp', () => {
         expect(needHelpIndex).toBeGreaterThan(usageIndex);
       }
     }
+  });
+});
+
+describe('AppNavStudentHelpMenu', () => {
+  test('points students to their teacher, with no email, joke, or report form', () => {
+    const container = renderTree(<AppNavStudentHelpMenu />);
+    const menu = container.querySelector(
+      '[data-testid="app-nav-student-help-menu"]'
+    )!;
+    expect(menu.textContent).toContain('Stuck?');
+    expect(menu.textContent).toContain('Ask your teacher first.');
+    expect(menu.textContent).toContain('they can contact us');
+    expect(menu.textContent).not.toContain('support@yawp.school');
+    expect(menu.textContent).not.toContain('window');
+    expect(menu.querySelector('a, button, textarea')).toBeNull();
   });
 });
