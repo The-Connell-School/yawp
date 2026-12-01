@@ -271,6 +271,245 @@ describe.skipIf(!enabled)('approval v2 durable lifecycle', () => {
         where: { applicationId: app.id, status: 'PENDING' },
       })
     ).toBe(2);
+    expect(
+      (await db.freeTierApplication.findUniqueOrThrow({ where: { id: app.id } }))
+        .adminRedirectCount
+    ).toBe(1);
+  });
+  describe('teacher corrects an undeliverable administrator email', () => {
+    async function undeliverable(
+      stopReason: 'admin_email_bounced' | 'admin_email_failed' = 'admin_email_bounced'
+    ) {
+      const { app, approval } = await fixture();
+      const { mintSignedLink } = await import('./signed-link.server');
+      const approve = await mintSignedLink({
+        applicationId: app.id,
+        purpose: 'ADMIN_APPROVE',
+      });
+      const decline = await mintSignedLink({
+        applicationId: app.id,
+        purpose: 'ADMIN_NOT_RIGHT_PERSON',
+      });
+      await db.freeTierAdminApproval.update({
+        where: { id: approval.id },
+        data: {
+          signedLinkId: approve.linkId,
+          stopReason,
+          needsManualFollowUp: true,
+          autoRemindersStopped: true,
+          nextAutoReminderAt: null,
+        },
+      });
+      await db.freeTierApprovalDelivery.create({
+        data: {
+          approvalId: approval.id,
+          kind: 'admin_reminder',
+          sequence: 1,
+          availableAt: new Date(+now + api.WEEK_MS),
+          payload: 'unused',
+        },
+      });
+      return { app, approval, approve, decline };
+    }
+    function correction(appId: string, approvalId: string, extra = {}) {
+      return {
+        applicationId: appId,
+        userId: 'approval-test-user',
+        currentApprovalId: approvalId,
+        newAdminName: 'Dr. Patel',
+        newAdminEmail: 'patel.fixed@example.org',
+        newAdminRole: 'Principal',
+        request: new Request('http://localhost/test'),
+        keepPreviousPending: true,
+        ...extra,
+      };
+    }
+    test('replaces the bounced request, kills its links and does not count as a forward', async () => {
+      const { app, approval, approve, decline } = await undeliverable();
+      const { peekSignedLink } = await import('./signed-link.server');
+      const { resolveAdminLinkReplacedGate } = await import(
+        './admin-link-gate.server'
+      );
+      const result = await api.forwardApprovalRequest(
+        correction(app.id, approval.id)
+      );
+      expect(result).toMatchObject({ ok: true, queued: true, adminName: 'Dr. Patel' });
+      const old = await db.freeTierAdminApproval.findUniqueOrThrow({
+        where: { id: approval.id },
+      });
+      expect(old).toMatchObject({
+        status: 'REDIRECTED',
+        stopReason: 'admin_email_corrected',
+        needsManualFollowUp: false,
+        autoRemindersStopped: true,
+        nextAutoReminderAt: null,
+      });
+      expect(old.decidedAt).not.toBeNull();
+      expect(
+        await db.freeTierApprovalDelivery.count({
+          where: { approvalId: approval.id, state: 'QUEUED' },
+        })
+      ).toBe(0);
+      const pending = await db.freeTierAdminApproval.findMany({
+        where: { applicationId: app.id, status: 'PENDING' },
+      });
+      expect(pending).toHaveLength(1);
+      expect(pending[0]).toMatchObject({
+        adminEmail: 'patel.fixed@example.org',
+        redirectedFromId: approval.id,
+        forwardedByRole: 'teacher',
+      });
+      expect(
+        await db.freeTierApprovalDelivery.count({
+          where: { approvalId: pending[0]!.id, kind: 'admin_approval', state: 'QUEUED' },
+        })
+      ).toBe(1);
+      expect(
+        (await db.freeTierApplication.findUniqueOrThrow({ where: { id: app.id } }))
+          .adminRedirectCount
+      ).toBe(0);
+      for (const [link, purpose] of [
+        [approve, 'ADMIN_APPROVE'],
+        [decline, 'ADMIN_NOT_RIGHT_PERSON'],
+      ] as const) {
+        const peek = await peekSignedLink({ token: link.token, expectedPurpose: purpose });
+        expect(peek.ok).toBe(false);
+        expect(
+          await resolveAdminLinkReplacedGate({
+            token: link.token,
+            peek,
+            expectedPurpose: purpose,
+          })
+        ).toMatchObject({ reason: 'link_replaced', variant: 'forwarded' });
+      }
+      // A late bounce for the corrected request is ignored.
+      const { recordAdminApprovalUndeliverable } = await import(
+        './admin-approval-undeliverable.server'
+      );
+      send.mockClear();
+      expect(
+        await recordAdminApprovalUndeliverable({
+          applicationId: app.id,
+          approvalId: approval.id,
+          reason: 'bounced',
+        })
+      ).toMatchObject({ skipped: 'not_pending', teacherNotified: false });
+      expect(send).not.toHaveBeenCalled();
+    });
+    test('a correction held for manual review still invalidates the old links', async () => {
+      const { app, approval, approve } = await undeliverable();
+      const { peekSignedLink } = await import('./signed-link.server');
+      const result = await api.forwardApprovalRequest(
+        correction(app.id, approval.id, { newAdminEmail: 'patel.fixed@gmail.com' })
+      );
+      expect(result.ok).toBe(true);
+      expect(
+        (await db.freeTierApplication.findUniqueOrThrow({ where: { id: app.id } }))
+          .status
+      ).toBe('MANUAL_REVIEW');
+      expect(
+        (await peekSignedLink({ token: approve.token, expectedPurpose: 'ADMIN_APPROVE' }))
+          .ok
+      ).toBe(false);
+      expect(
+        await db.freeTierAdminApproval.count({
+          where: { applicationId: app.id, status: 'PENDING' },
+        })
+      ).toBe(1);
+    });
+    test('a hard bounce cannot be retried at the same address', async () => {
+      const { app, approval } = await undeliverable('admin_email_bounced');
+      const result = await api.forwardApprovalRequest(
+        correction(app.id, approval.id, { newAdminEmail: 'PATEL+approval@example.org' })
+      );
+      expect(result).toMatchObject({ ok: false, reason: 'same_administrator' });
+      expect(
+        (await db.freeTierAdminApproval.findUniqueOrThrow({ where: { id: approval.id } }))
+          .status
+      ).toBe('PENDING');
+    });
+    test('a failed send can be retried at the same address', async () => {
+      const { app, approval } = await undeliverable('admin_email_failed');
+      const result = await api.forwardApprovalRequest(
+        correction(app.id, approval.id, { newAdminEmail: 'patel+approval@example.org' })
+      );
+      expect(result.ok).toBe(true);
+      expect(
+        (await db.freeTierAdminApproval.findUniqueOrThrow({ where: { id: approval.id } }))
+          .stopReason
+      ).toBe('admin_email_corrected');
+      const pending = await db.freeTierAdminApproval.findMany({
+        where: { applicationId: app.id, status: 'PENDING' },
+      });
+      expect(pending.map((row) => row.adminEmail)).toEqual([
+        'patel+approval@example.org',
+      ]);
+    });
+    test('corrections are capped at two and skip the three-forward cap', async () => {
+      const { app, approval } = await undeliverable();
+      await db.freeTierApplication.update({
+        where: { id: app.id },
+        data: { adminRedirectCount: 3 },
+      });
+      let currentId = approval.id;
+      for (const email of ['one@example.org', 'two@example.org']) {
+        const result = await api.forwardApprovalRequest(
+          correction(app.id, currentId, { newAdminEmail: email })
+        );
+        expect(result.ok).toBe(true);
+        const next = await db.freeTierAdminApproval.findFirstOrThrow({
+          where: { applicationId: app.id, status: 'PENDING' },
+        });
+        await db.freeTierAdminApproval.update({
+          where: { id: next.id },
+          data: { stopReason: 'admin_email_bounced', needsManualFollowUp: true },
+        });
+        currentId = next.id;
+      }
+      const capped = await api.forwardApprovalRequest(
+        correction(app.id, currentId, { newAdminEmail: 'three@example.org' })
+      );
+      expect(capped).toMatchObject({ ok: false, reason: 'correction_cap' });
+      expect(
+        (await db.freeTierAdminApproval.findUniqueOrThrow({ where: { id: currentId } }))
+          .status
+      ).toBe('PENDING');
+      expect(
+        (await db.freeTierApplication.findUniqueOrThrow({ where: { id: app.id } }))
+          .adminRedirectCount
+      ).toBe(3);
+      expect(
+        await db.freeTierAdminApproval.count({ where: { applicationId: app.id } })
+      ).toBe(3);
+    });
+    test('a repeated submit of the same correction replays; a different one is superseded', async () => {
+      const { app, approval } = await undeliverable();
+      const input = correction(app.id, approval.id);
+      expect((await api.forwardApprovalRequest(input)).ok).toBe(true);
+      expect(
+        await api.forwardApprovalRequest({
+          ...input,
+          newAdminEmail: ' Patel.Fixed@Example.org ',
+        })
+      ).toMatchObject({ ok: true, queued: true, adminName: 'Dr. Patel' });
+      expect(
+        await api.forwardApprovalRequest({
+          ...input,
+          newAdminEmail: 'someone.else@example.org',
+        })
+      ).toMatchObject({ ok: false, reason: 'superseded' });
+      expect(
+        await api.forwardApprovalRequest({ ...input, userId: 'someone-else' })
+      ).toMatchObject({ ok: false });
+      expect(
+        await db.freeTierAdminApproval.count({
+          where: { applicationId: app.id, status: 'PENDING' },
+        })
+      ).toBe(1);
+      expect(
+        await db.freeTierAdminApproval.count({ where: { applicationId: app.id } })
+      ).toBe(2);
+    });
   });
   for (const environment of ['demo', 'production'] as const) {
     for (const actor of [

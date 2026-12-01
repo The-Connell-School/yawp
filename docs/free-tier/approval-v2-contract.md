@@ -26,7 +26,10 @@ flag off. Flags only gate behavior and the new teacher/admin UI.
 History follows `redirectedFromId`, oldest first. The replacement row records
 `forwardedByRole` (`teacher` or `admin`); the previous row's `decidedAt` is the
 forward time. Previous rows have `REDIRECTED`, `stopReason=forwarded`, no next
-reminders. I1 can map these to its `fromAdmin*`, `toAdmin*`, `forwardedAt`, `byRole`
+reminders. When a teacher fixes a request whose email bounced or failed, the
+previous row instead has `stopReason=admin_email_corrected` and
+`needsManualFollowUp=false`; that correction does not count toward
+`adminRedirectCount` and is capped at two per application. I1 can map these to its `fromAdmin*`, `toAdmin*`, `forwardedAt`, `byRole`
 shape. Teacher follow-up totals are the sum of `teacherFollowUpCount` across the
 application's rows, with the latest `lastTeacherFollowUpAt`. The current row's
 count starts at zero after a forward. Flag-off legacy forward rows have no role.

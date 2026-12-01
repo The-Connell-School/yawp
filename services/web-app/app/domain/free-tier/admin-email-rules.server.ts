@@ -53,6 +53,8 @@ export function evaluateAdminEmailForRuntime(
 }
 
 export const ADMIN_REDIRECT_CHAIN_CAP = 3;
+/** Teacher corrections of an undeliverable address; separate from the chain cap. */
+export const ADMIN_EMAIL_CORRECTION_CAP = 2;
 
 export type ManualReviewHoldReason = Extract<
   AdminEmailCheckResult,

@@ -1,6 +1,8 @@
 /** Stop reasons that mean the administrator never got the approval email. */
 export const ADMIN_EMAIL_BOUNCED_STOP = 'admin_email_bounced';
 export const ADMIN_EMAIL_FAILED_STOP = 'admin_email_failed';
+/** The teacher replaced an undeliverable request with a corrected address. */
+export const ADMIN_EMAIL_CORRECTED_STOP = 'admin_email_corrected';
 
 export function isAdminEmailUndeliverableStop(
   stopReason: string | null | undefined
@@ -36,6 +38,10 @@ export function teacherAdminEmailUndeliverableBody(args: {
 
 export function teacherPendingUndeliverableBody(adminName: string) {
   return `The email to ${adminName} didn't go through. Re-enter their address or pick another administrator.`;
+}
+
+export function teacherAdminEmailCorrectionCapBody() {
+  return "We still couldn't reach your administrator. Email support@yawp.school and we'll help you finish.";
 }
 
 export function teamAdminEmailUndeliverableSubject(schoolName: string) {

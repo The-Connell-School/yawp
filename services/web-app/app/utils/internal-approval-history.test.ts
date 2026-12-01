@@ -67,6 +67,17 @@ test('multi-hop history uses previous decision time and replacement role, with t
     { approvalId: 'b', fromAdminName: 'b', fromAdminEmail: 'b@example.test', toAdminName: 'c', toAdminEmail: 'c@example.test', forwardedAt: at(4).toISOString(), byRole: 'teacher' },
   ]);
 });
+test('a teacher correction of an undeliverable email is labelled; ordinary forwards keep their exact shape', () => {
+  const result = approvalHistory([
+    row('a', { status: 'REDIRECTED', decidedAt: at(2), stopReason: 'admin_email_corrected' }),
+    row('b', { createdAt: at(3), status: 'REDIRECTED', decidedAt: at(4), redirectedFromId: 'a', forwardedByRole: 'teacher', stopReason: 'forwarded' }),
+    row('c', { createdAt: at(5), redirectedFromId: 'b', forwardedByRole: 'admin' }),
+  ], []);
+  expect(result.forwards).toEqual([
+    { approvalId: 'a', fromAdminName: 'a', fromAdminEmail: 'a@example.test', toAdminName: 'b', toAdminEmail: 'b@example.test', forwardedAt: at(2).toISOString(), byRole: 'teacher', reason: 'email_corrected' },
+    { approvalId: 'b', fromAdminName: 'b', fromAdminEmail: 'b@example.test', toAdminName: 'c', toAdminEmail: 'c@example.test', forwardedAt: at(4).toISOString(), byRole: 'admin' },
+  ]);
+});
 test('migrated teacher counters recover accepted history without counting matching acceptances twice', () => {
   const rows = [row('a', { teacherFollowUpCount: 0, lastTeacherFollowUpAt: null, status: 'REDIRECTED' }),
     row('b', { createdAt: at(5), teacherFollowUpCount: 1, lastTeacherFollowUpAt: at(6) })];

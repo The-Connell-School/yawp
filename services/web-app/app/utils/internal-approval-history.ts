@@ -64,7 +64,9 @@ export function approvalHistory(approvals: ApprovalHistoryRow[], emails: Approva
       const previous = rows.find(row => row.id === replacement.redirectedFromId);
       return previous ? [{ approvalId: previous.id, fromAdminName: previous.adminName, fromAdminEmail: previous.adminEmail,
         toAdminName: replacement.adminName, toAdminEmail: replacement.adminEmail,
-        forwardedAt: iso(previous.decidedAt), byRole: role(replacement.forwardedByRole) }] : [];
+        forwardedAt: iso(previous.decidedAt), byRole: role(replacement.forwardedByRole),
+        // Additive and optional: only a teacher's fix of an undeliverable address carries it.
+        ...(previous.stopReason === 'admin_email_corrected' ? { reason: 'email_corrected' as const } : {}) }] : [];
     }),
   };
 }
