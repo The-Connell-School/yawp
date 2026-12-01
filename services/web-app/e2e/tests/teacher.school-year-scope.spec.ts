@@ -48,7 +48,7 @@ test.describe('School year scope', () => {
         priorYear.replace('-', '–')
       );
 
-      await page.getByRole('button', { name: 'Logout' }).click();
+      await page.getByRole('button', { name: 'Log out' }).click();
       await page.waitForURL('**/auth/login');
 
       expect(await prisma.user.count({ where: { email } })).toBe(0);

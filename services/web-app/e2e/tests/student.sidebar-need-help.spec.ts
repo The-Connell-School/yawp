@@ -4,7 +4,7 @@ import { submitUnifiedLogin } from '../helpers/unified-login';
 const STUDENT_EMAIL = 'jdoe@brock.software';
 const STUDENT_PASSWORD = 'johndoe';
 
-test('Student Need help? menu points to the teacher and hides the support email', async ({
+test('Student Help menu points to the teacher and hides the support email', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -12,7 +12,7 @@ test('Student Need help? menu points to the teacher and hides the support email'
   await submitUnifiedLogin(page, STUDENT_EMAIL, STUDENT_PASSWORD);
   await page.waitForURL('**/app**', { timeout: 15000 });
 
-  await page.getByRole('button', { name: 'Need help?' }).click();
+  await page.getByRole('button', { name: 'Help', exact: true }).click();
   const menu = page.getByTestId('app-nav-student-help-menu');
   await expect(menu).toContainText('Stuck?');
   await expect(menu).toContainText('Ask your teacher first.');

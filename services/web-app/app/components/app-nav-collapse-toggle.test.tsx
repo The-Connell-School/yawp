@@ -114,13 +114,13 @@ describe('sidebar collapse controls', () => {
     expect(submits).toEqual(['expanded']);
   });
 
-  test('the app shell keeps the logo-hover expand submit and the labeled row', () => {
+  test('the app shell keeps the logo-hover expand submit and drops the footer Hide labels row', () => {
     const source = readFileSync(
       new URL('../routes/app/route.tsx', import.meta.url),
       'utf8'
     );
     expect(source).toContain('<AppNavHeaderCollapseButton');
-    expect(source).toContain('<AppNavCollapseToggle');
+    expect(source).not.toContain('<AppNavCollapseToggle');
     expect(source).toContain('app-nav-collapsed-logo-swap');
     const expandLabel = source.indexOf('aria-label="Expand app navigation"');
     expect(expandLabel).toBeGreaterThan(-1);

@@ -23,7 +23,7 @@ describe('appSidebarIconForPath', () => {
 });
 
 describe('appSidebarIcons', () => {
-  test('footer help icon is available for the Need help? row', () => {
+  test('footer help icon is available for the Help row', () => {
     expect(appSidebarIcons.help).not.toBeNull();
   });
 });

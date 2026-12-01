@@ -123,7 +123,7 @@ export function AppNavNeedHelp({
     <PopoverTrigger asChild>
       <button
         type="button"
-        aria-label="Need help?"
+        aria-label="Help"
         className="block w-full border-0 bg-transparent p-0 text-inherit"
       >
         <div
@@ -132,7 +132,7 @@ export function AppNavNeedHelp({
         >
           {appSidebarIcons.help}
           {navExpanded ? (
-            <span className="min-w-0 flex-1 text-left">Need help?</span>
+            <span className="min-w-0 flex-1 text-left">Help</span>
           ) : null}
         </div>
       </button>
@@ -144,15 +144,16 @@ export function AppNavNeedHelp({
       {navExpanded ? (
         trigger
       ) : (
-        <Tooltip text="Need help?" delayDuration={0}>
+        <Tooltip text="Help" delayDuration={0}>
           {trigger}
         </Tooltip>
       )}
       <PopoverContent
         side="right"
         align="end"
+        sideOffset={18}
         collisionPadding={8}
-        className="m-1 w-72 p-0"
+        className="w-72 p-0"
       >
         {isStudent ? (
           <AppNavStudentHelpMenu />
