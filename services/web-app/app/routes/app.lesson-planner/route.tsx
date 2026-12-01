@@ -1199,15 +1199,36 @@ export default function LessonPlannerRoute() {
       window.requestAnimationFrame(() => {
         const box = document.getElementById(`lp-message-${messageId}`);
         if (!box) return;
-        // The lesson's step headings first, then anything bold.
+        // The step's own heading (the outline takes the lesson's step titles
+        // when it lands), then a heading with its words, then anything bold.
+        const wanted = (step ?? '').trim().toLowerCase();
+        const exact = wanted
+          ? Array.from(box.querySelectorAll('h2, h3, [data-testid="unit-day-title"]')).find((heading) => (heading.textContent ?? '').trim().toLowerCase() === wanted)
+          : undefined;
         const find = (selector: string) =>
           Array.from(box.querySelectorAll(selector)).find((heading) => {
             const text = (heading.textContent ?? '').toLowerCase();
             return words.every((word) => text.includes(word));
           });
-        const match = words.length ? (find('h2, h3') ?? find('h1, h4, strong')) : null;
+        const match = exact ?? (words.length ? (find('h2, h3') ?? find('h1, h4, strong')) : null);
         const target = (match ?? box.firstElementChild) as HTMLElement | null;
-        target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        // Pictures and cards above the step settle after the lesson opens and
+        // push it down, so the scroll is set again once they have.
+        // Never once the teacher scrolls for themselves.
+        let moved = false;
+        const stop = () => {
+          moved = true;
+        };
+        for (const kind of ['wheel', 'touchstart', 'keydown'] as const) window.addEventListener(kind, stop, { once: true, passive: true });
+        const go = () => {
+          if (!moved) target?.scrollIntoView({ block: 'start' });
+        };
+        go();
+        window.setTimeout(go, 400);
+        window.setTimeout(() => {
+          go();
+          for (const kind of ['wheel', 'touchstart', 'keydown'] as const) window.removeEventListener(kind, stop);
+        }, 1_200);
       })
     );
   }

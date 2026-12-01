@@ -3,10 +3,12 @@
  * wait is a sketch written before the lesson existed, so its steps drift from
  * the lesson's ("Mini-lesson: narrator, diction, and tone" against the lesson's
  * "Context: who is Nick Carraway?"). When the lesson arrives, the card takes the
- * lesson's own title and steps, so each step opens exactly that step. A unit, or
- * a reply whose steps cannot be read, keeps the sketch.
+ * lesson's own title and steps, so each step opens exactly that step. A unit
+ * takes the unit map's own days (a sketch of 14 days once stood over a unit of
+ * 10). A reply whose steps cannot be read keeps the sketch.
  */
 import { readPlanSteps } from './plan-steps';
+import { readUnitPlan } from './unit-plan';
 
 export type OutlineSteps = {
   title: string;
@@ -16,6 +18,7 @@ export type OutlineSteps = {
 };
 
 const MAX_STEPS = 10;
+const MAX_DAYS = 20;
 
 function lessonTitle(reply: string): string | null {
   const masked = reply.replace(/```[\s\S]*?```/g, '');
@@ -25,6 +28,15 @@ function lessonTitle(reply: string): string | null {
 }
 
 export function outlineFromLesson<T extends OutlineSteps>(sketch: T, reply: string): T {
+  const unit = readUnitPlan(reply);
+  if (unit.kind === 'unit' && unit.unit.days.length >= 2) {
+    return {
+      ...sketch,
+      unit: true,
+      title: unit.unit.title,
+      steps: unit.unit.days.slice(0, MAX_DAYS).map((day) => ({ title: day.title })),
+    };
+  }
   if (sketch.unit) return sketch;
   const steps = readPlanSteps(reply);
   if (steps.length < 2) return sketch;

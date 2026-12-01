@@ -152,7 +152,7 @@ export function UnitPlanCard({
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium leading-snug">
-                {day.title}
+                <span data-testid="unit-day-title">{day.title}</span>
                 {day.minutes ? (
                   <span className="ml-2 text-xs font-normal text-muted-foreground">
                     {day.minutes} min

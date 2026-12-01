@@ -57,6 +57,11 @@ const cut = (text: string, max: number) => {
   return flat.length > max ? `${flat.slice(0, max - 1).replace(/[\s,;:.]+$/, '')}…` : flat;
 };
 
+/** "Day 4: Chapter 3" → "Chapter 3". */
+export function withoutDayLabel(title: string): string {
+  return title.replace(/^\s*day\s+\d{1,2}\s*[:.—–-]\s*/i, '').trim() || title;
+}
+
 /** The model's answer as an outline, kept short; null when it is not one. */
 export function readOutline(answer: string): LessonOutline | null {
   const read = readLenientJson(answer, Answer);
@@ -67,7 +72,8 @@ export function readOutline(answer: string): LessonOutline | null {
     ...(read.summary?.trim() ? { summary: cut(read.summary, 160) } : {}),
     unit,
     steps: read.steps.slice(0, unit ? 20 : 10).map((step) => ({
-      title: cut(step.title, 60),
+      // The card numbers the days itself: "Day 4: Day 4: Chapter 3" was shown once.
+      title: cut(unit ? withoutDayLabel(step.title) : step.title, 60),
       ...(!unit && step.minutes && step.minutes > 0 && step.minutes <= 120 ? { minutes: step.minutes } : {}),
     })),
   };

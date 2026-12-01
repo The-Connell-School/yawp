@@ -28,3 +28,10 @@ describe('the outline first (Dec 1)', () => {
     expect(outlineWanted('What do you think of the second stanza? Is it too hard for ninth graders?', { cardDue: false })).toBe(false);
   });
 });
+
+describe('a unit sketch', () => {
+  it('the card numbers the days, so the sketch’s own "Day 4:" is taken off', () => {
+    const outline = readOutline(JSON.stringify({ title: 'Of Mice and Men', summary: 'x', unit: true, steps: [{ title: 'Day 1: Dust Bowl context' }, { title: 'Day 2 — Chapter 1' }, { title: 'Daydreams' }] }));
+    expect(outline?.steps.map((step) => step.title)).toEqual(['Dust Bowl context', 'Chapter 1', 'Daydreams']);
+  });
+});
