@@ -1397,6 +1397,7 @@ export function layoutKitV4Slide(deck: SlideDeck, index: number): KitV4SlideLayo
       const passage = slide.body ?? '';
       const who = slide.author ?? slide.attribution;
       const page = slide.page?.replace(/^p+\.\s*/i, '');
+      const pageLead = page && /^[\divxlc]+(?:\s*[–—-]\s*[\divxlc]+)?$/i.test(page.trim()) ? 'p. ' : '';
       // The phrases the tasks point at (Nov 22), each in a color, and that
       // color's dot before its task: students see where to look for what.
       const marks = slide.highlight?.length ? findHighlights(passage, slide.highlight) : [];
@@ -1435,10 +1436,12 @@ export function layoutKitV4Slide(deck: SlideDeck, index: number): KitV4SlideLayo
             who ? from(sans(who, 18, KIT_V4.ink, true), on(slide.author != null ? 'author' : 'attribution')) : null,
             slide.work ? from(sans(`${who ? ', ' : ''}${slide.work}`, 18, KIT_V4.grey), on('work', { lead: who ? 2 : 0 })) : null,
             // "p. 4" is drawn as ", p. 4": only a bare page is typed on the slide.
+            // A place that is not a page ("Chapter 1") is drawn as itself, never
+            // "p. Chapter 1" (Dec 1 audit).
             slide.page
               ? page === slide.page
-                ? from(sans(`, p. ${page}`, 18, KIT_V4.grey), on('page', { lead: 5 }))
-                : sans(`, p. ${page}`, 18, KIT_V4.grey)
+                ? from(sans(`, ${pageLead}${page}`, 18, KIT_V4.grey), on('page', { lead: 2 + pageLead.length }))
+                : sans(`, ${pageLead}${page}`, 18, KIT_V4.grey)
               : null,
           ]),
         ]

@@ -666,3 +666,17 @@ describe('layoutKitV4Slide: the lesson’s own picture on the title slide (Nov 2
     expect(Math.max(...plain.map((element) => element.x + element.w))).toBe(1200);
   });
 });
+
+describe('an excerpt’s citation (Dec 1 audit)', () => {
+  const cite = (page: string) => {
+    const one = deck([slide({ layout: 'excerpt', title: 'Chapter 1', body: 'In my younger and more vulnerable years…', author: 'F. Scott Fitzgerald', work: 'The Great Gatsby', page, tasks: [{ verb: 'Notice', text: 'what Nick says first' }] })]);
+    return texts(layoutKitV4Slide(one, 0).elements).map((run) => run.text).join('');
+  };
+
+  test('a page is "p. 4"; a place that is not a page is drawn as itself', () => {
+    expect(cite('4')).toContain('The Great Gatsby, p. 4');
+    expect(cite('p. 12–13')).toContain('The Great Gatsby, p. 12–13');
+    expect(cite('Chapter 1')).toContain('The Great Gatsby, Chapter 1');
+    expect(cite('Chapter 1')).not.toContain('p. Chapter');
+  });
+});
