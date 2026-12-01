@@ -304,11 +304,11 @@ export function withUnitTail(reply: string): string {
     for (const paragraph of part.text.split(/\n[ \t]*\n/)) {
       const text = paragraph.trim();
       if (!text) continue;
-      if (/^\*\*Before you build/i.test(text)) questions = true;
+      if (/^\*\*(?:Before you build|Check before class)/i.test(text)) questions = true;
       if (CARE_LINE.test(text) && !questions) {
         care.push({ fenced: false, text });
         changed = true;
-      } else if (/^(?:\d+[.)]\s|#{1,6}\s|\*\*Before you build|\*\*Not yet taught|\*\*Reading to check|\*\*A companion you did not choose|>|\|)/i.test(text) || (questions && /^[-*+]\s/.test(text)) || BUILD_LINE.test(text)) kept.push(paragraph);
+      } else if (/^(?:\d+[.)]\s|#{1,6}\s|\*\*Before you build|\*\*Check before class|\*Quotations\b|\*\*Not yet taught|\*\*Reading to check|\*\*A companion you did not choose|>|\|)/i.test(text) || (questions && /^[-*+]\s/.test(text)) || BUILD_LINE.test(text)) kept.push(paragraph);
       else changed = true;
     }
     after.push({ fenced: false, text: kept.join('\n\n') });
@@ -354,4 +354,23 @@ export function withoutUnaskedCompanionOffers(reply: string, { titles, askedForO
     return { ...part, text: paragraphs.join('\n\n') };
   });
   return changed ? joinParts(kept) : reply;
+}
+
+/**
+ * At most four questions on the card (I2; Dec 1: the Odyssey and Frankenstein
+ * cards asked six: class, minutes, goal, balance, ending, companion, though the
+ * instructions say four). A question is a control kind; its options are one.
+ * What to leave out first: the balance, then the ending, then the activities.
+ */
+export function withCardOfFour(reply: string): string {
+  return reply.replace(/```yawp-ask\n([\s\S]*?)```/g, (block, body: string) => {
+    const lines = body.split('\n').filter((line) => line.trim());
+    const kindOf = (line: string) => line.trim().split(/[:\s]/)[0]!.toLowerCase();
+    const kinds = [...new Set(lines.map(kindOf))];
+    if (kinds.length <= 4) return block;
+    const drop = new Set<string>();
+    for (const kind of ['balance', 'leads', 'activities']) if (kinds.length - drop.size > 4 && kinds.includes(kind)) drop.add(kind);
+    if (!drop.size) return block;
+    return `\`\`\`yawp-ask\n${lines.filter((line) => !drop.has(kindOf(line))).join('\n')}\n\`\`\``;
+  });
 }

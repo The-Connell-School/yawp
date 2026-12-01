@@ -60,3 +60,7 @@ test('the day\'s homework stays on the line (Nov 30 units: homework hidden after
   expect(shortReading('None — skill day; Chapter 6 for homework')).toBe('Homework: Chapter 6');
   expect(shortReading('None — this day is entirely student-driven')).toBeNull();
 });
+
+test('a name with "St." is kept whole (Edna St. Vincent Millay, Dec 1)', () => {
+  expect(shortReading("Edna St. Vincent Millay, 'Recuerdo', read aloud twice")).toBe("Edna St. Vincent Millay, 'Recuerdo', read aloud twice");
+});

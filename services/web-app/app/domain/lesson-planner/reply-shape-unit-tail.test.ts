@@ -71,3 +71,19 @@ describe('no companion offered to a lesson that asked for none (F3; Gatsby, Nov 
     expect(withoutUnaskedCompanionOffers(reply, { titles: ['Richard Cory'], askedForOne: true })).toBe(reply);
   });
 });
+
+it('keeps "Check before class" and its list after the board: flagged facts reach the teacher (G1; all four units, Dec 1)', () => {
+  const reply = `Lead.\n\n${board}\n\n**Check before class:**\n- “1919”: Prohibition began in 1920.\n\n*Quotations checked against Yawp!’s copy.*\n\n**Before you build:**\n\n1. Yes?`;
+  expect(withUnitTail(reply)).toBe(reply);
+  const spaced = `Lead.\n\n${board}\n\n**Check before class:**\n\n- “1919”: Prohibition began in 1920.\n\n**Before you build:**\n\n1. Yes?`;
+  expect(withUnitTail(spaced)).toContain('- “1919”: Prohibition began in 1920.');
+});
+
+it('the card asks at most four questions: balance and ending go first (I2; Odyssey card, Dec 1)', async () => {
+  const { withCardOfFour } = await import('./reply-shape');
+  const card = 'A few choices:\n\n```yawp-ask\nclasses\nminutes\ngoal: Leave able to read an epic\ngoal: Make a claim\nbalance\nleads\ncompanion: "Invictus" — Henley\ncompanion: "Ozymandias" — Shelley\n```';
+  const out = withCardOfFour(card);
+  expect(out).toBe('A few choices:\n\n```yawp-ask\nclasses\nminutes\ngoal: Leave able to read an epic\ngoal: Make a claim\ncompanion: "Invictus" — Henley\ncompanion: "Ozymandias" — Shelley\n```');
+  const four = '```yawp-ask\nclasses\nminutes\ngoal: x\ncompanion: y\n```';
+  expect(withCardOfFour(four)).toBe(four);
+});

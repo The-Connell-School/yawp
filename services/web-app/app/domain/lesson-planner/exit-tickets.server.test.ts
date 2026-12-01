@@ -39,3 +39,16 @@ it('a check with no "answer:" line is kept, not dropped by the parser (Gatsby, N
   expect(readPlannedExitTickets(block).tickets).toHaveLength(0);
   expect(readPlannedExitTickets(withExitTicketAnswers(block)).tickets).toHaveLength(1);
 });
+
+it('a lesson with none, whose closing slide sends students to one, gets three (G10; semicolons, Dec 1)', async () => {
+  const lesson = readFileSync(join(import.meta.dir, 'fixtures/reply-semicolons-dec-1.md'), 'utf8');
+  expect(readPlannedExitTickets(lesson).tickets).toHaveLength(0);
+  const add = exitTicketsToAdd(lesson)!;
+  expect(add.need).toBe(3);
+  const answer = JSON.stringify({
+    tickets: ['understand-text', 'explain-concept', 'ask-question'].map((focus) => `kind: check\nfocus: ${focus}\ntopic: when a semicolon joins two sentences\nanswer: subjective\nmainPoints: A semicolon joins two complete sentences that are closely related.\nwatchFor: A semicolon before a fragment`),
+  });
+  const out = withExitTickets(lesson, await exitTicketsFor(lesson, async () => answer));
+  expect(readPlannedExitTickets(out).tickets).toHaveLength(3);
+  expect(exitTicketsToAdd('# Lesson with no ticket\n\n## Closing\nDone.')).toBeNull();
+});

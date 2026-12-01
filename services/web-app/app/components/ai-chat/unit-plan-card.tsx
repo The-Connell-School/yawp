@@ -136,7 +136,7 @@ export function UnitPlanCard({
         <p data-testid="unit-graded-on" className="flex items-start gap-2 border-b border-primary/20 px-4 py-1.5 text-xs text-muted-foreground">
           <ListChecks size={13} className="mt-0.5 shrink-0 text-primary" aria-hidden />
           <span>
-            <span className="font-medium text-foreground">Graded on:</span> {unit.rubric.map((item) => item.criterion.split(/\s+[—–-]\s+|[,(]/)[0]!.trim()).join(' · ')}
+            <span className="font-medium text-foreground">Graded on:</span> {unit.rubric.map((item) => { const head = item.criterion.split(/\s+[—–]\s+|\s+-\s+|\s*\(/)[0]!.trim(); return head.length > 48 ? `${head.slice(0, 47)}…` : head; }).join(' · ')}
           </span>
         </p>
       ) : null}

@@ -70,7 +70,7 @@ function homeworkPart(part: string): string {
 export function shortReading(reading: string | undefined | null): string | null {
   if (!reading) return null;
   // Not at "pp. 1–26" or "ch. 3" (Nov 25: "Chapter 1 (pp").
-  const parts = reading.split(/\s+[—–]\s+|;\s+|(?<!\b(?:pp?|ch|chs|sc|vol|ll?|no|vv?))\.\s+/i).map((part) => part.trim()).filter(Boolean);
+  const parts = reading.split(/\s+[—–]\s+|;\s+|(?<!\b(?:pp?|ch|chs|sc|vol|ll?|no|vv?|st|mr|mrs|ms|dr|jr|sr))\.\s+/i).map((part) => part.trim()).filter(Boolean);
   const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
   // The homework the day sets is kept on the line, never hidden after a ";" (Nov 30 units).
   const homework = parts.slice(1).find((part) => HOMEWORK.test(part) && homeworkPart(part).length >= 3);

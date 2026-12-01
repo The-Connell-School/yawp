@@ -27,6 +27,7 @@ List each place where the words students see tell them what the work means:
 - a plot turn (a twist, a death, the ending) given away before students have read it
 - a sentence starter or stem that already holds a claim about the work ("George and Lennie seem to need each other because…" hands students the claim; "One detail that shows this is…" does not)
 - a context, history or "who is who" slide that says what the characters want, feel or are like ("The Depression shaped everything these men want")
+- a reading task that already holds its answer ("Listen for the moment Nick contradicts himself", "Find where his behavior doesn't match his words"): ask what students notice instead ("Listen for how Nick describes himself")
 
 Do not list, and never list a question of any kind: a question asks, it does not tell. Never list words that say "seems", "might", "may" or "perhaps" unless they open a claim students are to complete; facts, definitions of terms, or a starter that holds no claim; what happens in the pages students have already read in this lesson (a plot summary after the reading is a fact, not a claim); or anything outside what students see. Read every slide, prompt and starter: most lessons have one or two such places, and a lesson that tells students the meaning, even once, replaces their reading.
 

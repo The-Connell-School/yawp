@@ -59,7 +59,7 @@ import { checkedAgainstAvailable, teacherPages, withCompanionsLabel, withQuotati
 import { getLessonPlannerReviewFlags } from '~/domain/feature-flags/feature-flags.server';
 import { withResolvedPictures } from '~/domain/lesson-planner/picture-lookup.server';
 import { withoutArtTalk } from '~/domain/lesson-planner/reply-art-talk';
-import { withoutProcessTalk, withoutRepeatedPurpose, withoutUnaskedCompanionOffers, withStartersOnDays, withUnitMapFirst, withUnitTail } from '~/domain/lesson-planner/reply-shape';
+import { withCardOfFour, withoutProcessTalk, withoutRepeatedPurpose, withoutUnaskedCompanionOffers, withStartersOnDays, withUnitMapFirst, withUnitTail } from '~/domain/lesson-planner/reply-shape';
 import { visualKitFor } from '~/domain/lesson-planner/work-visuals';
 import { withoutRunawayBlanks } from '~/domain/lesson-planner/runaway-blanks';
 import { pictureModelCalls } from '~/domain/lesson-planner/picture-model.server';
@@ -73,7 +73,8 @@ import { withShortQuotesInTextForm } from '~/domain/lesson-planner/short-quotes'
 import { companionDays, withCareOnDayOne, withTaughtOnChecked, withTrackerOnReadingDays, withUnitNotes } from '~/domain/lesson-planner/unit-shape';
 import { COMPANION_TEXTS } from '~/domain/lesson-planner/companion-texts-data';
 import { clipAskedNotGiven, companionWritingProblems, withBuiltForWhenNotAsked } from '~/domain/lesson-planner/companion-lesson-checks';
-import { knownLineProblems } from '~/domain/lesson-planner/known-lines';
+import { chapterAsked, knownLineProblems } from '~/domain/lesson-planner/known-lines';
+import { withFictionalPlaces, withoutFlaggedPins } from '~/domain/lesson-planner/map-pins';
 import { needsRubric, RUBRIC_SCHEMA, rubricFor, withRubric, withUntaughtNote } from '~/domain/lesson-planner/unit-rubric.server';
 import { claimStartersIn, STARTER_QUESTIONS_SCHEMA, starterQuestionsFor, withStarterQuestions } from '~/domain/lesson-planner/starter-questions.server';
 import { needsWorldSlide, WORLD_SLIDE_SCHEMA, withWorldScenesPictured, withWorldSlideAdded, worldSlideFor } from '~/domain/lesson-planner/world-slide.server';
@@ -81,7 +82,7 @@ import { isLiterature, meaningProblems } from '~/domain/lesson-planner/meaning-c
 import { printedFromMemory, withMemorySlots } from '~/domain/lesson-planner/memory-quotes';
 import { careNoteProblems, withCareNote } from '~/domain/lesson-planner/care-notes';
 import { castLinesToRewrite, claimStarterProblems, withCastLines, withCastRelationsOnly, withoutListenForStudents, withQuestionStarters } from '~/domain/lesson-planner/fiction-cleanups';
-import { passageNotInHand } from '~/domain/lesson-planner/passage-in-hand';
+import { passageNotInHand, withPassageSlotHandout } from '~/domain/lesson-planner/passage-in-hand';
 import { passageWithoutGlosses } from '~/domain/lesson-planner/passage-glosses';
 import { checkDuringProblems, modelFirstProblems, startersProblems } from '~/domain/lesson-planner/shape-checks';
 import { fileLaterHandout } from '~/domain/lesson-planner/file-later-handout.server';
@@ -1055,6 +1056,11 @@ async function turnAction({ request }: ActionFunctionArgs) {
           exitTicketsFor(reply, askExits),
         ]);
         reply = facts.reply;
+        // Map pins (G3, Dec 1): fictional places at their real stand-ins, and a pin the
+        // fact check flags off the map, so it is fixed and never only listed.
+        const pins = genreRules ? withoutFlaggedPins(withFictionalPlaces(reply), facts.flagged.map((error) => error.wrong)) : { reply, removed: [] as string[] };
+        reply = pins.reply;
+        const pinFixed = (wrong: string) => pins.removed.some((name) => wrong.includes(name));
         // Fix it, don't flag it (plan item 1, Nov 22): what the checks found
         // and could not swap word for word goes to a repair pass, which fixes
         // every place the lesson relies on it. Only what it cannot fix is
@@ -1101,6 +1107,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
           })),
           ...facts.flagged
             .filter((error) => !aboutSettledQuotation(error, [...quoted.verified, ...quoted.misplaced.map((miss) => miss.quote)]))
+            .filter((error) => !pinFixed(error.wrong))
             .map((error) => {
               const words = checkNoteWords(error.wrong);
               return { what: error.why, words: error.wrong, right: error.right, note: `“${words.slice(0, 80)}${words.length > 80 ? '…' : ''}”: ${error.why}` };
@@ -1122,6 +1129,11 @@ async function turnAction({ request }: ActionFunctionArgs) {
         repairedReply = withCareNote(repairedReply, askedSoFar);
         const slotted = withMemorySlots(repairedReply, { checked: textInHand, literature, keep: companions.verified });
         repairedReply = slotted.reply;
+        // A reading with no passage in hand and no handout gets a handout with a slot (G4, Dec 1).
+        if (genreRules && literature) {
+          const asked = chapterAsked(askedSoFar);
+          repairedReply = withPassageSlotHandout(repairedReply, asked ? `chapter ${asked}` : '');
+        }
         const leftover = structural(repairedReply);
         if (leftover.length && askRepair && genreRules) {
           const second = await withLessonRepair(repairedReply, leftover, askRepair, { protect });
@@ -1158,7 +1170,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
           // companion not chosen named for the teacher.
           const nonfiction = /\bnonfiction\b|\bnarrative of the life\b|\bspeech(?:es)?\b|\bessays?\b|\bmemoir\b/i.test(askedSoFar.join(' '));
           const companions = companionNotChosen ? companionDays(reply, COMPANION_TEXTS.map((companion) => companion.title)) : [];
-          reply = withUnitNotes(withCareOnDayOne(withTrackerOnReadingDays(withUntaughtNote(withTaughtOnChecked(withRubric(reply, rubric))), { nonfiction })), { companions });
+          reply = withUnitNotes(withCareOnDayOne(withTrackerOnReadingDays(withUntaughtNote(withTaughtOnChecked(withRubric(reply, rubric))), { nonfiction, book: !/\bpoe(?:m|ms|try)\b/i.test(askedSoFar.join(' ')) })), { companions });
         }
         reply = withCheckNote(reply, [
           // The shape is checked again below, so its problems are not carried over.
@@ -1299,6 +1311,8 @@ async function turnAction({ request }: ActionFunctionArgs) {
       reply = withoutRepeatedPurpose(withStartersOnDays(withUnitMapFirst(withoutProcessTalk(reply))));
       // Nothing after a unit's board but its questions; a care note above it (Nov 29 units).
       if (genreRules) reply = withUnitTail(reply);
+      // At most four questions on the card (I2, Dec 1).
+      if (intakeV2) reply = withCardOfFour(reply);
       // No companion offered to a lesson that asked for none (F3, Nov 30).
       if (genreRules)
         reply = withoutUnaskedCompanionOffers(reply, {

@@ -15,11 +15,25 @@ export type AskExitTickets = (system: string, prompt: string) => Promise<string>
 
 const BLOCK = /```yawp-exit-ticket\n([\s\S]*?)```/g;
 
-/** The lesson's exit-ticket blocks, when it has one or two (and is not a unit map). */
+/** The format of a check when the lesson has none to copy: the app's own keys. */
+export const EXIT_TICKET_EXAMPLE = [
+  'kind: check',
+  'focus: understand-text',
+  'topic: what the opening shows about the narrator',
+  'answer: subjective',
+  'mainPoints: one or two sentences on what a strong answer says',
+  'mustMention: a specific word or line from today\'s reading',
+  'watchFor: the mistake students most often make here',
+].join('\n');
+
+/** The closing slide sends students to an exit ticket in Yawp! (C2v, G1v, Dec 1: and the lesson had none). */
+const sendsToTicket = (reply: string) => /"button":\s*"Exit ticket"/i.test(reply);
+
+/** The lesson's exit-ticket blocks, when it has one or two, or none though its closing slide sends students to one (and it is not a unit map). */
 export function exitTicketsToAdd(reply: string): { bodies: string[]; need: number } | null {
   if (/```yawp-unit\b/.test(reply)) return null;
   const bodies = [...reply.matchAll(BLOCK)].map((match) => match[1]!.trim());
-  if (!bodies.length || bodies.length >= 3) return null;
+  if (bodies.length >= 3 || (!bodies.length && !sendsToTicket(reply))) return null;
   return { bodies, need: 3 - bodies.length };
 }
 
@@ -46,7 +60,10 @@ export async function exitTicketsFor(reply: string, ask: AskExitTickets | undefi
   if (!ask || !add) return [];
   try {
     const answer = readLenientJson(
-      await ask(EXIT_TICKETS_SYSTEM, `Write ${add.need} more.\n\nThe lesson's tickets:\n${add.bodies.map((body) => `---\n${body}`).join('\n')}\n\nThe lesson:\n${reply.replace(/```yawp-slides[\s\S]*?```/g, '').slice(0, 12_000)}`),
+      await ask(
+        EXIT_TICKETS_SYSTEM,
+        `Write ${add.need} more.\n\n${add.bodies.length ? `The lesson's tickets:\n${add.bodies.map((body) => `---\n${body}`).join('\n')}` : `The lesson has none yet. Write three checks, one each of understand-text, explain-concept and ask-question, in exactly this format:\n---\n${EXIT_TICKET_EXAMPLE}`}\n\nThe lesson:\n${reply.replace(/```yawp-slides[\s\S]*?```/g, '').slice(0, 12_000)}`
+      ),
       Answer
     );
     const seen = new Set(add.bodies.map(focusOf));
@@ -66,14 +83,22 @@ export async function exitTicketsFor(reply: string, ask: AskExitTickets | undefi
   }
 }
 
-/** The reply with the new tickets right after the lesson's last one. */
+/** The reply with the new tickets right after the lesson's last one, or, when it had none, at the end of its closing step. */
 export function withExitTickets(reply: string, bodies: string[]): string {
   if (!bodies.length) return reply;
+  const fenced = bodies.map((body) => `\`\`\`yawp-exit-ticket\n${body}\n\`\`\``).join('\n');
   const blocks = [...reply.matchAll(BLOCK)];
   const last = blocks[blocks.length - 1];
-  if (!last || last.index === undefined) return reply;
-  const at = last.index + last[0].length;
-  return `${reply.slice(0, at)}\n${bodies.map((body) => `\`\`\`yawp-exit-ticket\n${body}\n\`\`\``).join('\n')}${reply.slice(at)}`;
+  if (last && last.index !== undefined) {
+    const at = last.index + last[0].length;
+    return `${reply.slice(0, at)}\n${fenced}${reply.slice(at)}`;
+  }
+  const masked = reply.replace(/```[\s\S]*?```/g, (fence) => fence.replace(/[^\n]/g, ' '));
+  const closing = /^\s{0,3}##\s+.*\b(?:closing|close|exit|before you go|wrap)\b.*$/im.exec(masked);
+  if (!closing) return reply;
+  const next = masked.slice(closing.index + closing[0].length).search(/\n\s{0,3}#{1,2}\s+\S|\n---\s*\n|\n```/);
+  const at = next < 0 ? reply.length : closing.index + closing[0].length + next;
+  return `${reply.slice(0, at)}\n\n${fenced}\n${reply.slice(at)}`;
 }
 
 /**

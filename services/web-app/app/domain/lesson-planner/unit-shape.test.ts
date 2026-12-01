@@ -75,3 +75,29 @@ describe('Day 1 and companions (C5, C6)', () => {
     expect(withUnitNotes(DOUGLASS, { companions: days })).toContain(`${COMPANION_LABEL} Day 8 reads “We Wear the Mask”`);
   });
 });
+
+describe('the unit checks after the Dec 1 round (G5–G7, G9)', () => {
+  const DOUG = fixture('reply-douglass-unit-dec-1.md');
+  const MAC = fixture('reply-macbeth-unit-dec-1.md');
+  const POEMS = fixture('reply-poetry-unit-dec-1.md');
+
+  it('G7: "Chapters II, III, and IV" is three chapters; two acts in a night is named (Macbeth)', () => {
+    expect(chaptersIn('Chapters II, III, and IV for homework')).toEqual([2, 3, 4]);
+    expect(readingToCheck(DOUG)).toContain("Day 3's homework is 3 chapters in one night");
+    expect(readingToCheck(MAC).some((note) => /Acts 4–5 in one night/.test(note))).toBe(true);
+  });
+
+  it('G5: no tracker lines in a unit that is not on one book', () => {
+    expect(withTrackerOnReadingDays(POEMS, { book: false })).toBe(POEMS);
+  });
+
+  it('G6: each criterion moves to the first day that teaches it (quotations Day 6 in Macbeth)', () => {
+    const rubric = unit(withTaughtOnChecked(MAC)).rubric!;
+    expect(rubric.find((r) => /quotation/i.test(r.criterion))!.taughtOn).toBe(6);
+  });
+
+  it('G9: a care note not in bold still gets Day 1 its pointer', () => {
+    const plain = MICE_D.replace(/```\n\n/, '```\n\nA care note for Day 1: the novel uses a slur.\n\n');
+    expect(unit(withCareOnDayOne(plain)).days[0]!.students).toContain('Start with the care note');
+  });
+});

@@ -102,3 +102,16 @@ She suffered ceaselessly, feeling herself born for all the delicacies and all th
     expect(problems[0]!.what).toContain('labeled slot');
   });
 });
+
+describe('a reading with no handout gets one with a slot (G4; Things Fall Apart, Dec 1)', () => {
+  it('adds the handout after the read step, and the passage is then in hand', async () => {
+    const { withPassageSlotHandout, passageNotInHand } = await import('./passage-in-hand');
+    const reply = `# Day 1\n\n## Read the opening (12 min)\nRead aloud.\n\n## Short Response (8 min)\nWrite.\n\n\`\`\`yawp-slides\n${JSON.stringify({ title: 'T', slides: [{ layout: 'read', title: 'The opening', body: 'Mark one detail about Okonkwo.', speakerNotes: 'n', minutes: 12 }] })}\n\`\`\``;
+    expect(passageNotInHand(reply)).toHaveLength(1);
+    const out = withPassageSlotHandout(reply, 'Chapter 1, from the first sentence to the account of Unoka');
+    expect(out).toContain('[The passage: print these pages from your copy of the book: Chapter 1, from the first sentence to the account of Unoka.]');
+    expect(out.indexOf('kind: handout')).toBeLessThan(out.indexOf('## Short Response'));
+    expect(passageNotInHand(out)).toEqual([]);
+    expect(withPassageSlotHandout(out, 'x')).toBe(out);
+  });
+});

@@ -158,3 +158,15 @@ describe('where the check and the model are (B1, B2; Nov 30 reviews)', () => {
     expect(what).not.toContain("I'd underline this because");
   });
 });
+
+describe('no false notes on the Gatsby lesson from the teacher\'s pages (G2; TP1v, Dec 1)', () => {
+  const tp = lesson(
+    ['Class starter (5 min)', 'Write.'],
+    ['Meet Nick: context and cast (5 min) {type: context}', 'Tell students this is a first-person novel.\n\n**Quick check (everyone answers at once):** Students write the answer on a mini-whiteboard and hold it up. If most of the class misses it, reteach it another way.'],
+    ['Read aloud (8 min) {type: read_aloud}', 'Before students mark anything, model on two real lines. Think aloud on the first sentence.\n\nRead the passage aloud, asking students to underline any word that tells them about Nick.'],
+    ['Short Response (10 min)', 'Students write.'],
+    ['Closing (7 min)', 'Close.']
+  );
+  it('a check right after the context counts', () => expect(checkDuringProblems(tp)).toEqual([]));
+  it('"Before students mark anything, model…" is a model first', () => expect(modelFirstProblems(tp)).toEqual([]));
+});

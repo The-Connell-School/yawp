@@ -40,7 +40,7 @@ const NOT_THE_TRY = /\b(?:starter|exit|closing|before you go|wrap|warm[- ]?up|co
  * a false "no model" note over two real models).
  */
 const TRY =
-  /\b(?:students?|pairs?|they|everyone|groups?)\s+(?:\w+\s+){0,2}?(?:annotate|annotates|mark|marks|underline|underlines|circle|circles|highlight|highlights|label|labels|write|writes|draft|drafts|fix|fixes|correct|corrects|try)\b|\b(?:release|send|let)\s+(?:students|them|pairs)\s+(?:to\s+)?(?:annotate|mark|write|try|work)\b|(?:^|\n)\s*(?:[-*]\s*|\d+[.)]\s*)?\**(?:annotate|mark|underline|circle|highlight|write|draft)\b/i;
+  /(?<!\b(?:before|until|once|after|when|while)\s)\b(?:students?|pairs?|they|everyone|groups?)\s+(?:\w+\s+){0,2}?(?:annotate|annotates|mark|marks|underline|underlines|circle|circles|highlight|highlights|label|labels|write|writes|draft|drafts|fix|fixes|correct|corrects|try)\b|\b(?:release|send|let)\s+(?:students|them|pairs)\s+(?:to\s+)?(?:annotate|mark|write|try|work)\b|(?:^|\n)\s*(?:[-*]\s*|\d+[.)]\s*)?\**(?:annotate|mark|underline|circle|highlight|write|draft)\b/i;
 const isUnit = (reply: string) => /```yawp-unit\b/.test(reply);
 
 const headingOf = (reply: string, step: PlanStep) => {
@@ -62,7 +62,8 @@ export function checkDuringProblems(reply: string): ShapeProblem[] {
   // ticket, and no novel lesson checked the read): from the read, or the teaching
   // when nothing is read, up to the writing or the close.
   const readAt = steps.findIndex((step) => /\bread\w*\b|\bread_aloud\b/i.test(step.title) && !/\b(?:starter|exit|closing)\b/i.test(step.title));
-  const from = readAt >= 0 ? readAt : steps.indexOf(teaching);
+  // From the teaching or the read, whichever comes first: a check right after the context counts (TP1v, Dec 1).
+  const from = readAt >= 0 ? Math.min(readAt, steps.indexOf(teaching)) : steps.indexOf(teaching);
   const endAt = steps.findIndex((step, i) => i > from && /\b(?:short response|daily_pages|exit|closing|close(?!\s+read)|before you go|wrap)\b/i.test(step.title));
   const window = steps.slice(from, endAt < 0 ? undefined : endAt).map(stepText).join('\n');
   const everyone = EVERYONE.test(window);
@@ -94,7 +95,9 @@ export function modelFirstProblems(reply: string): ShapeProblem[] {
   // A model in an earlier step, or in this one before the students' task.
   const earlier = steps.slice(0, first).some((s) => MODEL.test(stepText(s)));
   const text = stepText(step);
-  const tryAt = text.search(TRY);
+  // No marking verb found by the stricter pattern: a model anywhere in the step is first (C3v, Dec 1).
+  const found = text.search(TRY);
+  const tryAt = found < 0 ? text.length : found;
   const modelAt = text.search(MODEL);
   if (earlier || (modelAt >= 0 && modelAt <= tryAt)) return [];
   return [

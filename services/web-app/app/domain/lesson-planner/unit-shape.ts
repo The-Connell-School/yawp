@@ -13,7 +13,7 @@
  * What code can fix it fixes (C2, C3, C5); what is the teacher's to decide it
  * names in one line after the board (C1, C6).
  */
-type Day = { day?: unknown; title?: unknown; objective?: unknown; students?: unknown; reading?: unknown };
+type Day = { day?: unknown; title?: unknown; objective?: unknown; students?: unknown; reading?: unknown; check?: unknown };
 type Map = { days?: Day[]; rubric?: unknown; endsWith?: unknown };
 
 const UNIT = /```yawp-unit\n([\s\S]*?)```/;
@@ -50,8 +50,8 @@ function numberOf(token: string): number | null {
 /** The chapters a piece of reading names: "Chapters VI–VII", "Chapter 3", "Chapters 1 and 2". */
 export function chaptersIn(part: string): number[] {
   const out = new Set<number>();
-  for (const match of part.matchAll(/\bch(?:apters?|s?\.)\s+((?:[IVXL]+|\d+)(?:\s*(?:[–-]|to|through|and|&|,)\s*(?:[IVXL]+|\d+))*)/gi)) {
-    const tokens = match[1]!.split(/\s*(?:,|and|&)\s*/);
+  for (const match of part.matchAll(/\bch(?:apters?|s?\.)\s+((?:[IVXL]+|\d+)(?:\s*(?:[–-]|to|through|,\s*and|and|&|,)\s*(?:[IVXL]+|\d+))*)/gi)) {
+    const tokens = match[1]!.split(/\s*(?:,\s*(?:and\s+)?|\band\b|&)\s*/).filter(Boolean);
     for (const token of tokens) {
       const range = token.split(/\s*(?:[–-]|to|through)\s*/);
       const from = numberOf(range[0]!.trim());
@@ -66,6 +66,18 @@ export function chaptersIn(part: string): number[] {
 const HOMEWORK = /\b(?:homework|tonight|at home|\(home\)|the night before)\b/i;
 const TONIGHT = /\btonight\b|\bfor (?:the next|tomorrow)/i;
 const REREAD = /\bre-?read|\breturn(?:s)? to\b|\brevisit/i;
+
+/** The acts a piece of reading names: "Act 4.3 and all of Act 5" → [4, 5]; "Acts 4–5" → [4, 5]. */
+export function actsIn(part: string): number[] {
+  const out = new Set<number>();
+  for (const match of part.matchAll(/\bacts?\s+([IVX]+|\d+)(?:\s*(?:[–-]|to|through|and)\s*([IVX]+|\d+)\b(?![.,]\d))?/gi)) {
+    const from = numberOf(match[1]!);
+    const to = match[2] ? numberOf(match[2]) : from;
+    if (from === null || to === null || to < from || to - from > 5) continue;
+    for (let n = from; n <= to; n++) out.add(n);
+  }
+  return [...out];
+}
 
 /** C1: what in the reading schedule the teacher should check, in a few words each. */
 export function readingToCheck(reply: string): string[] {
@@ -90,8 +102,10 @@ export function readingToCheck(reply: string): string[] {
       const pages = /\b(?:pp?\.|pages?)\s*(\d+)\s*[–-]\s*(\d+)/i.exec(part);
       const count = pages ? Number(pages[2]) - Number(pages[1]) + 1 : Number(/\b(?:about|approx\.?|roughly|~)\s*(\d+)\s*pages\b/i.exec(part)?.[1] ?? 0);
       const chapters = chaptersIn(part).length;
+      const acts = actsIn(part);
       if (count > 25) notes.push(`Day ${n}'s homework is about ${count} pages`);
       else if (chapters >= 3) notes.push(`Day ${n}'s homework is ${chapters} chapters in one night`);
+      else if (acts.length >= 2) notes.push(`Day ${n}'s homework is Acts ${acts[0]}–${acts[acts.length - 1]} in one night`);
     }
     for (const part of parts) for (const c of chaptersIn(part)) seenBefore.add(c);
   }
@@ -99,14 +113,24 @@ export function readingToCheck(reply: string): string[] {
 }
 
 /** C2: when no day keeps a tracker, each reading day adds a line to one. */
-export function withTrackerOnReadingDays(reply: string, { nonfiction = false }: { nonfiction?: boolean } = {}): string {
+export function withTrackerOnReadingDays(reply: string, { nonfiction = false, book = true }: { nonfiction?: boolean; book?: boolean } = {}): string {
   const found = mapOf(reply);
-  if (!found || /\btracker\b/i.test(found.match[1]!)) return reply;
+  // A unit on one book only (G5, Dec 1: a poetry unit with no topic got tracker lines).
+  if (!found || !book) return reply;
+  // Reading days before the essay is drafted.
+  const all = found.map.days ?? [];
+  const draftAt = all.findIndex((day) => /\bdraft|\brevis|\bpeer review|\bsubmi/i.test(`${text(day.title)} ${text(day.objective)}`));
+  const readingDays = (draftAt < 0 ? all : all.slice(0, draftAt)).filter((day) => {
+    const reading = text(day.reading);
+    return reading && !/^\s*(?:none|no (?:new )?reading)\b/i.test(reading) && (chaptersIn(reading).length > 0 || actsIn(reading).length > 0 || /\b(?:scene|chapter|pages?|pp\.|section)\b/i.test(reading));
+  });
+  const withTracker = readingDays.filter((day) => /\btracker\b/i.test(`${text(day.students)} ${text(day.check)}`));
+  // A tracker kept on half the reading days or more is the map's own (G5).
+  if (!readingDays.length || withTracker.length * 2 >= readingDays.length) return reply;
   const line = nonfiction ? ' Then add one line to the argument tracker: a claim, its evidence (with the page), and who it is meant to move.' : ' Then add one line to the topic tracker: what the reading seems to say about the unit\'s topic, with the page.';
   let changed = false;
-  for (const day of found.map.days ?? []) {
-    const reading = text(day.reading);
-    if (!reading || /^\s*(?:none|no (?:new )?reading)\b/i.test(reading) || !chaptersIn(reading).length && !/\b(?:act|scene|chapter|pages?|pp\.|poem|essay|speech|section|book)\b/i.test(reading)) continue;
+  for (const day of readingDays) {
+    if (withTracker.includes(day)) continue;
     const students = text(day.students);
     if (!students || students.length + line.length > MAX_STUDENTS) continue;
     day.students = `${students.replace(/\s*$/, '')}${line}`;
@@ -120,10 +144,10 @@ const TAUGHT: Array<[RegExp, RegExp]> = [
   [/\bcounter/i, /\bcounter|\brebut|\bobjection|\bopposing view/i],
   [/\bconclu/i, /\bconclu/i],
   [/\bintroduc|\bopening|\bhook\b/i, /\bintroduc|\bopening|\bhook\b/i],
-  [/\bquot|\bevidence|\bintegrat|\bwoven|\bcit(?:e|ing|ation)/i, /\bquot|\bevidence|\bintegrat|\bembed|\bcit(?:e|ing|ation)/i],
-  [/\banaly|\bexplain/i, /\banaly|\bexplain|\bcommentary/i],
+  [/\bquot|\bevidence|\bintegrat|\bwoven|\bcit(?:e|ing|ation)/i, /\bquot|\bintegrat|\bembed/i],
+  [/\banaly|\bexplain/i, /\banaly|\bcommentary/i],
   [/\btopic sentence|\bparagraph|\bstructure|\borganiz/i, /\btopic sentence|\bparagraph|\bstructure|\borganiz|\boutline/i],
-  [/\bthesis|\bclaim|\barguable/i, /\bthesis|\bclaim|\barguable/i],
+  [/\bthesis|\bclaim|\barguable/i, /\bthesis|\barguable|\bclaim\b/i],
 ];
 
 /** C3: each criterion's "taught on" day is a day that teaches it: moved to the first that does, or taken off when none does. */
@@ -137,9 +161,10 @@ export function withTaughtOnChecked(reply: string): string {
     const criterion = text(item?.criterion);
     const teaches = TAUGHT.find(([kind]) => kind.test(criterion))?.[1];
     if (!teaches) continue;
-    const named = days.find((day) => day.day === item.taughtOn);
-    if (named && teaches.test(words(named))) continue;
+    // The first day that teaches it (G6, Dec 1: analysis marked Day 6, taught Day 8).
     const first = days.find((day) => typeof day.day === 'number' && teaches.test(words(day)));
+    if (first && item.taughtOn === first.day) continue;
+    if (!first && item.taughtOn === undefined) continue;
     if (first) item.taughtOn = first.day;
     else delete item.taughtOn;
     changed = true;
@@ -150,7 +175,7 @@ export function withTaughtOnChecked(reply: string): string {
 /** C5: Day 1 opens with the care note when the map has one. */
 export function withCareOnDayOne(reply: string): string {
   const found = mapOf(reply);
-  if (!found || !/\*\*Care note\b/i.test(reply.replace(/```[\s\S]*?```/g, ' '))) return reply;
+  if (!found || !/\bcare note\b/i.test(reply.replace(/```[\s\S]*?```/g, ' '))) return reply;
   const one = (found.map.days ?? []).find((day) => day.day === 1);
   const students = text(one?.students);
   const line = ' Start with the care note under the map.';

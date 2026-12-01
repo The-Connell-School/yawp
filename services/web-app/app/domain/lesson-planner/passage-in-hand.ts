@@ -111,11 +111,30 @@ export function passageNotInHand(reply: string): PassageProblem[] {
       what:
         `Students mark the text on the "${title}" slide, but the passage is not in their hands: it is not printed on a slide or the handout, and the slide does not say where it starts and ends. ` +
         'On that slide, say exactly where the passage runs: the chapter, act or section, and where it starts and ends, with page or line numbers if you are sure of them, or else described in your own words. ' +
-        'On the handout, add a labeled slot for it: "[The passage: print these pages from your copy of the book.]" ' +
+        (handouts.length ? 'On the handout, add a labeled slot for it: "[The passage: print these pages from your copy of the book.]" ' : 'Yawp! adds a handout with a labeled slot for the passage; do not write one or describe one. ') +
         'Never quote a work still in copyright from memory.',
       words: body || title,
       note: `Students mark the text on “${title}”, but the passage isn't on a slide or the handout. Print it or tell them where it runs before class.`,
     });
   }
   return problems;
+}
+
+/**
+ * A reading with no passage in students' hands and no handout at all gets one:
+ * a handout with a labeled slot for the teacher's own pages (G4, Things Fall
+ * Apart, Dec 1: the repair, which cannot add a block, wrote "Include a labeled
+ * slot reading…" into the plan instead). It goes at the end of the step that
+ * reads, so the packet prints it with the lesson.
+ */
+export function withPassageSlotHandout(reply: string, where: string): string {
+  if (!passageNotInHand(reply).length || readLessonMaterials(reply).materials.length) return reply;
+  const lines = reply.split('\n');
+  const masked = reply.replace(/```[\s\S]*?```/g, (fence) => fence.replace(/[^\n]/g, ' ')).split('\n');
+  const readAt = masked.findIndex((line) => /^\s{0,3}##\s+.*\bread\w*\b/i.test(line) && !/\b(?:starter|exit|closing)\b/i.test(line));
+  if (readAt < 0) return reply;
+  const nextAt = masked.findIndex((line, i) => i > readAt && /^\s{0,3}#{1,2}\s+\S/.test(line));
+  const at = nextAt < 0 ? lines.length : nextAt;
+  const block = ['```yawp-material', 'kind: handout', `title: The passage${where ? ` — ${where.slice(0, 60)}` : ''}`, '---', `[The passage: print these pages from your copy of the book${where ? `: ${where.slice(0, 120)}` : ''}.]`, '```', ''];
+  return [...lines.slice(0, at), ...block, ...lines.slice(at)].join('\n');
 }
