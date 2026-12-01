@@ -6,9 +6,11 @@ locals {
   production_domain_zone     = "${trim(var.production_domain_name, ".")}."
   production_edge_aliases    = distinct([var.production_domain_name, var.ua_partner_hostname])
   apprunner_origin_domain    = trimsuffix(replace(replace(aws_apprunner_service.web.service_url, "https://", ""), "http://", ""), "/")
-  # Public site when the edge is on; otherwise the App Runner URL. SNS confirms
-  # against the app, which already accepts SubscriptionConfirmation.
-  ses_email_events_endpoint = local.production_edge_enabled ? "https://${var.production_domain_name}/api/email/events" : "https://${local.apprunner_origin_domain}/api/email/events"
+  # Public site only. This must not reference aws_apprunner_service.web, so a
+  # targeted apply of the SES/SNS resources never pulls the App Runner service
+  # (image, AutoDeploy, env) into the plan. SNS confirms against the app, which
+  # already accepts SubscriptionConfirmation.
+  ses_email_events_endpoint = "https://${var.production_domain_name}/api/email/events"
   primary_app_url_trimmed   = var.primary_app_url != null ? trimspace(var.primary_app_url) : ""
   production_rds_extra_ingress = var.env == "production" ? [
     {
@@ -1099,8 +1101,10 @@ resource "aws_sesv2_configuration_set_event_destination" "bounces" {
   event_destination_name = "bounces-to-app"
 
   event_destination {
+    # DELIVERY lets the email audit log (/app/admin/email-log) mark a send
+    # "delivered"; the app already handles SES Delivery notifications.
     enabled              = true
-    matching_event_types = ["BOUNCE", "COMPLAINT", "REJECT"]
+    matching_event_types = ["BOUNCE", "COMPLAINT", "REJECT", "DELIVERY"]
     sns_destination {
       topic_arn = aws_sns_topic.ses_email_events.arn
     }
@@ -1110,6 +1114,8 @@ resource "aws_sesv2_configuration_set_event_destination" "bounces" {
 }
 
 resource "aws_sns_topic_subscription" "ses_email_events" {
+  count = local.production_edge_enabled ? 1 : 0
+
   topic_arn                       = aws_sns_topic.ses_email_events.arn
   protocol                        = "https"
   endpoint                        = local.ses_email_events_endpoint
