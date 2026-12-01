@@ -850,8 +850,15 @@ async function turnAction({ request }: ActionFunctionArgs) {
     ): Promise<TurnOutcome> {
       let reply: string;
       // Something to see while it writes (Dec 1): what it found, as it finds it.
-      const found = (text: string | null) => {
-        if (progressive && text) emit({ type: 'found', text });
+      // Each kind of lookup speaks once: three searches for class starters were
+      // "Found 8…", "Found 12…", "Found 8…" in a row (Dec 1).
+      const spoken = new Set<string>();
+      const found = (text: string | null, kind?: string) => {
+        if (!progressive || !text) return;
+        const key = kind ?? text;
+        if (spoken.has(key)) return;
+        spoken.add(key);
+        emit({ type: 'found', text });
       };
       // The outline first, written beside the lesson and shown when it is ready.
       let lessonReady = false;
@@ -915,7 +922,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
               if (name === UPLOAD_TOOL.name) return JSON.stringify(readUploadPart(sources, input));
               const result = await handleLessonPlannerToolCall(name, input, ctx);
               for (const link of collectToolLinks(result)) toolLinks.add(link);
-              found(foundFromTool(name, result));
+              found(foundFromTool(name, result), name);
               return result;
             } finally {
               clock.lookedUp();
