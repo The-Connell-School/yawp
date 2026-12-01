@@ -396,6 +396,66 @@ describe.skipIf(!enabled)('approval v2 durable lifecycle', () => {
       ).toMatchObject({ skipped: 'not_pending', teacherNotified: false });
       expect(send).not.toHaveBeenCalled();
     });
+    test('correcting one administrator keeps another pending administrator able to approve', async () => {
+      const { app, approval } = await fixture();
+      const { mintSignedLink, peekSignedLink } = await import('./signed-link.server');
+      // Dr. Patel's live email; no reminders so his link stays the current one.
+      const patel = await mintSignedLink({ applicationId: app.id, purpose: 'ADMIN_APPROVE' });
+      await db.freeTierAdminApproval.update({
+        where: { id: approval.id },
+        data: {
+          signedLinkId: patel.linkId,
+          autoRemindersStopped: true,
+          nextAutoReminderAt: null,
+          nextTeacherFollowUpAt: null,
+        },
+      });
+      const approveToken = (to: string) => {
+        const text = send.mock.calls.filter(([args]) => args.to === to).at(-1)?.[0].text;
+        return new URL(
+          text.match(/http[^\s]+\/free\/admin\/approve\?t=[^\s]+/)[0]
+        ).searchParams.get('t')!;
+      };
+      const live = async (token: string) =>
+        (await peekSignedLink({ token, expectedPurpose: 'ADMIN_APPROVE' })).ok;
+      expect(
+        (
+          await api.forwardApprovalRequest(
+            correction(app.id, approval.id, { newAdminEmail: 'typo@example.org' })
+          )
+        ).ok
+      ).toBe(true);
+      await api.runApprovalJobs(new Date());
+      expect(await live(patel.token)).toBe(true);
+      const typo = await db.freeTierAdminApproval.findFirstOrThrow({
+        where: { applicationId: app.id, status: 'PENDING', adminEmail: 'typo@example.org' },
+      });
+      const typoToken = approveToken('typo@example.org');
+      await db.freeTierAdminApproval.update({
+        where: { id: typo.id },
+        data: { stopReason: 'admin_email_bounced', needsManualFollowUp: true },
+      });
+      expect(
+        (
+          await api.forwardApprovalRequest(
+            correction(app.id, typo.id, { newAdminEmail: 'fixed@example.org' })
+          )
+        ).ok
+      ).toBe(true);
+      expect(await live(typoToken)).toBe(false);
+      expect(await live(patel.token)).toBe(true);
+      await api.runApprovalJobs(new Date());
+      expect(await live(patel.token)).toBe(true);
+      expect(await live(approveToken('fixed@example.org'))).toBe(true);
+      expect(
+        (
+          await db.freeTierAdminApproval.findMany({
+            where: { applicationId: app.id, status: 'PENDING' },
+            orderBy: { createdAt: 'asc' },
+          })
+        ).map((row) => row.adminEmail)
+      ).toEqual(['patel+approval@example.org', 'fixed@example.org']);
+    });
     test('a correction held for manual review still invalidates the old links', async () => {
       const { app, approval, approve } = await undeliverable();
       const { peekSignedLink } = await import('./signed-link.server');
@@ -422,7 +482,7 @@ describe.skipIf(!enabled)('approval v2 durable lifecycle', () => {
       const result = await api.forwardApprovalRequest(
         correction(app.id, approval.id, { newAdminEmail: 'PATEL+approval@example.org' })
       );
-      expect(result).toMatchObject({ ok: false, reason: 'same_administrator' });
+      expect(result).toMatchObject({ ok: false, reason: 'bounced_address' });
       expect(
         (await db.freeTierAdminApproval.findUniqueOrThrow({ where: { id: approval.id } }))
           .status

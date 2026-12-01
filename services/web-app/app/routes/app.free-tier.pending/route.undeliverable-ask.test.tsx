@@ -137,6 +137,15 @@ test('manual review ignores ask=1', () => {
   expect(html).not.toContain('pending-undeliverable-update');
 });
 
+test('a bounced address resubmitted shows the bounced copy', () => {
+  askOpen = true;
+  stopReason = 'admin_email_bounced';
+  fetcherData = { ok: false, reason: 'bounced_address' };
+  expect(renderWithCardPageChrome(<Page />)).toContain(
+    'That address bounced, so it can&#x27;t receive your request. Enter a different email.'
+  );
+});
+
 test('correction cap shows the support message', () => {
   askOpen = true;
   stopReason = 'admin_email_bounced';

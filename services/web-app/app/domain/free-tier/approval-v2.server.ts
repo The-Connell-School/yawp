@@ -366,6 +366,29 @@ export async function queueHeldAdminApprovalInTransaction(
   await queue(tx, approval.id, 'admin_approval', 0, now, message);
 }
 
+/**
+ * Approve links held by other still-pending administrators, so replacing or
+ * re-sending one request does not stop another from approving. Decline links
+ * are not stored per request and still act on the newest request, so they are
+ * not kept.
+ */
+async function otherPendingApproveLinkIds(
+  tx: Tx,
+  applicationId: string,
+  exceptApprovalId: string
+) {
+  const rows = await tx.freeTierAdminApproval.findMany({
+    where: {
+      applicationId,
+      status: 'PENDING',
+      id: { not: exceptApprovalId },
+      signedLinkId: { not: null },
+    },
+    select: { signedLinkId: true },
+  });
+  return rows.map((row) => row.signedLinkId!);
+}
+
 export async function getApprovalWaitingDetails(app: AppIdentity) {
   if (!(await isApprovalV2Enabled(app))) return null;
   const approval = await prisma.freeTierAdminApproval.findFirst({
@@ -531,11 +554,18 @@ export async function forwardApprovalRequest(args: {
       : null;
     // A hard bounce cannot be retried at the same address; our own send
     // failure can.
-    const sameAddressBlocked = correcting
-      ? newAdminEmail === pending.adminEmail.toLowerCase() &&
-        pending.stopReason !== ADMIN_EMAIL_FAILED_STOP
-      : !args.keepPreviousPending && newAdminEmail === pending.adminEmail;
-    if (duplicatePending || sameAddressBlocked)
+    if (
+      correcting &&
+      pending.stopReason !== ADMIN_EMAIL_FAILED_STOP &&
+      newAdminEmail === pending.adminEmail.toLowerCase()
+    )
+      return fail('bounced_address');
+    if (
+      duplicatePending ||
+      (!correcting &&
+        !args.keepPreviousPending &&
+        newAdminEmail === pending.adminEmail)
+    )
       return fail('same_administrator');
     const rules = evaluateAdminEmailForRuntime(
       {
@@ -579,7 +609,19 @@ export async function forwardApprovalRequest(args: {
         where: { approvalId: pending.id, state: 'QUEUED' },
         data: { state: 'CANCELLED', error: stopReason },
       });
-      await invalidateOpenAdminApprovalLinks(tx, app.id);
+      await invalidateOpenAdminApprovalLinks(
+        tx,
+        app.id,
+        correcting
+          ? {
+              exceptLinkIds: await otherPendingApproveLinkIds(
+                tx,
+                app.id,
+                pending.id
+              ),
+            }
+          : undefined
+      );
     }
     const next = await tx.freeTierAdminApproval.create({
       data: {
@@ -1399,7 +1441,11 @@ async function deliverJob(id: string, now: Date) {
       });
       if (message.approveLinkId) {
         await invalidateOpenAdminApprovalLinks(tx, app.id, {
-          exceptLinkIds: [message.approveLinkId, message.declineLinkId!],
+          exceptLinkIds: [
+            message.approveLinkId,
+            message.declineLinkId!,
+            ...(await otherPendingApproveLinkIds(tx, app.id, approval.id)),
+          ],
         });
         await tx.freeTierAdminApproval.update({
           where: { id: approval.id },

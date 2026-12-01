@@ -29,7 +29,13 @@ forward time. Previous rows have `REDIRECTED`, `stopReason=forwarded`, no next
 reminders. When a teacher fixes a request whose email bounced or failed, the
 previous row instead has `stopReason=admin_email_corrected` and
 `needsManualFollowUp=false`; that correction does not count toward
-`adminRedirectCount` and is capped at two per application. I1 can map these to its `fromAdmin*`, `toAdmin*`, `forwardedAt`, `byRole`
+`adminRedirectCount` and is capped at two per application. This is deliberate:
+while the newest pending request is undeliverable, every teacher forward from
+it is a correction (it replaces that request) rather than an additional
+administrator. A bounced address cannot be resubmitted (`bounced_address`); an
+`admin_email_failed` address can. Replacing a request, and sending any
+administrator email, keeps the approve links of other still-pending
+administrators; their decline links are not kept. I1 can map these to its `fromAdmin*`, `toAdmin*`, `forwardedAt`, `byRole`
 shape. Teacher follow-up totals are the sum of `teacherFollowUpCount` across the
 application's rows, with the latest `lastTeacherFollowUpAt`. The current row's
 count starts at zero after a forward. Flag-off legacy forward rows have no role.

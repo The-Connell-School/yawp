@@ -28,7 +28,6 @@ import {
 import {
   ADMIN_EMAIL_FAILED_STOP,
   isAdminEmailUndeliverableStop,
-  teacherAdminEmailCorrectionCapBody,
   teacherPendingUndeliverableBody,
 } from '~/domain/free-tier/admin-approval-undeliverable-copy';
 import { approvalSentDate } from '~/domain/free-tier/approval-waiting';
@@ -69,6 +68,7 @@ const FORWARD_ERROR_REASONS = new Set([
   'rate_limited',
   'unavailable',
   'correction_cap',
+  'bounced_address',
 ]);
 
 /** Drop `ask` after the dialog it opened is done, so a reload doesn't reopen it. */
@@ -87,12 +87,12 @@ function pendingForwardAlertMessage(
   ctx: { schoolName: string; adminName?: string }
 ) {
   switch (reason) {
-    case 'correction_cap':
-      return teacherAdminEmailCorrectionCapBody();
     case 'same_as_teacher':
     case 'same_administrator':
     case 'chain_cap':
     case 'email_failed':
+    case 'bounced_address':
+    case 'correction_cap':
       return teacherPendingForwardError({
         reason,
         schoolName: ctx.schoolName,
