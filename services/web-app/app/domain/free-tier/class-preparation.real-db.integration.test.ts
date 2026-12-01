@@ -226,3 +226,28 @@ test.skipIf(!enabled)(
     ).toMatchObject({ title: 'My Class', grade: null });
   }
 );
+
+test.skipIf(!enabled)(
+  'grade 7 class preparation saves and is persisted',
+  async () => {
+    await flag(true);
+    const { user, app } = await fixture();
+    const result = await saveClassPreparation({
+      applicationId: app.id,
+      userId: user.id,
+      className: 'ELA 7',
+      grade: '7',
+    });
+    expect(result).toEqual({ ok: true });
+    expect(
+      await prisma.freeTierApplication.findUniqueOrThrow({
+        where: { id: app.id },
+      })
+    ).toMatchObject({
+      starterClassName: 'ELA 7',
+      starterClassGrade: '7',
+      status: 'ACCOUNT_CREATED',
+      organizationId: null,
+    });
+  }
+);

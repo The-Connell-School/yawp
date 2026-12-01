@@ -33,6 +33,24 @@ export function parseClassPreparation(className: string, grade: string) {
   return { ok: true as const, className: name, grade };
 }
 
+/** True when a Prisma/Postgres error is the starterClassGrade check constraint. */
+export function isStarterClassGradeConstraintError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const e = error as {
+    name?: unknown;
+    code?: unknown;
+    message?: unknown;
+    meta?: unknown;
+  };
+  const blob = [e.code, e.message, e.name, JSON.stringify(e.meta ?? '')]
+    .filter((part) => part != null && part !== '')
+    .join(' ');
+  return (
+    blob.includes('starterClassGrade_check') ||
+    (blob.includes('23514') && blob.includes('starterClassGrade'))
+  );
+}
+
 export function needsClassPreparation(
   app: {
     status: string;
