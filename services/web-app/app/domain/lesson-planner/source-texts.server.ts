@@ -29,6 +29,13 @@ export const gutenbergTextUrls = (id: number) => [
 
 // Why the last fetch of each work failed (a status, "timeout", "not the work"), for the planner's counts.
 const failures = new Map<string, string>();
+/**
+ * When a work's text last could not be had (F6, Nov 30: with Gutenberg down,
+ * every lesson on Gatsby waited out four addresses, twice, up to 48 seconds).
+ * For ten minutes after, the network is not asked again; the saved copy still is.
+ */
+const failedAt = new Map<string, number>();
+export const RETRY_AFTER_MS = 10 * 60_000;
 
 /** Why the work's text could not be had last time, or null. No lesson text: a status word. */
 export function sourceTextFailure(work: RegisteredWork): string | null {
@@ -141,6 +148,7 @@ const cache = new Map<string, Promise<string | null>>();
 /** Forget every fetched text (tests). */
 export function clearSourceTextCache() {
   cache.clear();
+  failedAt.clear();
 }
 
 async function fetchText(
@@ -237,9 +245,19 @@ export async function fetchWorkText(
       failures.delete(work.id);
       return kept;
     }
+    const failed = failedAt.get(work.id);
+    if (failed !== undefined && Date.now() - failed < RETRY_AFTER_MS) {
+      cache.delete(work.id);
+      return null;
+    }
     const text = await fetchText(work, fetcher, timeoutMs);
-    if (text === null) cache.delete(work.id);
-    else void store.save(work.id, text, `gutenberg ${work.gutenbergId}`);
+    if (text === null) {
+      cache.delete(work.id);
+      failedAt.set(work.id, Date.now());
+    } else {
+      failedAt.delete(work.id);
+      void store.save(work.id, text, `gutenberg ${work.gutenbergId}`);
+    }
     return text;
   })();
   cache.set(work.id, pending);

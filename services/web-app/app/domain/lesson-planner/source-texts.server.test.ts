@@ -141,6 +141,23 @@ describe('the text', () => {
     expect(down).toBe(fetched);
   });
 
+  test('a fetch that failed is not tried again for ten minutes (F6: up to 48 seconds a lesson while Gutenberg was down)', async () => {
+    const work = registeredWork('wilfred-owen')!;
+    let asked = 0;
+    const down = async () => {
+      asked += 1;
+      return new Response('', { status: 503 });
+    };
+    expect(await fetchWorkText(work, { fetch: down })).toBeNull();
+    const first = asked;
+    expect(first).toBeGreaterThan(0);
+    expect(await fetchWorkText(work, { fetch: down })).toBeNull();
+    expect(asked).toBe(first);
+    // A saved copy is still read in that window.
+    const kept = await fetchWorkText(work, { fetch: down, store: { read: async () => stripGutenberg(OWEN), save: async () => undefined } });
+    expect(kept).toContain('My friend, you would not tell with such high zest');
+  });
+
   test('a saved copy that is not the work is not used', async () => {
     const work = registeredWork('wilfred-owen')!;
     const store = { read: async () => 'An error page, not the poems.', save: async () => undefined };
@@ -171,7 +188,7 @@ describe('the text', () => {
     ).toBeNull();
   });
 
-  test('no answer, a refusal or a timeout gives null, and is asked again next time', async () => {
+  test('no answer, a refusal or a timeout gives null, and is asked again once the ten minutes have passed', async () => {
     const work = registeredWork('wilfred-owen')!;
     let calls = 0;
     const failing = async () => {
@@ -179,11 +196,14 @@ describe('the text', () => {
       throw new Error('offline');
     };
     expect(await fetchWorkText(work, { fetch: failing })).toBeNull();
+    // A failure is remembered for ten minutes (F6); each case here starts after it.
+    clearSourceTextCache();
     expect(
       await fetchWorkText(work, {
         fetch: async () => new Response('Not found', { status: 404 }),
       })
     ).toBeNull();
+    clearSourceTextCache();
     const slow = (_url: string, init?: RequestInit) =>
       new Promise<Response>((_resolve, reject) =>
         init?.signal?.addEventListener('abort', () =>
@@ -193,6 +213,7 @@ describe('the text', () => {
     expect(
       await fetchWorkText(work, { fetch: slow, timeoutMs: 20 })
     ).toBeNull();
+    clearSourceTextCache();
     expect(
       await fetchWorkText(work, { fetch: async () => new Response(OWEN) })
     ).toContain('Bent double');
