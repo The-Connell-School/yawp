@@ -3019,3 +3019,50 @@ model ClassStudentHandle {
   @@unique([classId, userId])
   @@index([userId])
 }
+
+enum EmailLogStatus {
+  triggered
+  provider_accepted
+  failed
+  delivered
+  bounced
+  complained
+  suppressed
+}
+
+/// Platform-wide audit of every outbound transactional email (rendered body + provider truth).
+model EmailLog {
+  id                String          @id @default(cuid())
+  createdAt         DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime        @updatedAt @db.Timestamptz(6)
+  kind              String?
+  to                String
+  cc                String[]        @default([])
+  bcc               String[]        @default([])
+  from              String
+  subject           String
+  renderedHtml      String          @db.Text
+  renderedText      String          @db.Text
+  userId            String?
+  organizationId    String?
+  triggerSource     String?
+  dedupeKey         String?
+  status            EmailLogStatus  @default(triggered)
+  providerMessageId String?
+  providerResponse  Json?
+  providerError     String?
+  attempts          Int             @default(1)
+  acceptedAt        DateTime?       @db.Timestamptz(6)
+  deliveredAt       DateTime?       @db.Timestamptz(6)
+  bouncedAt         DateTime?       @db.Timestamptz(6)
+  failedAt          DateTime?       @db.Timestamptz(6)
+  complainedAt      DateTime?       @db.Timestamptz(6)
+  lastEventAt       DateTime?       @db.Timestamptz(6)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([to])
+  @@index([kind])
+  @@index([status])
+  @@index([providerMessageId])
+  @@index([dedupeKey])
+}

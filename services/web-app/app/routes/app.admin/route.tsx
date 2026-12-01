@@ -82,6 +82,11 @@ export const adminTabs = [
     to: '/app/admin/access-flags',
     icon: <Flag className="opacity-75" />,
   },
+  {
+    label: 'Email log',
+    to: '/app/admin/email-log',
+    icon: <ScrollText className="opacity-75" />,
+  },
 ];
 
 export const handle: BreadcrumbHandle = { breadcrumb: 'Admin' };
@@ -96,19 +101,24 @@ export async function loader({ request }: LoaderFunctionArgs) {
     freeTierEnabled: await isFreeTierEnabled(),
     auditMoved: auditMovedToInternal(),
     canAccessFreeTierAdmin: Boolean(viewer?.isSuperAdmin),
+    isSuperAdmin: Boolean(viewer?.isSuperAdmin),
   });
 }
 
 export default function Route() {
-  const { freeTierEnabled, auditMoved, canAccessFreeTierAdmin } =
+  const { freeTierEnabled, auditMoved, canAccessFreeTierAdmin, isSuperAdmin } =
     useLoaderData<typeof loader>();
   const location = useLocation();
   const pathname = location.pathname;
-  const visibleTabs = adminTabs.filter((tab) =>
-    tab.to === '/app/admin/free-tier'
-      ? shouldShowFreeTierAdminTab(freeTierEnabled, canAccessFreeTierAdmin)
-      : true
-  );
+  const visibleTabs = adminTabs.filter((tab) => {
+    if (tab.to === '/app/admin/free-tier') {
+      return shouldShowFreeTierAdminTab(freeTierEnabled, canAccessFreeTierAdmin);
+    }
+    if (tab.to === '/app/admin/email-log') {
+      return isSuperAdmin;
+    }
+    return true;
+  });
   const currentTab =
     pathname.startsWith('/app/admin/assignments') ||
     pathname.startsWith('/app/admin/assignment-types')
