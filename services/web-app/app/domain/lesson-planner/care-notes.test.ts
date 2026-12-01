@@ -106,3 +106,9 @@ it('a unit map that reads a hard work it chose itself gets the care line (poetry
   const map = 'Here is the map.\n\n```yawp-unit\n{"title": "Poetry", "days": [{"day": 3, "title": "Irony", "reading": "Edwin Arlington Robinson, \'Richard Cory\' (1897), read aloud twice"}]}\n```';
   expect(withCareNote(map, ['Build a two-week poetry unit for 9th grade'])).toContain('**Care note:** Richard Cory contains suicide.');
 });
+
+it('a question that mentions a care note is not one (Macbeth unit, Dec 1)', () => {
+  const asked = ['Build a two-week unit for 12th grade on Macbeth'];
+  const map = 'Here is the map.\n\n```yawp-unit\n{"title": "Macbeth", "days": []}\n```\n\n**Before you build:**\n\n3. The unit has a care note to write on Day 1. Want me to draft that framing?';
+  expect(withCareNote(map, asked)).toContain('**Care note:** Macbeth contains');
+});

@@ -112,8 +112,6 @@ export function withCareNote(reply: string, asked: string[]): string {
   return `${reply.slice(0, at)}\n\n${text}${reply.slice(at)}`;
 }
 
-/** A unit map that names the book's hard content, or warns of it, anywhere: its prose or its days. */
-const UNIT_CARE = /\bcare note\b|\bcontent (?:note|warning|advisory)\b|\bsensitive (?:content|material)\b|\btrigger warning\b/i;
 
 /**
  * Care for the whole book (U3): a unit map on a work with hard content says so
@@ -125,7 +123,10 @@ function unitWithCareNote(reply: string, asked: string[]): string {
   const readings = /```yawp-unit\b([\s\S]*?)```/.exec(reply)?.[1]?.match(/"reading"\s*:\s*"(?:[^"\\]|\\.)*"/g)?.join('\n') ?? '';
   const hard = hardContentOf([...asked, readings]);
   // A care note outside the board: the map's days never carry one.
-  if (!hard || UNIT_CARE.test(reply.replace(/```[\s\S]*?```/g, ' '))) return reply;
+  // A care note itself, as a paragraph that starts with one: never a question that mentions one
+  // (Macbeth, Dec 1: "3. The unit has a care note to write on Day 1… Want me to draft that?").
+  const prose = reply.replace(/```[\s\S]*?```/g, ' ');
+  if (!hard || /(?:^|\n)\s*(?:\*\*)?(?:an? )?(?:care|content) (?:note|warning|advisory)\b[^\n]{0,40}:/i.test(prose)) return reply;
   // Right after the board, before its questions: above it, a long lead pushes the board down the page (U1b, Nov 29).
   const fence = /```yawp-unit\b[\s\S]*?```/.exec(reply)!;
   const at = fence.index + fence[0].length;
