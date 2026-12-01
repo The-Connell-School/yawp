@@ -1397,7 +1397,8 @@ export function layoutKitV4Slide(deck: SlideDeck, index: number): KitV4SlideLayo
       const passage = slide.body ?? '';
       const who = slide.author ?? slide.attribution;
       const page = slide.page?.replace(/^p+\.\s*/i, '');
-      const pageLead = page && /^[\divxlc]+(?:\s*[–—-]\s*[\divxlc]+)?$/i.test(page.trim()) ? 'p. ' : '';
+      // A year ("1818") is not a page either.
+      const pageLead = page && /^[\divxlc]+(?:\s*[–—-]\s*[\divxlc]+)?$/i.test(page.trim()) && !/^(?:1[5-9]|20)\d\d$/.test(page.trim()) ? 'p. ' : '';
       // The phrases the tasks point at (Nov 22), each in a color, and that
       // color's dot before its task: students see where to look for what.
       const marks = slide.highlight?.length ? findHighlights(passage, slide.highlight) : [];

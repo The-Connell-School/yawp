@@ -678,5 +678,6 @@ describe('an excerpt’s citation (Dec 1 audit)', () => {
     expect(cite('p. 12–13')).toContain('The Great Gatsby, p. 12–13');
     expect(cite('Chapter 1')).toContain('The Great Gatsby, Chapter 1');
     expect(cite('Chapter 1')).not.toContain('p. Chapter');
+    expect(cite('1818')).toContain('The Great Gatsby, 1818');
   });
 });
