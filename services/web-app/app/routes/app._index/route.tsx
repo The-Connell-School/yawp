@@ -54,6 +54,7 @@ import { ClassesAtAGlance } from './components/classes-at-a-glance';
 import { TeacherDashboardColumns } from './components/teacher-dashboard-columns';
 import { LessonSetCelebration } from '~/routes/app.lesson-planner_.$conversationId.packet/v3/lesson-set-celebration';
 import { playYawpUnlessPlaying } from '~/domain/lesson-planner/celebration';
+import { useYawpOnAssignmentCreate } from '~/components/free-tier/assignment-created-yawp';
 import { TeacherGradingAtAGlance } from './components/teacher-grading-at-a-glance';
 import { formatClassLabel } from '~/utils/class-display';
 import { useNavigateToNewAssignmentPage } from '~/domain/free-tier/navigate-to-new-assignment-page';
@@ -491,6 +492,7 @@ function teacherFirstName(fullName: string) {
 export default function AppRoute() {
   const data = useLoaderData<typeof loader>();
   const freeUsage = useFreeAccountUsage();
+  const yawpOnAssignmentCreate = useYawpOnAssignmentCreate();
   const { locked, loading } = useTeachingAccess();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -764,7 +766,7 @@ export default function AppRoute() {
         >
           {dashboardSections}
         </TeacherDashboardColumns>
-        {showFirstAssignmentCelebration && freeUsage ? (
+        {showFirstAssignmentCelebration && (freeUsage || yawpOnAssignmentCreate) ? (
           <FirstAssignmentYawpCelebration />
         ) : null}
         <FirstAssignmentCelebrationScrim

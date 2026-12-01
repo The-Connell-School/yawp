@@ -133,6 +133,7 @@ import {
 } from '~/components/guided-tour/guided-tour';
 import { loadGuidedTours } from '~/domain/guided-tours/guided-tours.server';
 import { TeachingAccessProvider } from '~/components/free-tier/teaching-access-context';
+import { AssignmentCreatedYawp } from '~/components/free-tier/assignment-created-yawp';
 import type { TeachingAccessShellState } from '~/domain/free-tier/teaching-access-shell.server';
 import { getMembershipId } from '~/cookies/membership-id.server';
 import {
@@ -285,6 +286,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
   });
   return data({
     mockAdminAvailable,
+    // The Yawp! celebration when an assignment is created: free-tier teachers.
+    yawpOnAssignmentCreate:
+      profile.role === 'TEACHER' &&
+      profile.organization.plan === 'FREE_CLASSROOM',
     freeAccountUsage: await readFreeAccountUsage(
       profile,
       freeTierRouteOpen,
@@ -331,6 +336,8 @@ export default function Route() {
     shellData;
   const freeAccountUsage =
     'freeAccountUsage' in shellData ? shellData.freeAccountUsage : null;
+  const yawpOnAssignmentCreate =
+    'yawpOnAssignmentCreate' in shellData && shellData.yawpOnAssignmentCreate;
   // Missing on the early free-tier and mock-admin returns: hidden there.
   const teacherLoungeNavVisible =
     'teacherLoungeNavVisible' in shellData
@@ -765,6 +772,9 @@ export default function Route() {
         </TeachingAccessProvider>
         {guidedTours && !isReadOnlyImpersonation ? (
           <GuidedTour {...guidedTours} />
+        ) : null}
+        {yawpOnAssignmentCreate && !isReadOnlyImpersonation ? (
+          <AssignmentCreatedYawp />
         ) : null}
       </div>
       <UserSettingsDialog
