@@ -106,6 +106,8 @@ export async function action({ request }: ActionFunctionArgs) {
     subject: designed.subject,
     text: designed.text,
     html: designed.html,
+    logKind: 'password_reset',
+    triggerSource: 'auth.inv.forgot-password',
   });
 
   if (response.status === 'success') {

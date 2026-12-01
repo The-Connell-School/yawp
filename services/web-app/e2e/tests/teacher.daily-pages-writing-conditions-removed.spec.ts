@@ -1,4 +1,5 @@
 import { test, expect } from '../test-setup';
+import { expectNewAssignmentBuilderPage } from '../helpers/assignment-builder-v3-page';
 
 /**
  * Daily Pages "Paragraph type" and "Time students have to write" were removed
@@ -17,9 +18,8 @@ test.describe.serial('Daily Pages writing conditions removed', () => {
     );
     await page.getByRole('button', { name: /^New/ }).click();
     await page.getByRole('menuitem', { name: 'Assignment' }).click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByLabel('Prompt', { exact: true })).toBeVisible();
+    await expectNewAssignmentBuilderPage(page);
+    await expect(page.locator('#abv3-prompt')).toBeVisible();
     await expect(page.getByLabel('Paragraph type')).toHaveCount(0);
     await expect(page.getByLabel('Time students have to write')).toHaveCount(0);
   });

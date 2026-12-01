@@ -116,7 +116,10 @@ export function ClassesAtAGlance({
 
             if (index === 0 && afterFirstClassTile) {
               nodes.push(
-                <div key="after-first-class-tile" className="w-full max-w-[320px]">
+                <div
+                  key="after-first-class-tile"
+                  className="w-full max-w-[320px] self-stretch"
+                >
                   {afterFirstClassTile}
                 </div>
               );

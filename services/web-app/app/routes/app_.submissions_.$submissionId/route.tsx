@@ -433,6 +433,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
         assignmentTypeId,
         pointValue: submission.document.assignment?.pointValue,
         assignmentId: submission.document.assignment?.id,
+        exitTicketConfigJson:
+          submission.document.assignment?.exitTicketConfigJson,
         latestGradingRun: submission.gradingAssistantRuns[0] ?? null,
         rubricScores: submission.rubricScores,
       }),

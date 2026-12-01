@@ -42,6 +42,7 @@ import { toDateInputValue } from '~/utils/date-only';
 import { assignmentBuilderV3ShowGroupProjectToggle } from '~/domain/assignments/assignment-builder-v3-group-project';
 import { resolvePostCreateAssignmentNavigation } from '~/domain/assignments/post-create-assignment-navigation';
 import { playYawp } from '~/domain/lesson-planner/celebration';
+import { celebrateAssignmentCreated } from '~/domain/free-tier/assignment-created-yawp.client';
 import {
   canBrowserHistoryGoBack,
   handleHistoryBackClick,
@@ -114,6 +115,8 @@ export type AssignmentBuilderV3Props = {
   priorAssignmentCount?: number;
   /** Exit tickets open their own builder instead (exit-ticket-grading-v2). */
   exitTicketBuilderEnabled?: boolean;
+  /** AP History library entry to snapshot on create (read-only prompt). */
+  apHistoryLibraryEntryId?: string | null;
 };
 
 function strictnessHelper(level: GradingAssistantStrictnessLevel) {
@@ -189,6 +192,7 @@ export function AssignmentBuilderV3({
   editing,
   priorAssignmentCount = 1,
   exitTicketBuilderEnabled = false,
+  apHistoryLibraryEntryId = null,
 }: AssignmentBuilderV3Props) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -361,6 +365,7 @@ export function AssignmentBuilderV3({
     const data = createFetcher.data;
     if (!data || createFetcher.state !== 'idle') return;
     if (data.success && data.nextStep?.url) {
+      celebrateAssignmentCreated();
       void navigate(data.nextStep.url);
       return;
     }
@@ -374,7 +379,10 @@ export function AssignmentBuilderV3({
       });
       setDirty(false);
       if (destination.kind === 'navigate' && destination.url.includes('firstAssignment=')) {
+        // The dashboard celebrates the first one, beside its class card.
         playYawp();
+      } else {
+        celebrateAssignmentCreated();
       }
       if (destination.kind === 'back') {
         void navigate(-1);
@@ -470,6 +478,9 @@ export function AssignmentBuilderV3({
     if (postAt) fd.set('postAt', postAt);
     if (dueAt) fd.set('dueAt', dueAt);
     if (pdfFile) fd.set('promptAttachment', pdfFile);
+    if (apHistoryLibraryEntryId?.trim()) {
+      fd.set('apHistoryLibraryEntryId', apHistoryLibraryEntryId.trim());
+    }
     return fd;
   }
 
@@ -631,8 +642,8 @@ export function AssignmentBuilderV3({
 
           {isExitTicket ? (
             <p className="abv3-subcopy" style={{ marginTop: 16 }}>
-              Exit tickets use the dedicated builder in the assignment sheet for
-              now. Pick another type here, or create an exit ticket from My
+              Exit tickets use the dedicated builder on the Exit Ticket page.
+              Pick another type here, or open that type from Assignments or My
               Classes.
             </p>
           ) : null}

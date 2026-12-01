@@ -4,6 +4,7 @@ import dailyPagesEngagementSchema from './library/daily-pages-engagement.json';
 import strodeEng101Essay1Schema from './library/strode-eng101-essay-1-description.json';
 import galsClaimsSchema from './library/gals-claims.json';
 import cErSchema from './library/c-e-r.json';
+import shortResponseSchema from './library/short-response.json';
 import strodeEng101Essay2AutobiographySchema from './library/strode-eng101-essay-2-autobiography.json';
 import {
   THESIS_DRIVEN_ESSAY,
@@ -112,4 +113,6 @@ export const STARTER_RUBRICS: RubricSchema[] = [
   galsClaimsSchema as RubricSchema,
   // C-E-R (Claim-Evidence-Reasoning)
   cErSchema as RubricSchema,
+  // Short Response (Brian, paste pack rev 2026-11-15): holistic four-tier rubric
+  shortResponseSchema as RubricSchema,
 ];

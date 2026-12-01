@@ -91,7 +91,7 @@ test('Advocate Pack stays hidden until the teacher grades and stays off legacy u
   expect(html).toContain('First assignment created');
   expect(html).not.toContain('Give your first assignment');
   expect(html).not.toContain('Tell a colleague');
-  expect(html).not.toContain('Share with a colleague');
+  expect(html).not.toContain('Get the Advocate Pack');
   const enrolledNotGraded = {
     ...noStudents,
     students: { ...count, used: 1 },
@@ -103,7 +103,7 @@ test('Advocate Pack stays hidden until the teacher grades and stays off legacy u
   };
   const stillOnChecklist = render(<FreeAccountRail usage={enrolledNotGraded} />);
   expect(stillOnChecklist).toContain('Grade your first submission');
-  expect(stillOnChecklist).not.toContain('Share with a colleague');
+  expect(stillOnChecklist).not.toContain('Get the Advocate Pack');
   expect(stillOnChecklist).toContain('data-testid="free-account-checklist"');
   const withGrade = {
     ...enrolledNotGraded,
@@ -115,10 +115,10 @@ test('Advocate Pack stays hidden until the teacher grades and stays off legacy u
   const enrolled = render(<FreeAccountRail usage={withGrade} />);
   expect(enrolled).toContain('Tell a colleague');
   expect(enrolled).not.toContain('free-account-checklist');
-  expect(enrolled).toContain('Share with a colleague');
+  expect(enrolled).toContain('Get the Advocate Pack');
   expect(
     render(<FreeAccountRail usage={{ ...withGrade, monthly: false }} />)
-  ).not.toContain('Share with a colleague');
+  ).not.toContain('Get the Advocate Pack');
 });
 test('grade step CTA deep-links to the first to-grade submission when provided', () => {
   const gradeHref = `/app/submissions/sub-first?edit=1&exitTo=${encodeURIComponent(

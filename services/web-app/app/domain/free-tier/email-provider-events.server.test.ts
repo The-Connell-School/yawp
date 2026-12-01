@@ -4,12 +4,6 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, expect, mock, test } from 'bun:test';
-import {
-  handleInboundEmailEvent,
-  isSnsAmazonUrl,
-  snsStringToSign,
-  verifyResendWebhookSignature,
-} from './email-provider-events.server';
 
 const record = mock(
   async (_args: { providerMessageId: string; reason: 'bounced' | 'failed' }) => ({
@@ -18,6 +12,22 @@ const record = mock(
     teamNotified: true,
   })
 );
+
+const auditEvents: Array<{ providerMessageId: string; status: string }> = [];
+mock.module('~/utils/email-audit.server', () => ({
+  applyEmailLogDeliveryEvent: async (args: { providerMessageId: string; status: string }) => {
+    auditEvents.push(args);
+  },
+  createTriggeredEmailLog: async () => null,
+  markEmailLogProviderAccepted: async () => undefined,
+}));
+
+const {
+  handleInboundEmailEvent,
+  isSnsAmazonUrl,
+  snsStringToSign,
+  verifyResendWebhookSignature,
+} = await import('./email-provider-events.server');
 
 let certPem = '';
 let keyPem = '';
@@ -159,6 +169,39 @@ test('a signed SES bounce notification records the message id', async () => {
   expect(result.status).toBe(200);
   expect(record).toHaveBeenCalledWith({
     providerMessageId: 'ses-bounce-1',
+    reason: 'bounced',
+  });
+});
+
+test('a signed resend complaint is audited and still reaches undeliverable handling', async () => {
+  record.mockClear();
+  auditEvents.length = 0;
+  const secret = `whsec_${Buffer.from('resend-test-secret').toString('base64')}`;
+  process.env.RESEND_WEBHOOK_SECRET = secret;
+  const rawBody = JSON.stringify({
+    type: 'email.complained',
+    data: { email_id: 're_complaint_1' },
+  });
+  const timestamp = '1700000000';
+  const signature = createHmac('sha256', Buffer.from('resend-test-secret'))
+    .update(`msg_2.${timestamp}.${rawBody}`)
+    .digest('base64');
+  const result = await handleInboundEmailEvent({
+    rawBody,
+    now: 1700000000 * 1000,
+    record,
+    headers: new Headers({
+      'svix-id': 'msg_2',
+      'svix-timestamp': timestamp,
+      'svix-signature': `v1,${signature}`,
+    }),
+  });
+  expect(result.status).toBe(200);
+  expect(auditEvents).toEqual([
+    { providerMessageId: 're_complaint_1', status: 'complained' },
+  ]);
+  expect(record).toHaveBeenCalledWith({
+    providerMessageId: 're_complaint_1',
     reason: 'bounced',
   });
 });

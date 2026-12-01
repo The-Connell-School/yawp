@@ -81,7 +81,31 @@ export function AppNavNeedHelpMenu({
   );
 }
 
-export function AppNavNeedHelp({ navExpanded }: { navExpanded: boolean }) {
+/**
+ * Students see a different menu from teachers: no support email, no joke
+ * about yelling out a window. They are pointed to their teacher, who can
+ * contact us if a problem keeps happening.
+ */
+export function AppNavStudentHelpMenu() {
+  return (
+    <div data-testid="app-nav-student-help-menu" className="p-3">
+      <p className="text-sm font-bold">Stuck?</p>
+      <p className="text-sm text-muted-foreground">
+        Ask your teacher first. They can fix most things faster than we can.
+        If a problem keeps happening, they can contact us, and we&rsquo;ll get
+        on it fast.
+      </p>
+    </div>
+  );
+}
+
+export function AppNavNeedHelp({
+  navExpanded,
+  isStudent = false,
+}: {
+  navExpanded: boolean;
+  isStudent?: boolean;
+}) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -131,8 +155,13 @@ export function AppNavNeedHelp({ navExpanded }: { navExpanded: boolean }) {
         collisionPadding={8}
         className="w-72 p-0"
       >
-        <AppNavNeedHelpMenu copied={copied} onCopy={copyAddress} />
+        {isStudent ? (
+          <AppNavStudentHelpMenu />
+        ) : (
+          <AppNavNeedHelpMenu copied={copied} onCopy={copyAddress} />
+        )}
       </PopoverContent>
     </Popover>
   );
 }
+

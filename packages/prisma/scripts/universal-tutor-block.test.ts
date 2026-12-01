@@ -69,7 +69,7 @@ describe('UNIVERSAL_TUTOR_BLOCK', () => {
     );
   });
 
-  test('bans the four AI-tell patterns, with an example of each', () => {
+  test('bans the original four AI-tell patterns, with an example of each', () => {
     for (const example of [
       "Here's what most people miss",
       "That's the whole point.",
@@ -78,6 +78,27 @@ describe('UNIVERSAL_TUTOR_BLOCK', () => {
     ]) {
       expect(UNIVERSAL_TUTOR_BLOCK).toContain(example);
     }
+  });
+
+  test('bans stock "this sentence is doing real work" praise, which reads as an AI tell', () => {
+    for (const example of [
+      'doing real work',
+      'doing the heavy lifting',
+      'pulling its weight',
+    ]) {
+      expect(UNIVERSAL_TUTOR_BLOCK).toContain(example);
+    }
+    expect(UNIVERSAL_TUTOR_BLOCK).toContain('Never use these five patterns');
+  });
+
+  test('keeps the Tutor off its own opinions, certifying, and finishing the interpretation', () => {
+    expect(UNIVERSAL_TUTOR_BLOCK).toContain("Don't give your own opinion of the book, movie, or experience");
+    expect(UNIVERSAL_TUTOR_BLOCK).toContain("that's exactly what you mean");
+    expect(UNIVERSAL_TUTOR_BLOCK).toContain("Don't finish the student's interpretation for them");
+  });
+
+  test('stops asking once it tells the student the work is ready to submit', () => {
+    expect(UNIVERSAL_TUTOR_BLOCK).toContain('ready to submit, stop there, with no new question after it');
   });
 
   test('contains no em dashes, which the Tutor would copy into its replies', () => {
