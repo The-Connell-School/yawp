@@ -63,6 +63,7 @@ function homeworkPart(part: string): string {
     .replace(/\b(?:assigned |read )?(?:for homework|as homework|at home|tonight)(?: before (?:the next )?class)?\b/gi, '')
     .replace(/\b(?:the night before|before (?:the next )?class)\b/gi, '')
     .replace(/^\s*(?:and|then|plus|with)\s+/i, '')
+    .replace(/\b(?:assigned|read|set|due)\b\s*$/i, '')
     .replace(/[\s,;:—–-]+$/, '')
     .trim();
 }
@@ -73,7 +74,8 @@ export function shortReading(reading: string | undefined | null): string | null 
   const parts = reading.split(/\s+[—–]\s+|;\s+|(?<!\b(?:pp?|ch|chs|sc|vol|ll?|no|vv?|st|mr|mrs|ms|dr|jr|sr))\.\s+/i).map((part) => part.trim()).filter(Boolean);
   const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
   // The homework the day sets is kept on the line, never hidden after a ";" (Nov 30 units).
-  const homework = parts.slice(1).find((part) => HOMEWORK.test(part) && homeworkPart(part).length >= 3);
+  // A homework part that names something to read ("Chapters VII–IX"), never a bare "assigned" (Douglass board, Dec 1).
+  const homework = parts.slice(1).find((part) => HOMEWORK.test(part) && /\b(?:ch(?:apters?|s?\.)|acts?|scenes?|pages?|pp\.|poems?|essay|section|preface|appendix|book|story)\b|\d/i.test(homeworkPart(part)));
   if (NO_READING.test(reading)) return homework ? cut(`Homework: ${homeworkPart(homework)}`, 70) : null;
   const head = parts[0] ?? reading.trim();
   if (homework && !HOMEWORK.test(head)) return cut(`${cut(head, 50)} · homework: ${homeworkPart(homework)}`, 90);

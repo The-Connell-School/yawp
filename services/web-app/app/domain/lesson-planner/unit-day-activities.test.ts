@@ -64,3 +64,7 @@ test('the day\'s homework stays on the line (Nov 30 units: homework hidden after
 test('a name with "St." is kept whole (Edna St. Vincent Millay, Dec 1)', () => {
   expect(shortReading("Edna St. Vincent Millay, 'Recuerdo', read aloud twice")).toBe("Edna St. Vincent Millay, 'Recuerdo', read aloud twice");
 });
+
+test('a homework part that names nothing to read is not shown ("homework: assigned", Dec 1)', () => {
+  expect(shortReading('Chapter VI, read closely in class; assigned for homework')).toBe('Chapter VI, read closely in class');
+});
