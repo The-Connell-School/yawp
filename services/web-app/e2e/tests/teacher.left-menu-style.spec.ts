@@ -2,12 +2,14 @@ import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '../test-setup';
 
 // Left menu restyle (Brian's Lesson Planner Redesign, "Left menu" artboard):
-// the current page is a white, fully rounded pill with a soft shadow and a bold
-// #1D1D1B label; every other link is plain #3A3A36 text. No green in the menu.
+// the current page is a white, fully rounded pill with a soft shadow and a
+// medium-weight (500) #1D1D1B label; every other link is plain #3A3A36 text.
+// No green in the menu. (Nov 30: Brian found the bold 800 label too bulky.)
 const ACTIVE_LABEL = 'rgb(29, 29, 27)';
 const INACTIVE_LABEL = 'rgb(58, 58, 54)';
 const WHITE = 'rgb(255, 255, 255)';
 const PILL_SHADOW = 'rgba(40, 30, 10, 0.12) 0px 1px 4px 0px';
+const HOVER_TINT = 'rgba(29, 29, 27, 0.06)';
 
 function sidebarLink(page: Page, name: string): Locator {
   return page
@@ -47,7 +49,7 @@ test.describe('left menu style', () => {
 
     const active = await styleOf(dashboard);
     expect(active.color).toBe(ACTIVE_LABEL);
-    expect(active.fontWeight).toBe('800');
+    expect(active.fontWeight).toBe('500');
     expect(active.background).toBe(WHITE);
     expect(active.boxShadow).toBe(PILL_SHADOW);
     // Fully rounded: the radius covers at least half the pill's height.
@@ -61,11 +63,29 @@ test.describe('left menu style', () => {
     expect(inactive.background).toBe('rgba(0, 0, 0, 0)');
     expect(inactive.boxShadow).toBe('none');
 
+    // Hovering another link gives it a soft grey pill and darker text.
+    await myClasses.hover();
+    await expect
+      .poll(async () => (await styleOf(myClasses)).background)
+      .toBe(HOVER_TINT);
+    expect((await styleOf(myClasses)).color).toBe(ACTIVE_LABEL);
+
+    // Hovering the current page keeps it white.
+    await dashboard.hover();
+    await expect
+      .poll(async () => (await styleOf(dashboard)).background)
+      .toBe(WHITE);
+
     // The pill follows navigation.
     await myClasses.click();
     await page.waitForURL('**/app/my-classes**');
     await expect(myClasses).toHaveAttribute('aria-current', 'page');
-    expect((await styleOf(myClasses)).background).toBe(WHITE);
-    expect((await styleOf(dashboard)).color).toBe(INACTIVE_LABEL);
+    // Colors ease over a short transition, so poll for the settled values.
+    await expect
+      .poll(async () => (await styleOf(myClasses)).background)
+      .toBe(WHITE);
+    await expect
+      .poll(async () => (await styleOf(dashboard)).color)
+      .toBe(INACTIVE_LABEL);
   });
 });
