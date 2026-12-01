@@ -342,9 +342,13 @@ export function withoutUnaskedCompanionOffers(reply: string, { titles, askedForO
   const kept = parts.map((part) => {
     if (part.fenced) return part;
     const paragraphs = part.text.split(/\n[ \t]*\n/).filter((paragraph) => {
+      // The teacher's notes are never touched (Things Fall Apart, Dec 1: a note on
+      // Achebe's title, from "The Second Coming", took the whole list with it).
+      if (/^\s*\*\*Check before class/i.test(paragraph) || /^\s*[-*]\s/.test(paragraph) || /^\s*#/.test(paragraph)) return true;
       const text = paragraph.toLowerCase();
       const offer = /\bcompanion (?:lesson|text|poem)s?\b/.test(text) && /\b(?:happy to|want me to|would you like|i can|offer|build|pair)\b/.test(text);
-      const named = names.some((name) => text.includes(name)) && !/^\s*#/.test(paragraph);
+      // A companion named and offered or cared for, not merely mentioned.
+      const named = names.some((name) => text.includes(name)) && /\b(?:companion|pair(?:ed|ing)?|care note on|happy to|would you like|want me to)\b/.test(text);
       if (offer || named) {
         changed = true;
         return false;

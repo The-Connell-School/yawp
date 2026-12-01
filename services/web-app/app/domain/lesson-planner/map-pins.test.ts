@@ -34,3 +34,16 @@ describe('map pins (G3; Dec 1: East Egg at "Kings Point", Umuofia at Enugu, San 
     expect(withoutFlaggedPins(two, ['The Depression began in 1929']).reply).toBe(two);
   });
 });
+
+it('reads the note too: a city pinned for a fictional village moves to its stand-in (N5x, Dec 1)', () => {
+  const out = withFictionalPlaces(deck([
+    { name: 'Nigeria', where: 'Nigeria', note: 'Where Umuofia is set' },
+    { name: 'Enugu', where: 'Nigeria', label: 'Igboland', note: "The novel's fictional village of Umuofia" },
+  ]));
+  expect(placesOf(out)[1]).toMatchObject({ name: 'Onitsha', label: 'Umuofia', note: "The novel's fictional village of Umuofia" });
+});
+
+it('a country-wide pin stays, whatever its note says', () => {
+  const out = withFictionalPlaces(deck([{ name: 'Nigeria', where: 'Nigeria', note: 'Where Umuofia is set' }, { name: 'Onitsha', where: 'Nigeria' }]));
+  expect(placesOf(out)[0]).toMatchObject({ name: 'Nigeria' });
+});

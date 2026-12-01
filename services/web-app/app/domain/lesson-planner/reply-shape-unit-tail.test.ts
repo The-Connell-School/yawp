@@ -87,3 +87,9 @@ it('the card asks at most four questions: balance and ending go first (I2; Odyss
   const four = '```yawp-ask\nclasses\nminutes\ngoal: x\ncompanion: y\n```';
   expect(withCardOfFour(four)).toBe(four);
 });
+
+it('never takes the teacher\'s notes, or a work merely named (Things Fall Apart\'s title from "The Second Coming", Dec 1)', async () => {
+  const { withoutUnaskedCompanionOffers } = await import('./reply-shape');
+  const reply = '# Day 1\n\nAchebe took his title from Yeats\'s "The Second Coming".\n\n**Check before class:**\n- “Enugu”: Umuofia is fictional.\n- Achebe took his title from "The Second Coming", line 3.';
+  expect(withoutUnaskedCompanionOffers(reply, { titles: ['The Second Coming'], askedForOne: false })).toBe(reply);
+});

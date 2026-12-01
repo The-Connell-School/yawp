@@ -49,7 +49,10 @@ export function withFictionalPlaces(reply: string): string {
   return withMaps(reply, (places) => {
     let changed = false;
     const next = places.map((place) => {
-      const said = `${text(place.name)} ${text(place.label)}`;
+      // The note counts too (Things Fall Apart, Dec 1: "Enugu", labeled "Igboland", noted "the novel's fictional village of Umuofia").
+      // A country-wide pin stays, whatever its note says.
+      if (text(place.name) && text(place.name) === text(place.where)) return place;
+      const said = `${text(place.name)} ${text(place.label)} ${text(place.note)}`;
       const known = FICTIONAL.find((entry) => entry.test.test(said));
       if (!known || (text(place.name) === known.name && text(place.label) === known.label)) return place;
       changed = true;
