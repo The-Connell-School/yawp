@@ -15,6 +15,7 @@ import type { FreeTierApplicationStatus } from '@app/prisma';
 import { assertTransition } from './state';
 import { BELOW_HS_TAG } from './grade-gate';
 import { RELEASE_EMAIL_V2_COPY_VERSION } from './email-copy';
+import { signupSourceFromParam, signupSourceTag } from './signup-source';
 import { buildFreeTierEventLink } from './free-tier-public-url.server';
 import {
   coarseUserAgent,
@@ -55,6 +56,8 @@ export const waitlistInputSchema = z
     gradeLevel: z.string().trim().min(1).max(50),
     // Honeypot field to deter bots
     middleName: z.string().max(200).optional(),
+    // Allow-listed ?src= links. Anything else is ignored, not stored.
+    src: z.string().trim().max(40).optional(),
   })
   .strict();
 
@@ -197,6 +200,7 @@ export async function submitWaitlist(input: WaitlistInput, options?: { onboardin
   const parsed = waitlistInputSchema.parse(input);
   if (parsed.middleName?.trim()) return { ok: true as const }; // honeypot: do nothing
   const email = normalizeEmail(parsed.email);
+  const signupSource = signupSourceFromParam(parsed.src);
   // Create-only. A resubmission for an existing email is a silent no-op: letting
   // anyone who knows an address overwrite that applicant's name/school would be
   // a tampering path, and replying differently would reveal the address exists.
@@ -211,6 +215,7 @@ export async function submitWaitlist(input: WaitlistInput, options?: { onboardin
         gradeLevel: parsed.gradeLevel,
         releaseEmailCopyVersion: options?.onboardingV2 ? RELEASE_EMAIL_V2_COPY_VERSION : null,
         status: 'LEAD',
+        ...(signupSource ? { tags: [signupSourceTag(signupSource)] } : {}),
       },
     ],
     skipDuplicates: true,
@@ -231,7 +236,9 @@ export async function submitWaitlist(input: WaitlistInput, options?: { onboardin
             acquisition_token_id: application.acquisitionTokenId,
             acquisition_channel: acquisitionChannel({
               acquisitionTokenId: application.acquisitionTokenId,
+              signupSource,
             }),
+            signup_source: signupSource,
             created: create.count > 0,
             bypass_waitlist: false,
           },
@@ -485,7 +492,7 @@ export async function checkTokenValidity(token: string) {
 }
 
 export const redeemInputSchema = waitlistInputSchema
-  .omit({ middleName: true })
+  .omit({ middleName: true, src: true })
   .extend({
     token: z.string().min(1).max(500),
   })

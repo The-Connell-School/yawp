@@ -297,9 +297,13 @@ async function sendEmailWithSes(email: EmailPayload, singleAttempt = false) {
 			region:
 				process.env.AWS_SES_REGION ?? process.env.AWS_REGION ?? 'us-east-1',
 		})
+		const configurationSet = process.env.SES_CONFIGURATION_SET?.trim()
 		const response = await client.send(
 			new SendEmailCommand({
 				FromEmailAddress: email.from,
+				...(configurationSet
+					? { ConfigurationSetName: configurationSet }
+					: {}),
 				Destination: {
 					ToAddresses: [email.to],
 					...(email.bcc?.length ? { BccAddresses: email.bcc } : {}),

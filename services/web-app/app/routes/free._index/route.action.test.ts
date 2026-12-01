@@ -183,4 +183,45 @@ describe('free._index action', () => {
     );
     expect(sendReleaseEmailsForApplicationIds).not.toHaveBeenCalled();
   });
+
+  test('waitlist signup keeps linkedin and facebook sources and drops any other src', async () => {
+    for (const src of ['linkedin', 'facebook']) {
+      submitWaitlist.mockClear();
+      const form = new FormData();
+      form.set('intent', 'waitlist');
+      form.set('name', 'Social');
+      form.set('email', `${src}@school.example`);
+      form.set('schoolName', 'School');
+      form.set('location', 'Here');
+      form.set('gradeLevel', '10');
+      form.set('src', src);
+      const result = await action({
+        request: new Request(`https://yawp.school/free?src=${src}`, { method: 'POST', body: form }),
+        params: {},
+        context: {},
+      } as never);
+      expect(result).toEqual({ ok: true });
+      expect(submitWaitlist).toHaveBeenCalledWith(
+        expect.objectContaining({ email: `${src}@school.example`, src })
+      );
+      expect(redeemToken).not.toHaveBeenCalled();
+    }
+    submitWaitlist.mockClear();
+    const other = new FormData();
+    other.set('intent', 'waitlist');
+    other.set('name', 'Social');
+    other.set('email', 'other@school.example');
+    other.set('schoolName', 'School');
+    other.set('location', 'Here');
+    other.set('gradeLevel', '10');
+    other.set('src', 'twitter');
+    await action({
+      request: new Request('https://yawp.school/free?src=twitter', { method: 'POST', body: other }),
+      params: {},
+      context: {},
+    } as never);
+    expect(submitWaitlist).toHaveBeenCalledWith(
+      expect.not.objectContaining({ src: expect.anything() })
+    );
+  });
 });
