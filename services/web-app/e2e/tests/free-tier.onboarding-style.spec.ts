@@ -8,6 +8,7 @@ import { createE2EPrismaClient } from '../prisma-client';
 import { mintFreeTierLinkForE2E } from '../helpers/mint-free-tier-link';
 import { waitForFreeTierEmailPayload } from '../helpers/free-tier-email';
 import { drainFreeTierApprovalJobs } from '../helpers/drain-free-tier-approval-jobs';
+import { agreeToFreeTierTerms } from '../helpers/free-tier-terms';
 
 // Runs against the normal captured-mail E2E server. Optional lane evidence uses
 // the same routes/fixtures at identical viewports before and after the change.
@@ -220,6 +221,7 @@ for (const viewport of [
       await expect(page.locator('input[name="password"]:invalid')).toHaveCount(
         1
       );
+      await agreeToFreeTierTerms(page);
       await page.locator('input[name="password"]').fill('yawp-e2e-pass-1');
       await page
         .locator('input[name="confirmPassword"]')

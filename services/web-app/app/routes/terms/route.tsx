@@ -1,5 +1,6 @@
 import type { MetaFunction } from 'react-router';
 import type { ReactNode } from 'react';
+import { formatTermsUpdatedLabel } from '~/domain/terms/terms-version';
 import { PublicLegalPage, PublicLegalSection } from './PublicLegalPage';
 
 export const meta: MetaFunction = () => [
@@ -27,7 +28,7 @@ export default function TermsRoute() {
     <PublicLegalPage
       title="Terms of Service"
       eyebrow="Terms"
-      updated="November 28, 2026"
+      updated={formatTermsUpdatedLabel()}
     >
       <p className="text-lg leading-8 text-muted-foreground">
         These Terms of Service describe the basic rules for using Yawp!, a

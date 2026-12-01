@@ -1,3 +1,4 @@
+import { freeTierTeacherUserData } from './free-tier-teacher-account';
 import { isClassPreparationEnabled } from './class-preparation.server';
 import { needsClassPreparation } from './class-preparation';
 import { lockApprovalApplication } from './approval-lock.server';
@@ -888,6 +889,8 @@ export async function createFreeTierTeacherAccount(args: {
   token: string;
   name: string;
   passwordHash: string;
+  termsAcceptedAt: Date;
+  termsVersion: string;
 }) {
   const earlyAppId = applicationIdFromSignedToken(args.token);
   if (earlyAppId) {
@@ -950,25 +953,24 @@ export async function createFreeTierTeacherAccount(args: {
         ? (
             await tx.user.update({
               where: { id: existingUser.id },
-              data: {
-                name: args.name.trim(),
-                password: {
-                  upsert: {
-                    create: { hash: args.passwordHash },
-                    update: { hash: args.passwordHash },
-                  },
-                },
-              },
+              data: freeTierTeacherUserData({
+                name: args.name,
+                passwordHash: args.passwordHash,
+                termsAcceptedAt: args.termsAcceptedAt,
+                termsVersion: args.termsVersion,
+              }),
               select: { id: true },
             })
           ).id
         : (
             await tx.user.create({
-              data: {
+              data: freeTierTeacherUserData({
                 email: app.email,
-                name: args.name.trim(),
-                password: { create: { hash: args.passwordHash } },
-              },
+                name: args.name,
+                passwordHash: args.passwordHash,
+                termsAcceptedAt: args.termsAcceptedAt,
+                termsVersion: args.termsVersion,
+              }),
               select: { id: true },
             })
           ).id;

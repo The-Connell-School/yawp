@@ -32,6 +32,10 @@ import {
   loginPathWithEmail,
   safeLoginEmailPrefill,
 } from '~/utils/safe-login-email';
+import {
+  TERMS_ACCEPTANCE_REQUIRED_MESSAGE,
+  freeTierTermsAcceptance,
+} from '~/domain/terms/terms-version';
 
 export async function loader({ request }: LoaderFunctionArgs) {
   await requireFreeTierEnabled();
@@ -80,6 +84,13 @@ const Schema = z
 export async function action({ request }: ActionFunctionArgs) {
   await requireFreeTierEnabled();
   const formData = await request.formData();
+  if (formData.get('acceptTerms') !== 'on') {
+    return {
+      ok: false as const,
+      reason: 'terms_required' as const,
+      error: TERMS_ACCEPTANCE_REQUIRED_MESSAGE,
+    };
+  }
   const token = String(formData.get('token') ?? '');
   const parsed = Schema.safeParse({
     name: formData.get('name'),
@@ -94,6 +105,7 @@ export async function action({ request }: ActionFunctionArgs) {
     token,
     name: parsed.data.name,
     passwordHash: hash,
+    ...freeTierTermsAcceptance(),
   });
   if (!created.ok) {
     if (created.reason === 'sign_in_required') {
@@ -156,8 +168,9 @@ export default function FreeJoinRoute() {
     >
       {actionData && !actionData.ok ? (
         <p role="alert" className="text-sm text-destructive">
-          Check your name and matching passwords, then try again. If your invite
-          expired, request a new link.
+          {'error' in actionData && actionData.error
+            ? actionData.error
+            : 'Check your name and matching passwords, then try again. If your invite expired, request a new link.'}
         </p>
       ) : null}
       <Form method="post" className="flex flex-col gap-4">
@@ -189,6 +202,38 @@ export default function FreeJoinRoute() {
             required
           />
         </FreeTierFieldLabel>
+        <label className="flex items-start gap-2 text-left text-sm text-card-foreground">
+          <input
+            id="acceptTerms"
+            name="acceptTerms"
+            type="checkbox"
+            value="on"
+            required
+            className="mt-0.5 h-4 w-4 shrink-0 rounded-sm border border-input bg-input-background accent-[hsl(var(--primary))]"
+          />
+          <span>
+            I have read and agree to the{' '}
+            <a
+              className="underline underline-offset-2"
+              href="/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Terms of Service
+            </a>{' '}
+            and{' '}
+            <a
+              className="underline underline-offset-2"
+              href="/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Privacy Policy
+            </a>
+            , including not copying Yawp! content or using it to build a
+            competing product.
+          </span>
+        </label>
         <FreeTierButton type="submit">Create account</FreeTierButton>
       </Form>
     </FreeTierAuthCard>

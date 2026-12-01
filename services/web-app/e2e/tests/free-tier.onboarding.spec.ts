@@ -6,6 +6,8 @@ import { waitForFreeTierEmailPayload } from '../helpers/free-tier-email';
 import { mintFreeTierLinkForE2E } from '../helpers/mint-free-tier-link';
 import { fillFreeTierWaitlistForm } from '../helpers/free-tier-waitlist-form';
 import { completeClassPreparationStepIfShown } from '../helpers/free-tier-onboarding';
+import { agreeToFreeTierTerms, freeTierTermsCheckbox } from '../helpers/free-tier-terms';
+import { TERMS_VERSION } from '../../app/domain/terms/terms-version';
 
 const JOIN_PASSWORD = 'yawp-e2e-pass-1';
 const ADMIN_DOMAIN = 'e2e-ft.school.edu';
@@ -49,6 +51,73 @@ test.describe('Free tier public flow', () => {
   });
 });
 
+test('released teacher cannot create an account until they agree to the terms', async ({
+  page,
+}) => {
+  const prisma = createE2EPrismaClient();
+  const stamp = Date.now();
+  const teacherEmail = `ft-terms-${stamp}@${ADMIN_DOMAIN}`;
+  const teacherName = 'FT Terms Teacher';
+  const app = await prisma.freeTierApplication.create({
+    data: {
+      email: teacherEmail,
+      name: teacherName,
+      schoolName: `FT Terms High ${stamp}`,
+      location: 'E2E',
+      gradeLevel: '10',
+      status: 'INVITED',
+      releasedAt: new Date(),
+    },
+  });
+  const releaseMint = await mintFreeTierLinkForE2E(prisma, {
+    applicationId: app.id,
+    purpose: 'RELEASE',
+  });
+
+  await page.goto(`/free/join?t=${encodeURIComponent(releaseMint.token)}`);
+  const checkbox = freeTierTermsCheckbox(page);
+  await expect(checkbox).toBeVisible();
+  await expect(checkbox).not.toBeChecked();
+  await expect(page.getByText(/competing product/i)).toBeVisible();
+  await expect(page.locator('a[href="/terms"][target="_blank"]')).toBeVisible();
+  await expect(page.locator('a[href="/privacy"][target="_blank"]')).toBeVisible();
+
+  await page.fill('input[name="name"]', teacherName);
+  await page.fill('input[name="password"]', JOIN_PASSWORD);
+  await page.fill('input[name="confirmPassword"]', JOIN_PASSWORD);
+  await page.getByRole('button', { name: /Create account/i }).click();
+  await expect(page).toHaveURL(/\/free\/join/);
+  await expect(page.locator('input[name="acceptTerms"]:invalid')).toHaveCount(1);
+  expect(
+    await prisma.user.findUnique({ where: { email: teacherEmail } })
+  ).toBeNull();
+
+  const blocked = await page.request.post(page.url(), {
+    form: {
+      token: releaseMint.token,
+      name: teacherName,
+      password: JOIN_PASSWORD,
+      confirmPassword: JOIN_PASSWORD,
+    },
+    maxRedirects: 0,
+  });
+  expect(blocked.status()).not.toBe(302);
+  expect(
+    await prisma.user.findUnique({ where: { email: teacherEmail } })
+  ).toBeNull();
+
+  await agreeToFreeTierTerms(page);
+  await page.getByRole('button', { name: /Create account/i }).click();
+  await page.waitForURL('**/app/free-tier/onboarding**', { timeout: 30_000 });
+
+  const created = await prisma.user.findUnique({
+    where: { email: teacherEmail },
+    select: { termsAcceptedAt: true, termsVersion: true },
+  });
+  expect(created?.termsVersion).toBe(TERMS_VERSION);
+  expect(created?.termsAcceptedAt).toBeTruthy();
+});
+
 test.describe.serial('Free tier teacher onboarding (full path)', () => {
   test.setTimeout(180_000);
 
@@ -81,6 +150,7 @@ test.describe.serial('Free tier teacher onboarding (full path)', () => {
     await page.fill('input[name="name"]', teacherName);
     await page.fill('input[name="password"]', JOIN_PASSWORD);
     await page.fill('input[name="confirmPassword"]', JOIN_PASSWORD);
+    await agreeToFreeTierTerms(page);
     await page.getByRole('button', { name: /Create account/i }).click();
     await page.waitForURL('**/app/free-tier/onboarding**', { timeout: 30_000 });
     expect(page.url()).not.toMatch(/\/auth\/login/);
@@ -172,6 +242,7 @@ test.describe.serial('Free tier teacher onboarding (full path)', () => {
     await page.fill('input[name="name"]', teacherName);
     await page.fill('input[name="password"]', JOIN_PASSWORD);
     await page.fill('input[name="confirmPassword"]', JOIN_PASSWORD);
+    await agreeToFreeTierTerms(page);
     await page.getByRole('button', { name: /Create account/i }).click();
     await page.waitForURL('**/app/free-tier/onboarding**', { timeout: 30_000 });
     expect(page.url()).not.toMatch(/\/auth\/login/);
@@ -241,6 +312,7 @@ test.describe.serial('Free tier teacher onboarding (full path)', () => {
     await page.fill('input[name="name"]', teacherName);
     await page.fill('input[name="password"]', JOIN_PASSWORD);
     await page.fill('input[name="confirmPassword"]', JOIN_PASSWORD);
+    await agreeToFreeTierTerms(page);
     await page.getByRole('button', { name: /Create account/i }).click();
     await page.waitForURL('**/app/free-tier/onboarding**', { timeout: 30_000 });
 
@@ -300,6 +372,7 @@ test.describe.serial('Free tier teacher onboarding (full path)', () => {
     await page.fill('input[name="name"]', 'Self E2E');
     await page.fill('input[name="password"]', JOIN_PASSWORD);
     await page.fill('input[name="confirmPassword"]', JOIN_PASSWORD);
+    await agreeToFreeTierTerms(page);
     await page.getByRole('button', { name: /Create account/i }).click();
     await page.waitForURL('**/app/free-tier/onboarding**', { timeout: 30_000 });
     expect(page.url()).not.toMatch(/\/auth\/login/);

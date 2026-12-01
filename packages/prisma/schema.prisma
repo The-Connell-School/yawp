@@ -2214,6 +2214,11 @@ model User {
   username            String?              @unique
   emailVerifiedAt     DateTime?            @db.Timestamptz(6)
   mustChangePassword  Boolean              @default(false)
+  /// When this user agreed to the Terms of Service. Null for accounts that
+  /// predate the checkbox, and for students.
+  termsAcceptedAt     DateTime?            @db.Timestamptz(6)
+  /// Terms version they agreed to (TERMS_VERSION, the Last updated date on /terms).
+  termsVersion        String?
   name                String?
   password            Password?
   sessions            Session[]
