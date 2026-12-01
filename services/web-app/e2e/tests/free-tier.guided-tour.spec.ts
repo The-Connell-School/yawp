@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../test-setup';
 import { setFreeTierFlag, setFeatureFlag } from '../feature-flags';
 import { createE2EPrismaClient } from '../prisma-client';
+import { DOCUMENT_EDITOR_V2_FLAG } from '../../app/domain/document-editor/document-editor-v2-flag';
 import {
   teacherLoungeE2eSkipReason,
   teacherLoungeE2eSkipped,
@@ -154,6 +155,8 @@ test.describe.serial('Free tier guided tour', () => {
   test.beforeEach(async () => {
     await setFreeTierFlag(true);
     await setFeatureFlag('guided-tours', true);
+    // The seed's editor; the on-screen checks below switch it per test.
+    await setFeatureFlag(DOCUMENT_EDITOR_V2_FLAG, true);
     await resetTours();
   });
 
@@ -552,6 +555,65 @@ test.describe.serial('Free tier guided tour', () => {
     await page.getByRole('menuitem', { name: 'Tour this page' }).click();
     await expect(step).toContainText('Step 1 of');
   });
+
+  // Common laptop windows once the browser's own bars are taken off. The
+  // 1504x740 one is a 2256x1504 screen at 150% scaling, where the Comments
+  // step used to open above the top of the window.
+  // Production still serves the first editor to most teachers; the e2e seed
+  // turns the second one on, so both are checked.
+  for (const viewport of [
+    { width: 1280, height: 640 },
+    { width: 1366, height: 680 },
+    { width: 1440, height: 760 },
+    { width: 1504, height: 740 },
+    { width: 1920, height: 960 },
+  ])
+  for (const editorV2 of [false, true]) {
+    test(`every writing page tour step stays on screen at ${viewport.width}x${viewport.height} in editor ${editorV2 ? 'v2' : 'v1'}`, async ({
+      page,
+    }) => {
+      await setFeatureFlag(DOCUMENT_EDITOR_V2_FLAG, editorV2);
+      const document = await createFreeTeacherScratchDocument();
+      await page.setViewportSize(viewport);
+      await logInAsFreeTeacher(page);
+      await page.goto(`/app/documents/${document.id}`);
+      const card = page.getByRole('dialog', {
+        name: /Welcome to the writing page/i,
+      });
+      await card.getByRole('button', { name: 'Take a tour' }).click();
+
+      const step = page.getByTestId('guided-tour-step');
+      await expect(step).toContainText('Step 1 of');
+      const total = Number(
+        (await step.textContent())?.match(/Step 1 of (\d+)/)?.[1]
+      );
+      expect(total).toBeGreaterThanOrEqual(4);
+
+      for (let index = 1; index <= total; index += 1) {
+        await expect(step).toContainText(`Step ${index} of ${total}`);
+        // Let the card settle after the page scrolls the step into view.
+        await page.waitForTimeout(400);
+        const box = await step.boundingBox();
+        expect(box, `step ${index}`).not.toBeNull();
+        expect.soft(box!.y, `step ${index} top`).toBeGreaterThanOrEqual(0);
+        expect.soft(box!.x, `step ${index} left`).toBeGreaterThanOrEqual(0);
+        expect.soft(box!.y + box!.height, `step ${index} bottom`).toBeLessThanOrEqual(
+          viewport.height
+        );
+        expect.soft(box!.x + box!.width, `step ${index} right`).toBeLessThanOrEqual(
+          viewport.width
+        );
+        await shot(
+          page,
+          `document-${editorV2 ? 'v2' : 'v1'}-step-${index}-${viewport.width}x${viewport.height}`
+        );
+        await step
+          .getByRole('button', { name: index === total ? 'Finish' : 'Next' })
+          .click();
+      }
+      await expect(step).toHaveCount(0);
+    });
+  }
 
   test('grading a Class Starter shows the Grading Assistant tour, on screen at laptop size', async ({
     page,
