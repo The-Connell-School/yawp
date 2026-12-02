@@ -379,19 +379,32 @@ function FreeTierCarouselTile({
     ? 'site-license-locked-assignment-tile'
     : dashboardAssignmentTileTestId;
 
+  // Brian, Dec 2: site-license tiles are plain grayed-out cards. They open
+  // nothing; the free tier doesn't show those types' homepages.
+  if (siteLicense) {
+    return (
+      <div
+        role="img"
+        data-testid={testId}
+        aria-label={`${label}. Comes with a school site license.`}
+        className={cn(shellClass, 'cursor-default')}
+      >
+        {image}
+        {caption}
+      </div>
+    );
+  }
+
   // Brian, Nov 28: while a teacher waits on approval, every tile opens the
   // assignment homepage, the same page approved teachers see. There they can
   // take the tour and "See how it works"; creating and How to Teach It stay
-  // locked. Site-license tiles show grayed out and open the same way.
-  if (siteLicense || teachingLocked) {
-    const ariaLabel = siteLicense
-      ? `${label}. Comes with a school site license.`
-      : `New ${label} assignment`;
+  // locked.
+  if (teachingLocked) {
     return (
       <Link
         to={`/app/assignment-types/${assignmentTypeId}`}
         data-testid={testId}
-        aria-label={ariaLabel}
+        aria-label={`New ${label} assignment`}
         className={shellClass}
       >
         {image}

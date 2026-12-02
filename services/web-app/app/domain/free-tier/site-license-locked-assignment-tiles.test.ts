@@ -62,7 +62,7 @@ test('skips specs with no matching assignment type in the catalog', () => {
     catalog.filter((type) => type.kind !== 'act_writing')
   );
   expect(tiles.some((tile) => tile.key === 'act_writing')).toBe(false);
-  expect(tiles.some((tile) => tile.key === 'ap_english_language')).toBe(false);
+  expect(tiles.some((tile) => tile.key === 'ap_english')).toBe(false);
 });
 
 test('org-owned act title decoy does not win over the platform act_writing kind', () => {
@@ -135,4 +135,82 @@ test('free classroom teachers may browse locked site-license types without entit
       systemKey: null,
     })
   ).toBe(false);
+});
+
+// Brian, Dec 2 2026: the locked cards are Short Response, ACT Writing, one AP
+// History card and one AP English Lang/Lit card.
+test('one AP History tile for the AP History Essay, whoever owns it', () => {
+  // Its seed files the type under the org it ran for, so it is org-owned.
+  const tiles = resolveSiteLicenseLockedAssignmentTiles([
+    {
+      id: 'ap-history',
+      title: 'AP History Essay',
+      kind: null,
+      systemKey: 'ap_history_essay',
+      ownerOrgId: 'seed-org',
+      ownerMembershipId: null,
+    },
+  ]);
+  expect(tiles).toEqual([
+    {
+      key: 'ap_history',
+      label: 'AP History',
+      assignmentTypeId: 'ap-history',
+      imageId: null,
+    },
+  ]);
+});
+
+test('one AP English Lang/Lit tile, whichever AP English type exists', () => {
+  for (const title of [
+    'AP English Lang/Lit',
+    'AP English Language and Literature',
+    'AP English Language',
+    'AP English Literature',
+  ]) {
+    const tiles = resolveSiteLicenseLockedAssignmentTiles([
+      { id: 'ap-english', title, kind: null, systemKey: null },
+      { id: 'ap-lit', title: 'AP English Literature', kind: null, systemKey: null },
+    ]);
+    expect(tiles.filter((tile) => tile.key === 'ap_english')).toEqual([
+      {
+        key: 'ap_english',
+        label: 'AP English Lang/Lit',
+        assignmentTypeId: 'ap-english',
+        imageId: null,
+      },
+    ]);
+  }
+});
+
+test('locked tiles come in Brian’s order', () => {
+  const tiles = resolveSiteLicenseLockedAssignmentTiles([
+    ...catalog,
+    { id: 'ap-english', title: 'AP English Lang/Lit', kind: null, systemKey: null },
+    { id: 'ap-history', title: 'AP History Essay', kind: null, systemKey: 'ap_history_essay' },
+  ]);
+  expect(tiles.map((tile) => tile.label)).toEqual([
+    'Thesis-Driven Essay',
+    'Short Response',
+    'ACT Writing Practice',
+    'AP History',
+    'AP English Lang/Lit',
+  ]);
+});
+
+test('free teachers may open the AP History and AP English pages', () => {
+  expect(
+    freeClassroomSiteLicenseLockedBrowseAllowed('FREE_CLASSROOM', {
+      title: 'AP History Essay',
+      kind: null,
+      systemKey: 'ap_history_essay',
+    })
+  ).toBe(true);
+  expect(
+    freeClassroomSiteLicenseLockedBrowseAllowed('FREE_CLASSROOM', {
+      title: 'AP English Lang/Lit',
+      kind: null,
+      systemKey: null,
+    })
+  ).toBe(true);
 });

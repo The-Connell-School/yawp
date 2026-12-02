@@ -284,7 +284,7 @@ const PREWRITING: LandingPage = {
   key: 'prewriting',
   description: [
     p(
-      "**Step one of the Thesis-driven Essay writing process.** Start here, before students write a word of their essay. Note: This is a standalone pre-writing step for higher level essays. If you're teaching the 5-paragraph essay, the first module of that assignment type offers pre-writing specifically for that essay."
+      '**Step one of the Thesis-driven Essay.** This is the first module of that assignment, offered on its own. Use it when you want students to explore ideas and find their big idea, without the pressure of drafting a full essay. (Teaching the 5-paragraph essay? Its first module has its own pre-writing.)'
     ),
     p(
       'Pre-writing may be the most important (and most overlooked) part of the writing process. Most students skip straight from the prompt to the essay, and it shows. They end up sorting out their ideas in the essay itself, which can result in a big, hot, rambling mess. Pre-writing is where students figure out what they actually think about the topic or prompt...*before* they write their essay. We promise: the writing they do before the actual writing of their essays will greatly improve the quality of their finished products (and the quality of your reading/grading experience)!'
@@ -354,10 +354,10 @@ const THESIS_STATEMENT: LandingPage = {
   key: 'thesis-statement',
   description: [
     p(
-      '**Step 2 of the Thesis-driven Essay process.** Note: Before you ask students to write a thesis statement, we highly recommend letting them pre-write on your prompt (Step 1).'
+      '**Step two of the Thesis-driven Essay.** This is the second module of that assignment, offered on its own. Use it when you want students to practice writing one clear, arguable thesis with any text or topic. It works best after students pre-write on your prompt (Step one). (Teaching the 5-paragraph essay? Its thesis is simpler and built into that assignment.)'
     ),
     p(
-      "You're familiar with the simpler three-part thesis of the five-paragraph essay. What we’re teaching here takes it to a higher level: a more complex thesis for a more complex essay. In one class period, students turn an observation and an analysis into one clear, arguable sentence. It's the heart of Yawp!'s Thesis-driven Essay as a standalone assignment, so students can practice it with any text or topic."
+      "You're familiar with the simpler three-part thesis of the five-paragraph essay. What we’re teaching here takes it to a higher level: a more complex thesis for a more complex essay. In one class period, students turn an observation and an analysis into one clear, arguable sentence."
     ),
   ],
   sections: [

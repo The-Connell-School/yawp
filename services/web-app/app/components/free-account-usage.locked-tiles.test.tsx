@@ -258,7 +258,7 @@ test('FreeAssignmentTiles locked tiles open every assignment homepage (Brian, No
   );
 });
 
-test('pending teachers see site-license tiles grayed out, opening the assignment homepage', () => {
+test('pending teachers see site-license tiles grayed out, opening nothing (Brian, Dec 2)', () => {
   const html = renderToStaticMarkup(
     <StaticRouter location="/app">
       <FreeAssignmentTiles
@@ -278,7 +278,7 @@ test('pending teachers see site-license tiles grayed out, opening the assignment
     </StaticRouter>
   );
   expect(html).toContain('data-testid="site-license-locked-assignment-tile"');
-  expect(html).toContain('href="/app/assignment-types/type-thesis-essay"');
+  expect(html).not.toContain('href="/app/assignment-types/type-thesis-essay"');
   expect(html).not.toContain('/how-it-works');
   expect(html).toContain('saturate-[0.6]');
   expect(html).toContain('Comes with a school site license.');
@@ -313,7 +313,7 @@ test('FreeAssignmentTiles locked pending keeps the illustrated cards and hides c
   expect(html).not.toMatch(/\d+ of \d+ left/);
 });
 
-test('approved free teachers open a site-license tile on its assignment type page', () => {
+test('site-license tiles are plain cards with no link (Brian, Dec 2)', () => {
   const html = renderToStaticMarkup(
     <StaticRouter location="/app">
       <FreeAssignmentTiles
@@ -331,11 +331,9 @@ test('approved free teachers open a site-license tile on its assignment type pag
       />
     </StaticRouter>
   );
-  expect(html).toContain(
-    'href="/app/assignment-types/type-thesis-essay"'
-  );
-  expect(html).not.toContain(
-    'href="/app/assignment-types/type-thesis-essay/how-it-works"'
+  expect(html).not.toContain('href="/app/assignment-types/type-thesis-essay');
+  expect(html).toMatch(
+    /<div[^>]*role="img"[^>]*data-testid="site-license-locked-assignment-tile"/
   );
   expect(html).toContain('Comes with a school site license.');
 });
