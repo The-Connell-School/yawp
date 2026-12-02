@@ -424,7 +424,7 @@ for (const width of [390, 1440]) {
       page,
       page.getByTestId('free-assignment-tiles')
     );
-    // Six free tiles and four grayed-out site-license tiles.
+    // Seven free tiles and three grayed-out site-license tiles.
     await expect(
       page.getByTestId('free-assignment-tiles').locator('img')
     ).toHaveCount(10);
