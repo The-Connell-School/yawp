@@ -22,13 +22,21 @@
 
   .vs-wrap { display: grid; grid-template-columns: 1fr 2.6in; gap: 0.22in; margin-top: 0.16in; align-items: start; }
   .callout { background: var(--green-wash); border-radius: 10px; padding: 0.18in; }
-  .callout blockquote { font-size: 14pt; }
+  .callout blockquote { font-size: 13pt; }
+  .callout blockquote.small { font-size: 11.5pt; margin-top: 0.12in; padding-top: 0.1in; border-top: 1px solid var(--green-soft); }
+  table.vs td { padding: 4px 0; }
   .books { margin-top: 0.18in; }
-  .books .grid4 { margin-top: 0.12in; }
-  .book img { width: 100%; aspect-ratio: 1/1; object-fit: cover; border-radius: 4px; box-shadow: 0 2px 6px rgba(60,56,40,0.18); }
-  .book p { font-size: 8pt; color: var(--muted); margin-top: 5px; line-height: 1.3; }
+  .books .grid4 { margin-top: 0.1in; gap: 0.12in; }
+  .book { display: flex; gap: 0.08in; align-items: flex-start; }
+  .book img { width: 0.8in; height: 0.8in; flex: none; object-fit: cover; border-radius: 4px; box-shadow: 0 2px 6px rgba(60,56,40,0.18); }
+  .book p { font-size: 7.5pt; color: var(--muted); margin-top: 0; line-height: 1.3; }
   .book strong { display: block; color: var(--ink); font-size: 8.5pt; }
   .quotes { margin-top: 0.18in; }
+  .quotes blockquote { font-size: 12.5pt; }
+  .curric { margin-top: 0.18in; }
+  .curric .grid3 { margin-top: 0.1in; gap: 0.14in; }
+  .curric img { width: 100%; display: block; border-radius: 5px; border: 1px solid #d9d3c3; box-shadow: 0 2px 6px rgba(60,56,40,0.16); }
+  .curric figcaption { font-size: 7.5pt; }
   .quotes figure { border-left: 3px solid var(--green-soft); padding-left: 0.14in; }
   .closing { margin-top: 0.2in; }
   .closing p { font-size: 10pt; opacity: 0.92; max-width: 4.4in; }
@@ -120,29 +128,30 @@
       <p class="eyebrow" style="margin-bottom:6px">From the classroom</p>
       <blockquote>“The Yawp! Tutor was like my own T.A. It saved me so much time and allowed me to give my students the personal attention they needed.”</blockquote>
       <figcaption>Mrs. Toyer, English Teacher</figcaption>
+      <blockquote class="small">“It was nice to get feedback right away from the Yawp! Tutor. I felt like I was learning how to be a better writer as I was writing.”</blockquote>
+      <figcaption>Elijah S., 10th grader</figcaption>
+    </div>
+  </div>
+
+  <div class="curric">
+    <h2>A complete curriculum, ready to teach</h2>
+    <p class="muted" style="max-width:6.6in">Seven lessons, each with a slide deck, a lesson plan and teacher training.</p>
+    <div class="grid3">
+      <figure><img src="img/deck-l1-title.jpg" alt="Lesson 1 title slide: Introducing the Thesis-Driven Essay"><figcaption>Lesson 1: Introducing the Thesis-Driven Essay</figcaption></figure>
+      <figure><img src="img/deck-l3-combine.jpg" alt="Lesson 3 slide: Observation plus analysis equals thesis"><figcaption>Lesson 3: Developing a thesis statement</figcaption></figure>
+      <figure><img src="img/deck-l5-body.jpg" alt="Lesson 5 slide: Write the body paragraphs"><figcaption>Lesson 5: Body paragraphs</figcaption></figure>
     </div>
   </div>
 
   <div class="books">
     <h2>Students become published writers</h2>
-    <p class="muted" style="max-width:6.4in">After the course, Yawp! can turn your students’ essays into a published book that elevates student voices and shows the great work happening in your school.</p>
+    <p class="muted" style="max-width:6.4in">After the course, Yawp! can publish your students’ essays as a book.</p>
     <div class="grid4">
       <div class="book"><img src="img/book-something-better.jpg" alt=""><p><strong>Something Better</strong>Montgomery Public Schools, Alabama</p></div>
       <div class="book"><img src="img/book-these-things-matter.jpg" alt=""><p><strong>These Things Matter</strong>High schoolers in Jefferson County, Alabama</p></div>
       <div class="book"><img src="img/book-brightly-burning.jpg" alt=""><p><strong>Brightly Burning</strong>Birmingham City high school students</p></div>
       <div class="book"><img src="img/book-where-we-stand.jpg" alt=""><p><strong>Where We Stand</strong>7th graders at i3 Academy, Birmingham</p></div>
     </div>
-  </div>
-
-  <div class="quotes grid2">
-    <figure>
-      <blockquote>“It was nice to get feedback right away from the Yawp! Tutor. I felt like I was learning how to be a better writer as I was writing.”</blockquote>
-      <figcaption>Elijah S., 10th grader</figcaption>
-    </figure>
-    <figure>
-      <blockquote>“I’ve never felt more proud of an essay in my life.”</blockquote>
-      <figcaption>Haley M., 11th grader</figcaption>
-    </figure>
   </div>
 
   <div class="band closing">
