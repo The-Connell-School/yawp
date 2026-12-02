@@ -1460,20 +1460,24 @@ async function seedFreeClassroomForE2E(client: E2EPrismaClient) {
   await markFreeTeacherToursFinished(client, 'dev.teacher.free@yawp.local');
 }
 
-// Page tours open a welcome card for a free classroom teacher on first visit.
-// Mark them finished so specs that are not about the tour never see one;
-// free-tier.guided-tour.spec.ts clears these rows for itself.
+// Page tours open a welcome card for a free classroom teacher on first visit,
+// and the welcome video opens once. Mark them all seen so specs that are not
+// about them never meet one; free-tier.guided-tour.spec.ts and
+// free-tier.welcome-video.spec.ts clear these rows for themselves.
 async function markFreeTeacherToursFinished(
   client: E2EPrismaClient,
   email: string
 ) {
   const { TOUR_IDS } = await import('../app/domain/guided-tours/tours');
+  const { WELCOME_VIDEO_SEEN_ROW_ID } = await import(
+    '../app/domain/free-tier/welcome-video'
+  );
   const user = await client.user.findUnique({
     where: { email },
     select: { id: true },
   });
   if (!user) return;
-  for (const tourId of TOUR_IDS) {
+  for (const tourId of [...TOUR_IDS, WELCOME_VIDEO_SEEN_ROW_ID]) {
     await client.userTour.upsert({
       where: { userId_tourId: { userId: user.id, tourId } },
       create: { userId: user.id, tourId, status: 'completed' },

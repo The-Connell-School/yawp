@@ -53,6 +53,13 @@ test('only the exact tour POST enters its own eligibility and intent checks', ()
   expect(isLockedPreviewRequestAllowed('POST', '/api/guided-tours/anything')).toBe(false);
 });
 
+test('a waiting teacher can record that the welcome video opened, and nothing else there', () => {
+  expect(isLockedPreviewRequestAllowed('POST', '/api/free-tier/welcome-video')).toBe(true);
+  for (const method of ['GET', 'HEAD', 'PUT', 'PATCH', 'DELETE'])
+    expect(isLockedPreviewRequestAllowed(method, '/api/free-tier/welcome-video')).toBe(false);
+  expect(isLockedPreviewRequestAllowed('POST', '/api/free-tier/welcome-video/x')).toBe(false);
+});
+
 test('paste alerts stay available while browsing before approval', () => {
   expect(isLockedPreviewRequestAllowed('POST', '/api/paste-alert')).toBe(true);
   for (const method of ['GET', 'HEAD', 'PUT', 'PATCH', 'DELETE']) {

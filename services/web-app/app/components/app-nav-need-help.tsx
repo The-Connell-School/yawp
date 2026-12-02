@@ -1,5 +1,7 @@
+import { PlayCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { appSidebarIcons } from '~/components/app-sidebar-icons';
+import { WELCOME_VIDEO_MENU_LABEL } from '~/domain/free-tier/welcome-video';
 import {
   Popover,
   PopoverContent,
@@ -34,12 +36,28 @@ export async function copySupportEmail(): Promise<'copied' | 'prompt'> {
 export function AppNavNeedHelpMenu({
   copied,
   onCopy,
+  onOpenWelcomeVideo,
 }: {
   copied: boolean;
   onCopy: () => void;
+  /** Free classroom teachers: replays Brian's welcome video. */
+  onOpenWelcomeVideo?: () => void;
 }) {
   return (
     <div data-testid="app-nav-need-help-menu">
+      {onOpenWelcomeVideo ? (
+        <div className="border-b p-1">
+          <button
+            type="button"
+            onClick={onOpenWelcomeVideo}
+            className={`${menuItemClass} gap-2 border-0 bg-transparent font-medium`}
+            data-testid="app-nav-welcome-video"
+          >
+            <PlayCircle className="size-4 shrink-0 text-primary" aria-hidden />
+            {WELCOME_VIDEO_MENU_LABEL}
+          </button>
+        </div>
+      ) : null}
       <div className="border-b p-3">
         <p className="text-sm font-bold">Need help?</p>
         <p className="text-sm text-muted-foreground">
@@ -102,10 +120,14 @@ export function AppNavStudentHelpMenu() {
 export function AppNavNeedHelp({
   navExpanded,
   isStudent = false,
+  onOpenWelcomeVideo,
 }: {
   navExpanded: boolean;
   isStudent?: boolean;
+  /** Free classroom teachers: adds "Welcome message from Brian Connell". */
+  onOpenWelcomeVideo?: () => void;
 }) {
+  const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -140,7 +162,7 @@ export function AppNavNeedHelp({
   );
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       {navExpanded ? (
         trigger
       ) : (
@@ -158,7 +180,18 @@ export function AppNavNeedHelp({
         {isStudent ? (
           <AppNavStudentHelpMenu />
         ) : (
-          <AppNavNeedHelpMenu copied={copied} onCopy={copyAddress} />
+          <AppNavNeedHelpMenu
+            copied={copied}
+            onCopy={copyAddress}
+            onOpenWelcomeVideo={
+              onOpenWelcomeVideo
+                ? () => {
+                    setOpen(false);
+                    onOpenWelcomeVideo();
+                  }
+                : undefined
+            }
+          />
         )}
       </PopoverContent>
     </Popover>

@@ -21,6 +21,8 @@ export function isLockedPreviewRequestAllowed(method: string, pathname: string) 
     return method === 'POST';
   // The action independently checks teacher identity, flags and preview-only intent.
   if (pathname === '/api/guided-tours') return method === 'POST';
+  // Records only that the welcome video opened; the action checks who may.
+  if (pathname === '/api/free-tier/welcome-video') return method === 'POST';
   // Try-it documents on the writing page need paste events like licensed classes.
   if (pathname === '/api/paste-alert') return method === 'POST';
   // Exact path only — packet export and other LP routes stay on the deny list.

@@ -228,14 +228,14 @@ describe('api.guided-tours', () => {
     expect(prisma.userTour.createMany).not.toHaveBeenCalled();
   });
 
-  test('restart clears every tour for this user only', async () => {
+  test('restart clears every tour for this user only, and keeps the welcome video seen', async () => {
     prisma.userTour.deleteMany.mockResolvedValue({ count: 3 });
 
     const response = (await post({ intent: 'reset' })) as Response;
 
     expect(response.status).toBe(200);
     expect(prisma.userTour.deleteMany).toHaveBeenCalledWith({
-      where: { userId: 'user-1' },
+      where: { userId: 'user-1', tourId: { not: 'welcome-video' } },
     });
     expect(prisma.userTour.upsert).not.toHaveBeenCalled();
     expect(prisma.userTour.createMany).not.toHaveBeenCalled();
