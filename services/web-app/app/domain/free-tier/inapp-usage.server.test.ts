@@ -179,9 +179,13 @@ test('adapter reads authoritative usage, including invites and lifetime counts',
   const usage = await readFreeAccountUsage(profile, true, 'user-1');
   expect(usage!.students.total).toBe(10);
   expect(usage!.students.remaining).toBe(0);
+  // The Thesis-Driven Essay (fourth) has no cap, so its row counts nothing.
   expect(usage!.assignments.map((row) => row.remaining)).toEqual([
-    9, 3, 3, 0, 3, 3,
+    9, 3, 3, 0, 0, 3, 3,
   ]);
+  expect(
+    usage!.assignments.find((row) => row.kind === 'thesis_driven_essay')
+  ).toMatchObject({ used: 5, unlimited: true });
   expect(usage!.lessonPlans.remaining).toBe(0);
   expect(classRead.mock.calls[0][0].where).toMatchObject({
     school: { organizationId: 'org' },
