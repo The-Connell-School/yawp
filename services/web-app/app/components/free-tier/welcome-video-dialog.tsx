@@ -10,7 +10,7 @@ import {
 } from '~/components/ui/dialog';
 import { WELCOME_VIDEO, WELCOME_VIDEO_TITLE } from '~/domain/free-tier/welcome-video';
 
-export const WELCOME_VIDEO_DESCRIPTION = `A short welcome from Brian Connell. About ${WELCOME_VIDEO.minutes} minutes.`;
+export const WELCOME_VIDEO_DESCRIPTION = `Brian Connell on getting started. About ${WELCOME_VIDEO.minutes} minutes.`;
 
 export const WELCOME_VIDEO_REPLAY_HINT =
   'You can watch it again anytime from Help in the menu.';
@@ -83,7 +83,7 @@ export function WelcomeVideoDialog({
               onClick={play}
               data-testid="welcome-video-play"
               aria-label="Play the welcome video"
-              className="group absolute inset-0 flex items-center justify-center bg-black/15 transition-colors hover:bg-black/5 focus-visible:outline-none"
+              className="group absolute inset-0 flex items-end justify-center bg-black/15 pb-[6%] transition-colors hover:bg-black/5 focus-visible:outline-none"
             >
               <span className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-base font-semibold text-primary-foreground shadow-lg transition-transform group-hover:scale-105 group-focus-visible:ring-4 group-focus-visible:ring-white/70">
                 <Play className="size-5 fill-current" aria-hidden />
@@ -97,6 +97,7 @@ export function WelcomeVideoDialog({
           <Button
             type="button"
             variant="outline"
+            data-testid="welcome-video-close"
             className="shrink-0"
             onClick={() => onOpenChange(false)}
           >

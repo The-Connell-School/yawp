@@ -103,7 +103,7 @@ test.describe.serial('Free tier welcome video', () => {
 
     const dialog = page.getByTestId('welcome-video-dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('heading', { name: 'Welcome to Yawp!' })).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: 'A welcome from Brian' })).toBeVisible();
     // Ready to play: nothing starts on its own.
     const video = dialog.getByTestId('welcome-video');
     await expect(video).toHaveAttribute('poster', '/welcome-video/brian-connell-welcome.jpg');
@@ -116,7 +116,7 @@ test.describe.serial('Free tier welcome video', () => {
     await shot(page, '1-welcome-video-pop-up');
     await expect.poll(welcomeVideoSeen).toBe(true);
 
-    await dialog.getByRole('button', { name: 'Close' }).click();
+    await dialog.getByTestId('welcome-video-close').click();
     await expect(dialog).toHaveCount(0);
 
     // Not on its own again, on another page or after a reload.
@@ -142,7 +142,7 @@ test.describe.serial('Free tier welcome video', () => {
 
     await expect(page.getByTestId('welcome-video-dialog')).toBeVisible();
     await expect(page.getByTestId('guided-tour-welcome')).toHaveCount(0);
-    await page.getByTestId('welcome-video-dialog').getByRole('button', { name: 'Close' }).click();
+    await page.getByTestId('welcome-video-close').click();
     await expect(page.getByTestId('guided-tour-welcome')).toBeVisible();
   });
 
@@ -154,7 +154,7 @@ test.describe.serial('Free tier welcome video', () => {
     await expect(dialog).toBeVisible();
     const box = await dialog.boundingBox();
     expect(box!.width).toBeLessThanOrEqual(390);
-    await expect(dialog.getByRole('button', { name: 'Close' })).toBeInViewport();
+    await expect(dialog.getByTestId('welcome-video-close')).toBeInViewport();
     await shot(page, '3-phone');
   });
 

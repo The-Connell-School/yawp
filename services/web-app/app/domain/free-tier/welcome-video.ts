@@ -27,7 +27,8 @@ export const WELCOME_VIDEO = {
 /** The Help menu item that replays it. */
 export const WELCOME_VIDEO_MENU_LABEL = 'Welcome message from Brian Connell';
 
-export const WELCOME_VIDEO_TITLE = 'Welcome to Yawp!';
+/** Not "Welcome to Yawp!": the dashboard tour's card that follows says that. */
+export const WELCOME_VIDEO_TITLE = 'A welcome from Brian';
 
 /**
  * The row in `UserTour` that records that the video has opened on its own for
