@@ -139,22 +139,15 @@ test('free classroom teachers may browse locked site-license types without entit
 
 // Brian, Dec 2 2026: the locked cards are Short Response, ACT Writing, one AP
 // History card and one AP English Lang/Lit card.
-test('one AP History tile for the platform AP History Essay', () => {
+test('one AP History tile for the AP History Essay, whoever owns it', () => {
+  // Its seed files the type under the org it ran for, so it is org-owned.
   const tiles = resolveSiteLicenseLockedAssignmentTiles([
-    {
-      id: 'org-ap-history',
-      title: 'AP History Essay',
-      kind: null,
-      systemKey: 'ap_history_essay',
-      ownerOrgId: 'school-org',
-      ownerMembershipId: null,
-    },
     {
       id: 'ap-history',
       title: 'AP History Essay',
       kind: null,
       systemKey: 'ap_history_essay',
-      ownerOrgId: null,
+      ownerOrgId: 'seed-org',
       ownerMembershipId: null,
     },
   ]);

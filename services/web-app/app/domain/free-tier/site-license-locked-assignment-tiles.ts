@@ -107,9 +107,11 @@ const LOCKED_ASSIGNMENT_SPECS: LockedSpec[] = [
   },
   {
     // One AP History Essay type carries AP U.S., European and World History.
+    // Its systemKey is unique, and its seed files it under the seeding org,
+    // so ownership doesn't matter here.
     key: 'ap_history',
-    matches: (type) =>
-      isPlatformOwned(type) && type.systemKey === AP_HISTORY_ASSIGNMENT_TYPE_KEY,
+    matches: (type) => type.systemKey === AP_HISTORY_ASSIGNMENT_TYPE_KEY,
+    allowOrgOwned: true,
   },
   {
     key: 'ap_english',
@@ -155,7 +157,6 @@ export function siteLicenseLockedAssignmentTypesWhere() {
         mode: 'insensitive' as const,
       },
     },
-    { systemKey: AP_HISTORY_ASSIGNMENT_TYPE_KEY },
     ...PLATFORM_AP_ENGLISH_TITLES.map((title) => ({
       title: { equals: title, mode: 'insensitive' as const },
     })),
@@ -163,9 +164,11 @@ export function siteLicenseLockedAssignmentTypesWhere() {
 
   return {
     archivedAt: null,
-    ownerOrgId: null,
-    ownerMembershipId: null,
-    OR: platformIdentityOr,
+    OR: [
+      { ownerOrgId: null, ownerMembershipId: null, OR: platformIdentityOr },
+      // AP History is owned by the org its seed ran under; see its spec.
+      { systemKey: AP_HISTORY_ASSIGNMENT_TYPE_KEY },
+    ],
   };
 }
 
