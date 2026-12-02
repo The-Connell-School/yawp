@@ -2,8 +2,8 @@
  * The outline first (Kevin, Dec 1). About ten seconds into a two-minute wait,
  * the shape of the lesson: its title, one line on what students do, and the
  * steps with their minutes (or a unit's days). While the full lesson is being
- * written it says so; when it is ready, the teacher opens it from here, at the
- * top or at any step.
+ * written it says so; when it is ready, the teacher opens it from here with
+ * one button. The steps are shown, not linked (Dec 2).
  */
 import { ArrowRight, Loader2 } from 'lucide-react';
 import { Button } from '~/components/ui/button';
@@ -23,8 +23,8 @@ export function LessonOutlineCard({
   outline: LessonOutlineView;
   /** The full lesson has arrived and can be opened. */
   ready: boolean;
-  /** Open the full lesson, at a step when one is given. */
-  onOpen?: (step?: string) => void;
+  /** Open the full lesson. */
+  onOpen?: () => void;
 }) {
   const total = outline.steps.reduce((sum, step) => sum + (step.minutes ?? 0), 0);
   return (
@@ -36,22 +36,12 @@ export function LessonOutlineCard({
         {outline.steps.map((step, index) => (
           <li key={`${index}-${step.title}`} className="flex items-baseline gap-2">
             <span className="w-5 shrink-0 text-right text-xs text-muted-foreground">{outline.unit ? `${index + 1}` : `${index + 1}.`}</span>
-            {ready && onOpen ? (
-              <button
-                type="button"
-                data-testid="lesson-outline-step"
-                onClick={() => onOpen(step.title)}
-                className="text-left text-link underline-offset-2 hover:underline"
-              >
-                {outline.unit ? `Day ${index + 1}: ` : ''}
-                {step.title}
-              </button>
-            ) : (
-              <span className="text-foreground">
-                {outline.unit ? `Day ${index + 1}: ` : ''}
-                {step.title}
-              </span>
-            )}
+            {/* The steps are only shown; the lesson opens from the one button
+                below (Kevin, Dec 2: no blue links in the outline). */}
+            <span className="text-foreground">
+              {outline.unit ? `Day ${index + 1}: ` : ''}
+              {step.title}
+            </span>
             {step.minutes ? <span className="text-xs text-muted-foreground">{step.minutes} min</span> : null}
           </li>
         ))}

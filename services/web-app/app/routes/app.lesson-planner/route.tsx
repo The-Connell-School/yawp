@@ -112,7 +112,7 @@ import { findWritingExerciseTypeIds } from '~/domain/lesson-planner/yawp-catalog
 import { hidePromptIds } from '~/domain/lesson-planner/prompt-ids';
 import { teacherFacingMarkdown } from '~/domain/lesson-planner/step-type-tags';
 import { overTime, planMinutes } from '~/domain/lesson-planner/plan-timing';
-import { readPlanSteps, readStepHeading, splitAtStepHeadings } from '~/domain/lesson-planner/plan-steps';
+import { readPlanSteps, readStepHeading, splitAtStepHeadings, splitStepMoves } from '~/domain/lesson-planner/plan-steps';
 import { outlineFromLesson } from '~/domain/lesson-planner/outline-from-lesson';
 import { SegmentToggle } from '~/components/lesson-planner/segment-toggle';
 import { TEMPLATE_DAYS, TEMPLATE_SLOTS, type LessonTemplate } from '~/domain/lesson-planner/lesson-templates';
@@ -143,6 +143,7 @@ import {
 import { LessonOutlineCard, type LessonOutlineView } from '~/components/ai-chat/lesson-outline-card';
 import { PlanningFoundTicker } from '~/components/ai-chat/planning-found-ticker';
 import { PLANNING_PROGRESS_START } from '~/domain/lesson-planner/planning-progress';
+import { SHORT_TURN_GRACE_MS, showLoadingScreen } from '~/domain/lesson-planner/loading-screen';
 import { cleanLessonTitle } from '~/domain/lesson-planner/lesson-title';
 
 type PacketAudience = 'teacher' | 'student';
@@ -542,6 +543,10 @@ export default function LessonPlannerRoute() {
   // from which the teacher opens the full lesson when it is ready.
   const [foundItems, setFoundItems] = useState<string[]>([]);
   const [outline, setOutline] = useState<{ view: LessonOutlineView; messageId: string | null; open: boolean } | null>(null);
+  // The loading screen only when the wait is long (Dec 2): what the server
+  // said about this turn, and whether a quick one has run past its grace.
+  const [expectLong, setExpectLong] = useState<boolean | null>(null);
+  const [graceOver, setGraceOver] = useState(false);
 
   const [messages, setMessages] = useState<ChatMessage[]>(
     selectedConversation?.messages ?? []
@@ -1092,6 +1097,9 @@ export default function LessonPlannerRoute() {
     setProgress(PLANNING_PROGRESS_START);
     setFoundItems([]);
     setOutline(null);
+    setExpectLong(null);
+    setGraceOver(false);
+    const grace = setTimeout(() => setGraceOver(true), SHORT_TURN_GRACE_MS);
     let landed: LessonPlannerActionData | null = null;
     let heard = false;
     try {
@@ -1161,6 +1169,8 @@ export default function LessonPlannerRoute() {
             setFoundItems((items) => [...items, text]);
           } else if (event.type === 'outline' && event.outline && Array.isArray(event.outline.steps)) {
             setOutline({ view: event.outline as LessonOutlineView, messageId: null, open: false });
+          } else if (event.type === 'expect' && typeof event.long === 'boolean') {
+            setExpectLong(event.long);
           } else if (event.type === 'done') {
             landed = event.payload as LessonPlannerActionData;
           }
@@ -1171,6 +1181,7 @@ export default function LessonPlannerRoute() {
       // gets a sentence rather than a bar that never finishes.
       landed = { error: PLANNER_UNREACHABLE };
     } finally {
+      clearTimeout(grace);
       setProgress(null);
     }
 
@@ -1450,7 +1461,7 @@ export default function LessonPlannerRoute() {
               messages.map((message, index) =>
                 // The lesson that just landed waits behind its outline until the teacher opens it (Dec 1).
                 reviewFlags.progressive && outline && !outline.open && message.id && outline.messageId === message.id ? (
-                  <LessonOutlineCard key={message.id} outline={outline.view} ready onOpen={(step) => openFromOutline(message.id!, step)} />
+                  <LessonOutlineCard key={message.id} outline={outline.view} ready onOpen={() => openFromOutline(message.id!)} />
                 ) : (
                 <div key={message.id ?? index} id={message.id ? `lp-message-${message.id}` : undefined} className="contents">
                 <MessageBubble
@@ -1474,6 +1485,7 @@ export default function LessonPlannerRoute() {
                   onSuggestion={send}
                   onKeep={setKept}
                   stackV2={reviewFlags.stackV2}
+                  foldSteps={reviewFlags.progressive}
                   intakeV2={reviewFlags.intakeV2}
                   deckV2={reviewFlags.deckV2}
                   deckGallery={reviewFlags.deckGallery}
@@ -1513,7 +1525,9 @@ export default function LessonPlannerRoute() {
             ) : null}
             {isSending &&
             pendingSubmission?.conversationKey === conversationKey ? (
-              progress ? (
+              progress &&
+              (!reviewFlags.progressive ||
+                showLoadingScreen({ expectLong, hasOutline: Boolean(outline), graceOver })) ? (
                 <div className="flex w-full flex-col gap-3">
                   <PlanningProgressBar progress={progress} />
                   {reviewFlags.progressive ? <PlanningFoundTicker items={foundItems} /> : null}
@@ -1526,7 +1540,8 @@ export default function LessonPlannerRoute() {
                   aria-live="polite"
                 >
                   <Loader2 size={18} className="animate-spin text-[#1F4A39]" />
-                  Planning the lesson…
+                  {/* A quick turn says so quietly (Dec 2). */}
+                  {reviewFlags.progressive ? 'Thinking…' : 'Planning the lesson…'}
                 </div>
               )
             ) : null}
@@ -1848,6 +1863,7 @@ function MessageBubble({
   onSuggestion,
   onKeep,
   stackV2 = false,
+  foldSteps = false,
   stackHasPieces = false,
   intakeV2 = false,
   teacherClasses = [],
@@ -1907,6 +1923,8 @@ function MessageBubble({
    * and a plan says plainly that the teacher can take just the pieces.
    */
   stackV2?: boolean;
+  /** Each step's teacher moves in a drop-down, its options below (Dec 2). */
+  foldSteps?: boolean;
   /** Something is filed in this lesson's stack. */
   stackHasPieces?: boolean;
   /**
@@ -2081,6 +2099,8 @@ function MessageBubble({
   };
   // Inline buttons go on the plan's own headings, matched in reply order.
   let stepCursor = 0;
+  // Inside a step: the text that follows is its teacher moves (Dec 2).
+  let inStep = false;
   const framePlan = stackV2 && deliveredPlan && Boolean(message.id);
   const replyPieceKeys =
     // What "Add everything" files: one option per choice, one exit ticket (Nov 22).
@@ -2164,15 +2184,32 @@ function MessageBubble({
         <div key={key} className={index > 0 ? 'mt-3' : undefined}>
           {chunks.map((chunk, chunkIndex) => {
             if (chunk.kind === 'markdown') {
-              return (
+              const plain = (content: string, at: string | number = chunkIndex) => (
                 <MarkdownContent
-                  key={chunkIndex}
-                  content={chunk.text}
+                  key={at}
+                  content={content}
                   codeAsText
                   markdownClassName={LESSON_PLANNER_MARKDOWN_CLASS}
                 />
               );
+              if (!foldSteps || !inStep) return plain(chunk.text);
+              // The step's activity is its heading; what the teacher does is
+              // one click away, and its options show below (Kevin, Dec 2).
+              const { moves, rest } = splitStepMoves(chunk.text);
+              if (rest.trim()) inStep = false;
+              return (
+                <div key={chunkIndex}>
+                  {moves ? (
+                    <details data-testid="step-moves" className="lp-step-moves">
+                      <summary className="cursor-pointer select-none text-sm font-medium text-primary">Teacher moves</summary>
+                      {plain(moves, 'moves')}
+                    </details>
+                  ) : null}
+                  {rest.trim() ? plain(rest, 'rest') : null}
+                </div>
+              );
             }
+            inStep = true;
             const step = planSteps[chunk.index]!;
             const keys = segmentKeys(step.key);
             return (

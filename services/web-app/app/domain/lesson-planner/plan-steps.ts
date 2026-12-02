@@ -289,3 +289,25 @@ export function isPlanSubtitle(heading: string): boolean {
   const who = parts.some((part) => /\b(?:grade|english|period|class|block)\b|\b\d{1,2}(?:st|nd|rd|th)\b/i.test(part));
   return length && who;
 }
+
+/**
+ * A step's text, folded (Kevin, Dec 2): "condense this section by using drop
+ * downs. They should see activity, teacher moves as a drop down and the
+ * options below that." The teacher moves are what follows a step's heading;
+ * they end where the reply moves on to something that is not the step (a
+ * heading of its own, or the "Check before class" notes), which stays shown.
+ * The rules between steps are dropped from the fold.
+ */
+export function splitStepMoves(text: string): { moves: string; rest: string } {
+  const lines = text.split('\n');
+  const end = lines.findIndex((line) => /^\s{0,3}#{1,3}\s+\S/.test(line) || /^\s*\*\*Check before class\b/i.test(line));
+  const cut = end === -1 ? lines.length : end;
+  const trim = (part: string[]) => {
+    const kept = [...part];
+    const blank = (line: string) => !line.trim() || /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line);
+    while (kept.length && blank(kept[0]!)) kept.shift();
+    while (kept.length && blank(kept[kept.length - 1]!)) kept.pop();
+    return kept.join('\n');
+  };
+  return { moves: trim(lines.slice(0, cut)), rest: lines.slice(cut).join('\n') };
+}

@@ -140,6 +140,24 @@
   gap: 0.75rem;
 }
 
+/* A step's teacher moves, folded under its heading (Dec 2). */
+.lesson-planner-chat .lp-step-moves {
+  margin-top: 0.5rem;
+  border: 1px solid var(--lp-border-soft);
+  border-radius: 0.625rem;
+  padding: 0.5rem 0.875rem;
+  background: #fff;
+}
+
+.lesson-planner-chat .lp-step-moves > summary {
+  color: var(--lp-green-dark);
+  font-weight: 700;
+}
+
+.lesson-planner-chat .lp-step-moves[open] > summary {
+  margin-bottom: 0.25rem;
+}
+
 .lesson-planner-chat .lp-step-number {
   min-width: 2.25rem;
   height: 2.25rem;

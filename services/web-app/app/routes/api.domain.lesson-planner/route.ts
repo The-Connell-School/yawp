@@ -76,7 +76,7 @@ import { clipAskedNotGiven, companionWritingProblems, withBuiltForWhenNotAsked }
 import { chapterAsked, knownLineProblems } from '~/domain/lesson-planner/known-lines';
 import { withFictionalPlaces, withoutFlaggedPins } from '~/domain/lesson-planner/map-pins';
 import { foundFromChecks, foundFromTool } from '~/domain/lesson-planner/planning-found';
-import { OUTLINE_SCHEMA, outlineFor, outlineHoldMs, outlineWanted } from '~/domain/lesson-planner/lesson-outline.server';
+import { OUTLINE_SCHEMA, outlineFor, outlineHoldMs, outlineWanted, turnLooksLong } from '~/domain/lesson-planner/lesson-outline.server';
 import { needsRubric, RUBRIC_SCHEMA, rubricFor, withRubric, withUntaughtNote } from '~/domain/lesson-planner/unit-rubric.server';
 import { claimStartersIn, STARTER_QUESTIONS_SCHEMA, starterQuestionsFor, withStarterQuestions } from '~/domain/lesson-planner/starter-questions.server';
 import { needsWorldSlide, WORLD_SLIDE_SCHEMA, withWorldScenesPictured, withWorldSlideAdded, worldSlideFor } from '~/domain/lesson-planner/world-slide.server';
@@ -860,6 +860,9 @@ async function turnAction({ request }: ActionFunctionArgs) {
         spoken.add(key);
         emit({ type: 'found', text });
       };
+      // Whether this turn will take a while (Dec 2): only then the full loading
+      // screen. A question card or a quick answer gets a quiet line.
+      if (progressive) emit({ type: 'expect', long: turnLooksLong({ message: turn.message, buildsDay: dayTarget !== null, cardDue: Boolean(askPurpose) }) });
       // The outline first, written beside the lesson and shown when it is ready.
       let lessonReady = false;
       if (progressive && outlineWanted(turn.message)) {

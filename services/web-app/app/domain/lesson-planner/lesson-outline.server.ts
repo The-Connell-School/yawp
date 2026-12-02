@@ -92,6 +92,17 @@ export function outlineWanted(message: string): boolean {
 }
 
 /**
+ * Whether this turn will take a while (Dec 2): a lesson or unit being built,
+ * or a unit's day being built. A turn that first asks the question card is
+ * back in seconds, as is a question or a short change, so those get no
+ * loading screen unless they run long (see loading-screen.ts).
+ */
+export function turnLooksLong({ message, buildsDay, cardDue }: { message: string; buildsDay: boolean; cardDue: boolean }): boolean {
+  if (cardDue) return false;
+  return buildsDay || outlineWanted(message);
+}
+
+/**
  * How long to hold the outline when the planner may ask its question card
  * first. The planner decides, and it sometimes builds at once (Dec 1 audit: a
  * "day 1 of a unit" lesson was built without the card, and showed no outline).
