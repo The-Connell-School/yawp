@@ -424,10 +424,10 @@ for (const width of [390, 1440]) {
       page,
       page.getByTestId('free-assignment-tiles')
     );
-    // Six free tiles and five grayed-out site-license tiles.
+    // Six free tiles and four grayed-out site-license tiles.
     await expect(
       page.getByTestId('free-assignment-tiles').locator('img')
-    ).toHaveCount(11);
+    ).toHaveCount(10);
     await expect(page.getByTestId('free-account-checklist')).toHaveCount(0);
     await expect(page.getByTestId('teacher-grading-grid')).toHaveCount(0);
     await expect(page.getByTestId('preview-assignment-creation-disabled')).toHaveCount(
@@ -548,7 +548,7 @@ for (const width of [390, 1440]) {
     );
     await expect(
       page.getByTestId('free-assignment-tiles').locator('img')
-    ).toHaveCount(11);
+    ).toHaveCount(10);
     if (width === 390) {
       await capture(page, 'dashboard-approved-390');
     }
