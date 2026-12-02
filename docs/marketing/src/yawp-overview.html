@@ -11,13 +11,14 @@
   .stats-band { margin-top: 0.2in; }
   .problems { margin-top: 0.2in; }
   .problems .card h3 { font-size: 13pt; }
-  .problems .card p { font-size: 9pt; color: var(--muted); }
-  .pillars { margin-top: 0.2in; display: grid; grid-template-columns: 1fr 2.05in; gap: 0.24in; }
-  .pillar { display: flex; gap: 0.12in; margin-bottom: 0.1in; }
-  .pillar p { font-size: 9.5pt; }
-  .pillar h3 { font-size: 14pt; }
-  .shotcol img { height: 2.75in; }
-  .shotcol figcaption { font-size: 7.5pt; }
+  .problems .card p { font-size: 8.6pt; color: var(--muted); }
+  .pillars { margin-top: 0.2in; }
+  .pillars .grid3 { margin-top: 0.12in; }
+  .pillar { display: flex; gap: 0.1in; }
+  .pillar p { font-size: 8.8pt; line-height: 1.38; }
+  .pillar h3 { font-size: 12.5pt; }
+  .wideshot img { height: 1.85in; object-fit: cover; object-position: left top; }
+  .wideshot figcaption { font-size: 7.5pt; }
 
   .vs-wrap { display: grid; grid-template-columns: 1fr 2.6in; gap: 0.22in; margin-top: 0.16in; align-items: start; }
   .callout { background: var(--green-wash); border-radius: 10px; padding: 0.18in; }
@@ -74,34 +75,16 @@
   </div>
 
   <div class="pillars">
-    <div>
-      <h2>How Yawp! works</h2>
-      <div class="pillar">
-        <span class="num">1</span>
-        <div>
-          <h3>A tutor that guides, never writes</h3>
-          <p>The Yawp! Tutor is trained in our curriculum. It gives each student immediate, personal feedback that reinforces the teacher’s lessons and asks the questions that move their thinking forward. It never hands them the words.</p>
-        </div>
-      </div>
-      <div class="pillar">
-        <span class="num">2</span>
-        <div>
-          <h3>A process students carry everywhere</h3>
-          <p>Students learn one critical thinking and writing process, from pre-writing to thesis to conclusion, and use it to write original, thesis-driven essays in any subject.</p>
-        </div>
-      </div>
-      <div class="pillar">
-        <span class="num">3</span>
-        <div>
-          <h3>Professional development built in</h3>
-          <p>A full curriculum with lesson plans, slide decks, and embedded training videos gives every teacher what they need to teach the writing process with confidence.</p>
-        </div>
-      </div>
-    </div>
-    <figure class="shotcol">
-      <img class="shot" src="img/tutor-feedback-screen.jpg" alt="The Yawp! Tutor asking a student probing questions about The Great Gatsby">
-      <figcaption>The Tutor responds to a student’s pre-writing with questions, not answers.</figcaption>
+    <h2>How Yawp! works</h2>
+    <figure class="wideshot">
+      <img class="shot" src="img/app-writing-screen.jpg" alt="A student's writing screen in Yawp!: the Tutor on the left, the assignment prompt and the student's draft on the right">
+      <figcaption>A student’s writing screen in Yawp!: the Tutor on the left, the teacher’s prompt and the student’s own draft on the right.</figcaption>
     </figure>
+    <div class="grid3">
+      <div class="pillar"><span class="num">1</span><div><h3>A tutor that guides, never writes</h3><p>Trained in our curriculum, the Tutor gives each student immediate feedback that reinforces the teacher’s lessons and asks questions that move their thinking forward.</p></div></div>
+      <div class="pillar"><span class="num">2</span><div><h3>A process students carry everywhere</h3><p>Students learn one critical thinking and writing process, from pre-writing to thesis to conclusion, and use it for original, thesis-driven essays in any subject.</p></div></div>
+      <div class="pillar"><span class="num">3</span><div><h3>Professional development built in</h3><p>Lesson plans, slide decks, and embedded training videos give every teacher what they need to teach the writing process with confidence.</p></div></div>
+    </div>
   </div>
 
   <div class="foot">

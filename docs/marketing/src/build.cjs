@@ -10,7 +10,8 @@ const docs = [
 ];
 
 (async () => {
-  const browser = await chromium.launch();
+  // PW_EXECUTABLE_PATH lets a pinned Playwright use a browser installed elsewhere.
+  const browser = await chromium.launch(process.env.PW_EXECUTABLE_PATH ? { executablePath: process.env.PW_EXECUTABLE_PATH } : {});
   const page = await browser.newPage();
   for (const [src, out] of docs) {
     await page.goto('file://' + path.join(__dirname, src));
