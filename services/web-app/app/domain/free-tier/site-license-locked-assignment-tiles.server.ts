@@ -17,10 +17,18 @@ type SiteLicenseLockedAssignmentTilesClient = {
   };
 };
 
+/**
+ * Grayed-out "site license only" tiles are hidden for now: free teachers see only
+ * the assignments they can use. Flip to true to bring the locked tiles back.
+ */
+export const SHOW_SITE_LICENSE_LOCKED_TILES = false;
+
 export async function loadSiteLicenseLockedAssignmentTiles(
   organization: Pick<{ plan: OrganizationPlan }, 'plan'>,
-  client: SiteLicenseLockedAssignmentTilesClient = prisma
+  client: SiteLicenseLockedAssignmentTilesClient = prisma,
+  { show = SHOW_SITE_LICENSE_LOCKED_TILES }: { show?: boolean } = {}
 ): Promise<SiteLicenseLockedAssignmentTile[]> {
+  if (!show) return [];
   if (organization.plan !== 'FREE_CLASSROOM') return [];
 
   const catalogTypes = await client.assignmentType.findMany({

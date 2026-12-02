@@ -57,7 +57,8 @@ test('loads locked tiles from the global catalog for FREE_CLASSROOM orgs', async
       assignmentType: {
         findMany: findMany as unknown as typeof prisma.assignmentType.findMany,
       },
-    }
+    },
+    { show: true }
   );
 
   expect(findMany).toHaveBeenCalledWith({
@@ -94,6 +95,26 @@ test('returns no tiles for paid organizations without querying', async () => {
 
   const tiles = await loadSiteLicenseLockedAssignmentTiles(
     { plan: 'SCHOOL' },
+    {
+      assignmentType: {
+        findMany: findMany as unknown as typeof prisma.assignmentType.findMany,
+      },
+    },
+    { show: true }
+  );
+
+  expect(tiles).toEqual([]);
+  expect(findMany).not.toHaveBeenCalled();
+});
+
+test('hides locked tiles from free teachers by default, without querying', async () => {
+  findMany.mockClear();
+  const { loadSiteLicenseLockedAssignmentTiles, SHOW_SITE_LICENSE_LOCKED_TILES } =
+    await import('./site-license-locked-assignment-tiles.server');
+
+  expect(SHOW_SITE_LICENSE_LOCKED_TILES).toBe(false);
+  const tiles = await loadSiteLicenseLockedAssignmentTiles(
+    { plan: 'FREE_CLASSROOM' },
     {
       assignmentType: {
         findMany: findMany as unknown as typeof prisma.assignmentType.findMany,

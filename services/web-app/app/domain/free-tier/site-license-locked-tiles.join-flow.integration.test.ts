@@ -193,7 +193,9 @@ test.skipIf(!enabled)(
     );
 
     const lockedTiles = await loadSiteLicenseLockedAssignmentTiles(
-      membership.organization
+      membership.organization,
+      undefined,
+      { show: true }
     );
 
     expect(lockedTiles.map((tile) => tile.key)).toEqual([

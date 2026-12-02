@@ -41,7 +41,7 @@ test.afterAll(async () => {
   await db.$disconnect();
 });
 
-test('free-tier flag on shows six dashboard tiles and locked tiles in picker', async ({
+test('free-tier flag on shows only the free tiles, with no locked tiles on the dashboard or in the picker', async ({
   page,
 }) => {
   await flag('free_tier', true);
@@ -55,7 +55,6 @@ test('free-tier flag on shows six dashboard tiles and locked tiles in picker', a
     0
   );
   await expect(tiles).not.toContainText('Available with a site license.');
-  await expect(tiles.locator('img')).toHaveCount(0);
   const { FREE_CLASSROOM_BUNDLE_TILE_LABELS } = await import(
     '../../app/domain/free-tier/inapp-usage'
   );
@@ -63,42 +62,13 @@ test('free-tier flag on shows six dashboard tiles and locked tiles in picker', a
     .getByTestId('assignment-type-tile-name')
     .allTextContents();
   expect(tileNames).toEqual([...FREE_CLASSROOM_BUNDLE_TILE_LABELS]);
+  // Grayed-out site-license tiles are hidden for now (Brian, Dec 2).
   await page.getByRole('button', { name: 'New assignment' }).click();
-  await expect(
-    page.getByTestId('site-license-locked-assignment-tile').first()
-  ).toBeVisible();
-  await expect(page.getByText('Available with a site license.').first()).toHaveCount(
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await expect(page.getByTestId('site-license-locked-assignment-tile')).toHaveCount(
     0
   );
-  const pickerLock = page.getByTestId('site-license-lock-button').first();
-  await pickerLock.hover();
-  await page.waitForTimeout(350);
-  await expect(
-    page.getByRole('tooltip', { name: /Available with a site license/i })
-  ).toBeVisible();
-});
-
-test('site-license lock tooltip on mobile tap (~2s) in assignment picker', async ({
-  page,
-}) => {
-  await flag('free_tier', true);
-  await flag('free-tier-inapp-v2', true);
-  await flag('free-tier-onboarding-v2', { mode: 'targeted', orgIds: [org] });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await loginFreeTeacher(page);
-  await page.goto('/app');
-  await page.getByRole('button', { name: 'New assignment' }).click();
-  const listbox = page.getByRole('listbox');
-  await expect(listbox).toBeVisible();
-  const lock = listbox.getByTestId('site-license-lock-button').first();
-  await lock.click();
-  await expect(
-    page.getByRole('tooltip', { name: /Available with a site license/i })
-  ).toBeVisible();
-  await page.waitForTimeout(2100);
-  await expect(
-    page.getByRole('tooltip', { name: /Available with a site license/i })
-  ).toHaveCount(0);
+  await expect(page.getByTestId('site-license-lock-button')).toHaveCount(0);
 });
 
 test('free-tier flag off keeps the licensed teacher dashboard unchanged', async ({
