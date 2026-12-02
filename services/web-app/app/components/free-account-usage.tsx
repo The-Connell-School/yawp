@@ -219,7 +219,7 @@ function FreeAccountUsageDetails({ usage }: { usage: FreeAccountUsage }) {
             ]
           : [
               { label: 'Students', ...usage.students },
-              ...usage.assignments,
+              ...usage.assignments.filter((row) => !row.unlimited),
               { label: 'Lesson plans', ...usage.lessonPlans },
             ]
         ).map((row) => (
@@ -520,7 +520,7 @@ export function FreeAssignmentTiles({
               label={row.label}
               meta={meta}
               metaClassName={
-                unlimitedMeta
+                unlimitedMeta || row.unlimited
                   ? undefined
                   : row.remaining === 0
                     ? 'font-normal text-amber-800'
@@ -534,6 +534,7 @@ export function FreeAssignmentTiles({
                 !teachingLocked &&
                 !usage!.monthly &&
                 !usage!.unlimitedFreeAssignmentTiles &&
+                !row.unlimited &&
                 row.remaining === 0
               }
               onCreateForType={

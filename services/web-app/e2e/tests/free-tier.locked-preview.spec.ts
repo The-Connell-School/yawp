@@ -286,7 +286,7 @@ async function capture(page: import('@playwright/test').Page, state: string) {
   }
 }
 
-/** Pending and approved free dashboards expose the six entitled bundle kinds. */
+/** Pending and approved free dashboards expose the seven entitled bundle kinds. */
 /** Brian, Nov 28: pending tiles open the assignment homepage, not How It Works. */
 async function openLockedEntitledHome(
   page: import('@playwright/test').Page,
@@ -319,7 +319,7 @@ async function expectFreeDashboardAssignmentTiles(
   _options?: { teachingApproved?: boolean }
 ) {
   const tiles = page.getByTestId('free-assignment-tiles');
-  await expect(tiles.getByTestId('dashboard-assignment-tile')).toHaveCount(6);
+  await expect(tiles.getByTestId('dashboard-assignment-tile')).toHaveCount(7);
   // Grayed-out site-license tiles are hidden for now (Brian, Dec 2): free
   // teachers see only the assignments they can use.
   await expect(tiles.getByTestId('site-license-locked-assignment-tile')).toHaveCount(0);
@@ -423,10 +423,10 @@ for (const width of [390, 1440]) {
       page,
       page.getByTestId('free-assignment-tiles')
     );
-    // Six free tiles, no grayed-out site-license tiles.
+    // Seven free tiles, no grayed-out site-license tiles.
     await expect(
       page.getByTestId('free-assignment-tiles').locator('img')
-    ).toHaveCount(6);
+    ).toHaveCount(7);
     await expect(page.getByTestId('free-account-checklist')).toHaveCount(0);
     await expect(page.getByTestId('teacher-grading-grid')).toHaveCount(0);
     await expect(page.getByTestId('preview-assignment-creation-disabled')).toHaveCount(
@@ -547,7 +547,7 @@ for (const width of [390, 1440]) {
     );
     await expect(
       page.getByTestId('free-assignment-tiles').locator('img')
-    ).toHaveCount(6);
+    ).toHaveCount(7);
     if (width === 390) {
       await capture(page, 'dashboard-approved-390');
     }

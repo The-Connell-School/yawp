@@ -92,13 +92,15 @@ export async function loader({ request }: LoaderFunctionArgs) {
         label: row.label,
         meta: metaLabelForFreeAssignmentTile({
           unlimitedFreeAssignmentTiles: Boolean(
-            usage?.unlimitedFreeAssignmentTiles
+            usage?.unlimitedFreeAssignmentTiles || row.unlimited
           ),
           remaining: row.remaining,
           total: row.total,
         }),
         disabled:
-          !usage?.unlimitedFreeAssignmentTiles && row.remaining === 0,
+          !usage?.unlimitedFreeAssignmentTiles &&
+          !row.unlimited &&
+          row.remaining === 0,
       };
     })
     .filter((row): row is NonNullable<typeof row> => row != null);

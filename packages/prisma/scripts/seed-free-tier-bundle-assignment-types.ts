@@ -1,7 +1,9 @@
 /* eslint-disable no-console */
 /**
- * Creates and maintains the six free-classroom bundle assignment types
- * (Class Starter, Exit Ticket, 5-Paragraph Essay, Pre-writing, Thesis Builder, CER Paragraph).
+ * Creates and maintains the seven free-classroom bundle assignment types
+ * (Class Starter, Exit Ticket, 5-Paragraph Essay, Thesis-Driven Essay, Pre-writing,
+ * Thesis Builder, CER Paragraph). The Thesis-Driven Essay is matched to the existing
+ * platform type and tagged with its kind; it is only created when no such type exists.
  * Does not link them to school org catalogs — FREE_CLASSROOM orgs receive them
  * via provisioning and the idempotent org-grant backfill below.
  *
@@ -72,6 +74,19 @@ const THESIS_STATEMENT_KIND = 'thesis_statement';
 const FIVE_PARAGRAPH_ESSAY_KIND = 'five_paragraph_essay';
 const FIVE_PARAGRAPH_ESSAY_PROD_ID = 'cmamr5eai08sl82y6dsr4ymxo';
 const FIVE_PARAGRAPH_FIRST_MODULE_ID = 'cmamr5eai08sn82y6vxdz4ua7';
+// Brian (Dec 2, 2026): the full Thesis-Driven Essay is open on the free tier.
+// It had no kind before; its title marked it (and still does in the app).
+export const THESIS_DRIVEN_ESSAY_KIND = 'thesis_driven_essay';
+export const THESIS_DRIVEN_ESSAY_PROD_ID = 'clxiepcvs0004h87lutw2n5lt';
+const THESIS_DRIVEN_ESSAY_TITLE = 'The Thesis-Driven Essay';
+/**
+ * Bundle kinds graded without a rubric of their own on the type: the
+ * Thesis-Driven Essay has always been graded with the app's built-in essay
+ * rubric, so the parity check doesn't ask it for one.
+ */
+const BUNDLE_KINDS_GRADED_WITH_BUILT_IN_RUBRIC = new Set([
+  THESIS_DRIVEN_ESSAY_KIND,
+]);
 
 const BUNDLE_ASSIGNMENT_KINDS = [...FREE_CLASSROOM_ASSIGNMENT_KINDS];
 
@@ -85,6 +100,7 @@ const modules = JSON.parse(
   description: string | null;
   tutorInstructions: string | null;
   rubricAlignmentJson: unknown;
+  assignmentTypeId?: string;
 }>;
 const instructions = JSON.parse(
   readFileSync(join(fixturesDir, 'assignment-module-instructions.json'), 'utf8')
@@ -213,6 +229,14 @@ async function ensureAssignmentModules(
     where: { assignmentTypeId },
   });
   if (existing > 0) return;
+  await insertAssignmentModule(prisma, assignmentTypeId, payload);
+}
+
+async function insertAssignmentModule(
+  prisma: PrismaClient,
+  assignmentTypeId: string,
+  payload: Parameters<typeof ensureAssignmentModules>[2]
+) {
   const moduleId = `free-tier-${randomUUID()}`;
   await prisma.$executeRawUnsafe(
     `
@@ -404,7 +428,9 @@ export async function assertFreeTierBundleAssignmentTypeParity(
     throw new Error('free_tier_bundle_types_missing');
   }
   for (const type of types) {
-    const hasRubric = Boolean(type.rubricJson || type.rubricId);
+    const hasRubric =
+      Boolean(type.rubricJson || type.rubricId) ||
+      BUNDLE_KINDS_GRADED_WITH_BUILT_IN_RUBRIC.has(type.kind ?? '');
     if (!hasRubric || type.assignmentModules.length === 0) {
       throw new Error(`free_tier_bundle_type_incomplete:${type.kind}`);
     }
@@ -524,6 +550,97 @@ async function ensureExitTicketBundleType(prisma: PrismaClient) {
     'A black-and-white drawing of a torn admission ticket stub stamped Exit Ticket, tilted on a yellow background.',
     EXIT_TICKET_RETIRED_ARTWORK_MD5S
   );
+  return assignmentType;
+}
+
+/**
+ * Give the platform Thesis-Driven Essay its bundle kind. Production and
+ * prod-fidelity databases already have the type (with its eight modules and
+ * Opera Bear art); only its kind is new, so nothing else on it changes. An
+ * empty database (CI) gets the type, its modules and its card from fixtures.
+ */
+async function ensureThesisDrivenEssayBundleType(prisma: PrismaClient) {
+  const select = { id: true, kind: true } as const;
+  const existing =
+    (await prisma.assignmentType.findUnique({
+      where: { kind: THESIS_DRIVEN_ESSAY_KIND },
+      select,
+    })) ??
+    (await prisma.assignmentType.findFirst({
+      where: { id: THESIS_DRIVEN_ESSAY_PROD_ID, kind: null },
+      select,
+    })) ??
+    (await prisma.assignmentType.findFirst({
+      where: {
+        title: { equals: THESIS_DRIVEN_ESSAY_TITLE, mode: 'insensitive' },
+        ownerOrgId: null,
+        ownerMembershipId: null,
+        archivedAt: null,
+        kind: null,
+      },
+      orderBy: { createdAt: 'asc' },
+      select,
+    }));
+
+  const assignmentType = existing
+    ? existing.kind === THESIS_DRIVEN_ESSAY_KIND
+      ? existing
+      : await prisma.assignmentType.update({
+          where: { id: existing.id },
+          data: { kind: THESIS_DRIVEN_ESSAY_KIND },
+          select,
+        })
+    : await prisma.assignmentType.create({
+        data: {
+          id: THESIS_DRIVEN_ESSAY_PROD_ID,
+          kind: THESIS_DRIVEN_ESSAY_KIND,
+          title: THESIS_DRIVEN_ESSAY_TITLE,
+          description:
+            'Students find a focus, build a complex thesis, and write a full essay that proves it.',
+          position: 0,
+        },
+        select,
+      });
+
+  const moduleCount = await prisma.assignmentModule.count({
+    where: { assignmentTypeId: assignmentType.id },
+  });
+  if (moduleCount === 0) {
+    const fixtureModules = modules
+      .filter((row) => row.assignmentTypeId === THESIS_DRIVEN_ESSAY_PROD_ID)
+      .sort((a, b) => a.position - b.position);
+    for (const fixtureModule of fixtureModules) {
+      const { mod, steps } = moduleFromProd(fixtureModule.id);
+      await insertAssignmentModule(prisma, assignmentType.id, {
+        title: mod.title,
+        position: mod.position,
+        description: mod.description,
+        tutorInstructions: mod.tutorInstructions,
+        rubricAlignmentJson: mod.rubricAlignmentJson,
+        steps: steps.map((step) => ({
+          position: step.position,
+          title: step.title,
+          prompt: step.prompt,
+          showChatButton: step.showChatButton ?? false,
+        })),
+      });
+    }
+  }
+
+  const image = await prisma.assignmentTypeImage.findUnique({
+    where: { assignmentTypeId: assignmentType.id },
+    select: { id: true },
+  });
+  // Never replace a card Brian uploaded; only fill an empty one.
+  if (!image) {
+    await ensureBundleTypeFixtureImage(
+      prisma,
+      assignmentType.id,
+      THESIS_DRIVEN_ESSAY_PROD_ID,
+      'Course artwork for the Thesis-Driven Essay assignment type.',
+      []
+    );
+  }
   return assignmentType;
 }
 
@@ -833,6 +950,7 @@ export async function seedFreeTierBundleAssignmentTypes(prisma: PrismaClient) {
 
   const exitTicket = await ensureExitTicketBundleType(prisma);
   const fiveParagraphEssay = await ensureFiveParagraphEssayBundleType(prisma);
+  const thesisDrivenEssay = await ensureThesisDrivenEssayBundleType(prisma);
 
   const prewriting = await upsertStandaloneType(prisma, {
     kind: PREWRITING_KIND,
@@ -861,6 +979,7 @@ export async function seedFreeTierBundleAssignmentTypes(prisma: PrismaClient) {
     classStarter,
     exitTicket,
     fiveParagraphEssay,
+    thesisDrivenEssay,
     prewriting,
     thesis,
     claimEvidenceReasoning,

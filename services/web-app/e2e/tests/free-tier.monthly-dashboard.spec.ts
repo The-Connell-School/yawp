@@ -354,6 +354,7 @@ test('monthly zero/exhausted direct requests, saved reads and unlimited assignme
       'class_starter',
       'exit_ticket',
       'five_paragraph_essay',
+      'thesis_driven_essay',
       'prewriting',
       'thesis_statement',
       'claim_evidence_reasoning',
@@ -394,7 +395,7 @@ test('monthly zero/exhausted direct requests, saved reads and unlimited assignme
       page
         .getByTestId('teacher-assignments-grid')
         .getByRole('link', { name: /New .* assignment/ })
-    ).toHaveCount(6);
+    ).toHaveCount(7);
     for (const link of await page
       .getByTestId('teacher-assignments-grid')
       .getByRole('link', { name: /New .* assignment/ })
