@@ -99,7 +99,12 @@ export function outlineWanted(message: string): boolean {
  */
 export function turnLooksLong({ message, buildsDay, cardDue }: { message: string; buildsDay: boolean; cardDue: boolean }): boolean {
   if (cardDue) return false;
-  return buildsDay || outlineWanted(message);
+  return buildsDay || outlineWanted(message) || deckWanted(message);
+}
+
+/** A deck asked for: a minute or more of writing, even for a lesson already built. */
+function deckWanted(message: string): boolean {
+  return /\b(?:make|build|create|write|draft|redo|add|give|need|want)\b[^.?!]{0,60}\b(?:slide ?deck|slides|deck|powerpoint|presentation)\b/i.test(message);
 }
 
 /**

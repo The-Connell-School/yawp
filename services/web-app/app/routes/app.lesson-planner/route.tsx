@@ -80,7 +80,7 @@ import {
   printAssistantMessage,
 } from '~/components/ai-chat/assistant-markdown';
 import { SlideDeckCard } from '~/components/ai-chat/slide-deck-card';
-import { hasSlideDeck, readSlideDeck } from '~/domain/lesson-planner/slide-deck';
+import { hasSlideDeck, readSlideDeck, type Slide } from '~/domain/lesson-planner/slide-deck';
 import { blockRef, createdFor, linksByToken, type PieceCreated } from '~/domain/lesson-planner/assignment-links';
 import {
   DECK_SLOT,
@@ -141,6 +141,7 @@ import {
   type PlanningProgressState,
 } from '~/components/ai-chat/planning-progress-bar';
 import { LessonOutlineCard, type LessonOutlineView } from '~/components/ai-chat/lesson-outline-card';
+import { LiveDeckStrip, withLiveSlide, type LiveDeck } from '~/components/ai-chat/live-deck-strip';
 import { PlanningFoundTicker } from '~/components/ai-chat/planning-found-ticker';
 import { PLANNING_PROGRESS_START } from '~/domain/lesson-planner/planning-progress';
 import { SHORT_TURN_GRACE_MS, showLoadingScreen } from '~/domain/lesson-planner/loading-screen';
@@ -543,6 +544,8 @@ export default function LessonPlannerRoute() {
   // from which the teacher opens the full lesson when it is ready.
   const [foundItems, setFoundItems] = useState<string[]>([]);
   const [outline, setOutline] = useState<{ view: LessonOutlineView; messageId: string | null; open: boolean } | null>(null);
+  // The slides as they are written, drawn small while it loads (Dec 2).
+  const [liveDeck, setLiveDeck] = useState<LiveDeck | null>(null);
   // The loading screen only when the wait is long (Dec 2): what the server
   // said about this turn, and whether a quick one has run past its grace.
   const [expectLong, setExpectLong] = useState<boolean | null>(null);
@@ -1097,6 +1100,7 @@ export default function LessonPlannerRoute() {
     setProgress(PLANNING_PROGRESS_START);
     setFoundItems([]);
     setOutline(null);
+    setLiveDeck(null);
     setExpectLong(null);
     setGraceOver(false);
     const grace = setTimeout(() => setGraceOver(true), SHORT_TURN_GRACE_MS);
@@ -1169,6 +1173,9 @@ export default function LessonPlannerRoute() {
             setFoundItems((items) => [...items, text]);
           } else if (event.type === 'outline' && event.outline && Array.isArray(event.outline.steps)) {
             setOutline({ view: event.outline as LessonOutlineView, messageId: null, open: false });
+          } else if (event.type === 'slide' && typeof event.index === 'number' && event.slide && event.deck) {
+            const next = event as { index: number; slide: Slide; deck: LiveDeck['deck'] };
+            setLiveDeck((current) => withLiveSlide(current, next));
           } else if (event.type === 'expect' && typeof event.long === 'boolean') {
             setExpectLong(event.long);
           } else if (event.type === 'done') {
@@ -1183,6 +1190,7 @@ export default function LessonPlannerRoute() {
     } finally {
       clearTimeout(grace);
       setProgress(null);
+      setLiveDeck(null);
     }
 
     // The outline opens the lesson it previewed; a reply that is a question
@@ -1527,11 +1535,19 @@ export default function LessonPlannerRoute() {
             pendingSubmission?.conversationKey === conversationKey ? (
               progress &&
               (!reviewFlags.progressive ||
-                showLoadingScreen({ expectLong, hasOutline: Boolean(outline), graceOver })) ? (
+                showLoadingScreen({ expectLong, hasOutline: Boolean(outline) || Boolean(liveDeck), graceOver })) ? (
                 <div className="flex w-full flex-col gap-3">
                   <PlanningProgressBar progress={progress} />
                   {reviewFlags.progressive ? <PlanningFoundTicker items={foundItems} /> : null}
                   {reviewFlags.progressive && outline ? <LessonOutlineCard outline={outline.view} ready={false} /> : null}
+                  {reviewFlags.progressive && liveDeck ? (
+                    <LiveDeckStrip
+                      live={liveDeck}
+                      deckGallery={Boolean(reviewFlags.deckGallery)}
+                      deckKitV4={Boolean(reviewFlags.deckKitV4)}
+                      deckKitV41={Boolean(reviewFlags.deckKitV41)}
+                    />
+                  ) : null}
                 </div>
               ) : (
                 <div

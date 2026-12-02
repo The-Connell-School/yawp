@@ -90,6 +90,14 @@ interface Params {
   deidentificationPhrases?: unknown;
   /** Anthropic only: sent as `output_config` (e.g. `{ effort: 'low' }` for a small, fast call). */
   outputConfig?: Record<string, unknown>;
+  /**
+   * Anthropic only: stream the reply, and call this with the text written so
+   * far each time more arrives (the lesson planner draws its slides while it
+   * writes them). The call still resolves to the whole reply. Within one call
+   * the text only grows; a new round of a tool loop starts it again. A throw
+   * here is ignored: watching the text must never fail the call.
+   */
+  onText?: (textSoFar: string) => void;
 }
 
 async function logLlmCall(data: {
@@ -237,6 +245,23 @@ function buildLogMetadata({
   };
 }
 
+/** One round, streamed: the same message `create` returns, with the text reported as it comes. */
+async function streamAnthropicMessage(
+  request: Record<string, unknown>,
+  signal: AbortSignal | undefined,
+  onText: (textSoFar: string) => void
+) {
+  const stream = anthropic.messages.stream(request as any, signal ? { signal } : undefined);
+  stream.on('text', (_delta, snapshot) => {
+    try {
+      onText(snapshot);
+    } catch {
+      // Watching the text must never fail the call.
+    }
+  });
+  return stream.finalMessage();
+}
+
 async function runAnthropicCompletion(params: Params, startTime: number) {
   // Preserve the system param's shape (string vs. cacheable block array) so
   // any `cache_control` breakpoint the caller set survives tab-stripping.
@@ -276,9 +301,11 @@ async function runAnthropicCompletion(params: Params, startTime: number) {
         ...(params.tools?.length ? { tools: params.tools as any } : {}),
         ...(params.outputConfig ? { output_config: params.outputConfig } : {}),
       };
-      const message = params.signal
-        ? await anthropic.messages.create(request, { signal: params.signal })
-        : await anthropic.messages.create(request);
+      const message = params.onText
+        ? await streamAnthropicMessage(request, params.signal, params.onText)
+        : params.signal
+          ? await anthropic.messages.create(request, { signal: params.signal })
+          : await anthropic.messages.create(request);
 
       totalInputTokens += message.usage?.input_tokens ?? 0;
       totalOutputTokens += message.usage?.output_tokens ?? 0;

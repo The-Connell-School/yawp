@@ -26,6 +26,7 @@ import { z } from 'zod';
 import { DEFAULT_ANTHROPIC_MODEL } from '~/config/default-anthropic-model';
 import { prisma } from '~/utils/db.server';
 import { AgentType, getLLMCompletion } from '~/utils/getLLMCompletion';
+import { SlideStream } from '~/domain/lesson-planner/slide-stream';
 import { requireMutableRequest } from '~/utils/auth.server';
 import { requireLessonPlannerAccess } from '~/utils/lesson-planner/lesson-planner-access.server';
 import {
@@ -909,11 +910,24 @@ async function turnAction({ request }: ActionFunctionArgs) {
       // Every registered text, fetched quietly while lessons are written.
       void warmSourceTexts().catch(() => null);
       if (workAsked) void fetchWorkText(workAsked).catch(() => null);
+      // The slides as they are written (Dec 2): each one, once its JSON
+      // closes, goes to the loading screen to be drawn small. A preview only:
+      // the deck the teacher gets is read whole from the finished reply.
+      const slideStream = progressive ? new SlideStream() : null;
       const ask = () => getLLMCompletion({
           model: (process.env.AI_MODEL as any) ?? DEFAULT_ANTHROPIC_MODEL,
           system,
           messages,
           maxTokens: PLANNER_MAX_TOKENS,
+          ...(slideStream
+            ? {
+                onText: (textSoFar: string) => {
+                  for (const { index, slide, deck } of slideStream.read(textSoFar)) {
+                    emit({ type: 'slide', index, slide, deck });
+                  }
+                },
+              }
+            : {}),
           attribution: {
             organizationId: ctx.organizationId,
             membershipId: ctx.membershipId,

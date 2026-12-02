@@ -47,6 +47,9 @@ describe('a loading screen only when it will take a while (Dec 2)', () => {
   it('is long for a build, a unit day, and the card\'s answers', () => {
     expect(turnLooksLong({ message: 'Teach a 50-minute close reading of Ozymandias for 10th grade. Include the slide deck.', buildsDay: false, cardDue: false })).toBe(true);
     expect(turnLooksLong({ message: 'Build Day 3', buildsDay: true, cardDue: false })).toBe(true);
+    // A deck for a lesson already built (Dec 2).
+    expect(turnLooksLong({ message: 'Create a slide deck for this lesson', buildsDay: false, cardDue: false })).toBe(true);
+    expect(turnLooksLong({ message: 'make me slides', buildsDay: false, cardDue: false })).toBe(true);
     expect(turnLooksLong({ message: 'If they leave with one thing: a claim about when the law should be defied. Lean it toward discussion.', buildsDay: false, cardDue: false })).toBe(true);
   });
 
@@ -54,5 +57,6 @@ describe('a loading screen only when it will take a while (Dec 2)', () => {
     expect(turnLooksLong({ message: 'Build a two-week unit on Antigone for 10th grade, 50-minute periods.', buildsDay: false, cardDue: true })).toBe(false);
     expect(turnLooksLong({ message: 'What does volta mean? Is it the same as the turn?', buildsDay: false, cardDue: false })).toBe(false);
     expect(turnLooksLong({ message: 'Make the exit ticket shorter', buildsDay: false, cardDue: false })).toBe(false);
+    expect(turnLooksLong({ message: 'What is a slide deck for?', buildsDay: false, cardDue: false })).toBe(false);
   });
 });
