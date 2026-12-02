@@ -7,6 +7,7 @@ import {
   readPlannedExitTickets,
 } from './exit-ticket-block';
 import {
+  EXIT_TICKET_SIMPLIFIED_LEARNED_PROMPT,
   BASIC_EXIT_TICKET_PROMPT,
   EXIT_TICKET_CONFIG_SCHEMA_VERSION,
   EXIT_TICKET_ELABORATION_NOTE,
@@ -36,8 +37,8 @@ describe('readPlannedExitTickets', () => {
     });
     // The prompt is composed by the same function the creation sheet previews
     // with, so what the planner shows and what students get cannot drift.
-    expect(tickets[0]!.prompt).toInclude(BASIC_EXIT_TICKET_PROMPT);
-    expect(tickets[0]!.prompt).toInclude(EXIT_TICKET_ELABORATION_NOTE);
+    // Worded as the live builder (Brian, Nov 30) creates it (Dec 2).
+    expect(tickets[0]!.prompt).toBe(EXIT_TICKET_SIMPLIFIED_LEARNED_PROMPT);
     expect(body).toBe('Closing (4 min).\n\nCollect on the way out.');
   });
 
@@ -135,7 +136,7 @@ describe('inlinePlannedExitTickets', () => {
     );
 
     expect(printed).not.toInclude(EXIT_TICKET_FENCE);
-    expect(printed).toInclude('> ' + BASIC_EXIT_TICKET_PROMPT.split('\n')[0]);
+    expect(printed).toInclude('> ' + EXIT_TICKET_SIMPLIFIED_LEARNED_PROMPT);
   });
 
   it('drops a block it cannot build', () => {
@@ -294,18 +295,15 @@ describe('a v3 exit ticket block', () => {
     const { tickets } = readPlannedExitTickets(
       fenced(['activity: reflect', 'starter: learned'].join('\n'))
     );
-    expect(tickets[0]!.prompt).toBe(
-      `${exitTicketStarterOption('learned')!.prompt}\n\n${EXIT_TICKET_EXPLAIN_CLOSER}`
-    );
+    // The live builder's own "What I learned" (Brian, Nov 30).
+    expect(tickets[0]!.prompt).toBe(EXIT_TICKET_SIMPLIFIED_LEARNED_PROMPT);
   });
 
   it('“explain a concept” takes the concept', () => {
     const { tickets } = readPlannedExitTickets(
       fenced(['activity: explain-concept', 'topic: dramatic irony'].join('\n'))
     );
-    expect(tickets[0]!.prompt).toBe(
-      `In your own words, explain dramatic irony.\n\n${EXIT_TICKET_EXPLAIN_CLOSER}`
-    );
+    expect(tickets[0]!.prompt).toBe('In your own words, explain dramatic irony.');
   });
 
   it('reads `answer: yes` and `answer: no`', () => {
@@ -399,9 +397,8 @@ describe('a v3 exit ticket block', () => {
       invitesQuestions: true,
       lessonNotes: { mainPoints: 'We read chapters 1 to 3 today.' },
     });
-    expect(tickets[0]!.prompt).toBe(
-      `${QUESTION}\n\n${EXIT_TICKET_QUESTIONS_LINE}`
-    );
+    // The live builder has no questions line: the question is the prompt.
+    expect(tickets[0]!.prompt).toBe(QUESTION);
     const prefill = readExitTicketPrefill(
       new URL(exitTicketCreateHref('type-1', tickets[0]!), 'http://x')
         .searchParams
@@ -417,12 +414,12 @@ describe('a v3 exit ticket block', () => {
     expect(tickets[0]!.prompt).not.toContain(EXIT_TICKET_QUESTIONS_LINE);
   });
 
-  it('a printed ticket carries the questions line too', () => {
+  it('a printed reflection asks for questions in the live builder’s own words', () => {
     expect(
       inlinePlannedExitTickets(
         fenced(['activity: reflect', 'starter: learned', 'questions: yes'].join('\n'))
       )
-    ).toContain(EXIT_TICKET_QUESTIONS_LINE);
+    ).toContain('If you have a question you couldn’t ask in class, ask it here');
   });
 
   it('a legacy link has no v3 config', () => {

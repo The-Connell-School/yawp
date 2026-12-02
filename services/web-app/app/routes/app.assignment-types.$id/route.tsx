@@ -1417,7 +1417,9 @@ export default function AppAssignmentTypesIdRoute() {
                   initialPrompt={exitTicketInitialPrompt}
                   titleRequired={showThesisLibrary}
                   teachingLocked={creationLocked}
-                  {...exitTicketSheetPropsFromPrefill(plannedExitTicket)}
+                  {...exitTicketSheetPropsFromPrefill(plannedExitTicket, {
+                    revisedBuilder: data.exitTicketRevisedBuilderEnabled,
+                  })}
                 />
               ) : null}
               {showThesisPromptGenerator ? (
