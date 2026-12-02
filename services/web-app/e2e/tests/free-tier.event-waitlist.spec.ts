@@ -14,6 +14,7 @@ import { test, expect } from '../test-setup';
 import { createE2EPrismaClient } from '../prisma-client';
 import { setFreeTierFlag } from '../feature-flags';
 import { waitForFreeTierEmailPayload } from '../helpers/free-tier-email';
+import { agreeToFreeTierTerms } from '../helpers/free-tier-terms';
 import { signInternalApiRequest } from '../../app/utils/internal-platform-signing.server';
 
 const OUT =
@@ -257,6 +258,7 @@ test.describe('Free-tier event waitlist QA', () => {
       await page.getByLabel('Your name').fill(teacherName);
       await page.getByLabel('Password', { exact: true }).fill(password);
       await page.getByLabel('Confirm password').fill(password);
+      await agreeToFreeTierTerms(page);
       await page.getByRole('button', { name: 'Create account' }).click();
       await expect(page).toHaveURL(/\/app\/free-tier\/onboarding/, {
         timeout: 15_000,

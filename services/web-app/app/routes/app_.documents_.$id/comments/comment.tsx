@@ -148,7 +148,7 @@ export const Comment = ({
   return (
     <div
       className={
-        `relative flex flex-col rounded-lg p-3 transition-all duration-200 ease-in-out ` +
+        `relative flex flex-col rounded-lg p-3 text-neutral-950 transition-all duration-200 ease-in-out ` +
         (isFocused ? 'bg-ring/20 shadow-lg' : 'bg-stone-200')
       }
       id={`comment-${comment.id}`}

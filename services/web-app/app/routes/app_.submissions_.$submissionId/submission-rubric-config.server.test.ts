@@ -9,6 +9,13 @@ const resolveAssignmentTypeGradingConfig = spyOn(
   assignmentTypeGradingConfig,
   'resolveAssignmentTypeGradingConfig'
 );
+const exitTicketGradingV2Gate = await import(
+  '~/domain/assignment-types/exit-ticket-grading-v2-gate.server'
+);
+const isExitTicketGradingV2RolloutEnabled = spyOn(
+  exitTicketGradingV2Gate,
+  'isExitTicketGradingV2RolloutEnabled'
+);
 
 function resolvedGradingConfig(
   overrides: Partial<ResolvedAssignmentTypeGradingConfig> = {}
@@ -46,6 +53,7 @@ const { buildRubricConfigFromSnapshot, resolveRubricConfigForSubmission } =
 
 afterAll(() => {
   resolveAssignmentTypeGradingConfig.mockRestore();
+  isExitTicketGradingV2RolloutEnabled.mockRestore();
 });
 
 describe('buildRubricConfigFromSnapshot — stepped scales', () => {
@@ -93,6 +101,7 @@ describe('buildRubricConfigFromSnapshot — stepped scales', () => {
 
 describe('resolveRubricConfigForSubmission', () => {
   beforeEach(() => {
+    isExitTicketGradingV2RolloutEnabled.mockResolvedValue(false);
     resolveAssignmentTypeGradingConfig.mockReset();
   });
 
@@ -442,6 +451,43 @@ describe('a Daily Pages submission graded before Daily Pages had its own rubric'
     ]);
     expect(config.minScore).toBe(0);
     expect(config.maxScore).toBe(100);
+  });
+
+  test('with exit-ticket-grading-v2 on, fresh exit tickets show whole points', async () => {
+    isExitTicketGradingV2RolloutEnabled.mockResolvedValue(true);
+    resolveAssignmentTypeGradingConfig.mockResolvedValue(
+      resolvedGradingConfig({
+        assignmentTypeKind: 'exit_ticket',
+        scoringType: 'rubric_points',
+        minScore: 0,
+        maxScore: 100,
+        rubricCategories: [
+          {
+            key: 'understanding',
+            label: 'Understanding',
+            description: 'Legacy four-band copy.',
+            weight: 1,
+            bands: [{ min: 0, max: 0, label: 'No evidence', description: 'x' }],
+          },
+        ],
+      })
+    );
+
+    const config = await resolveRubricConfigForSubmission({
+      assignmentTypeId: 'exit-ticket',
+      pointValue: 10,
+      exitTicketConfigJson: {
+        schemaVersion: 1,
+        mode: 'basic',
+        kind: 'reflection',
+      },
+      latestGradingRun: null,
+      rubricScores: null,
+    });
+
+    expect(config.maxScore).toBe(10);
+    expect(config.categories[0]?.bands).toBeUndefined();
+    expect(config.categories[0]?.description).toContain('Points out of 10');
   });
 });
 

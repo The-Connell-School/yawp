@@ -1,4 +1,5 @@
 import { test, expect } from '../test-setup';
+import { expectNewAssignmentBuilderPage } from '../helpers/assignment-builder-v3-page';
 
 /**
  * The teacher's per-assignment answer to "is this one graded for grammar and
@@ -18,7 +19,7 @@ test.describe.serial('Grammar grading toggle at assignment creation', () => {
 
     await page.getByRole('button', { name: /^New/ }).click();
     await page.getByRole('menuitem', { name: 'Assignment' }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await expectNewAssignmentBuilderPage(page);
 
     await expect(
       page.getByLabel('Grade this for grammar and syntax')
@@ -37,7 +38,7 @@ test.describe.serial('Grammar grading toggle at assignment creation', () => {
 
     await page.getByRole('button', { name: /^New/ }).click();
     await page.getByRole('menuitem', { name: 'Assignment' }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await expectNewAssignmentBuilderPage(page);
 
     await expect(
       page.getByLabel('Grade this for grammar and syntax')

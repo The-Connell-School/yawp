@@ -27,6 +27,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
 import { Input } from '~/components/ui/input';
 import { Textarea } from '~/components/ui/textarea';
 import { requireMembership, requireUserId } from '~/utils/auth.server';
+import {
+  CALENDAR_DATE_MAX,
+  CALENDAR_DATE_MIN,
+} from '~/utils/calendar-date';
 import { formatClassLabel } from '~/utils/class-display';
 import { prisma } from '~/utils/db.server';
 import { COMPOSITION_TOPIC_SUGGESTIONS } from '~/utils/writing-lessons/composition-topic-prompts';
@@ -528,6 +532,8 @@ function TeacherAssignPanel({
                 id="dueAt"
                 name="dueAt"
                 type="date"
+                min={CALENDAR_DATE_MIN}
+                max={CALENDAR_DATE_MAX}
                 required
                 className="h-9 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm"
               />

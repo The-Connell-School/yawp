@@ -117,6 +117,9 @@ test.describe('Authentication - student sign up', () => {
       await page
         .locator('input[name="confirmPassword"]')
         .fill('strong-password-123');
+      await expect(
+        page.getByRole('checkbox', { name: /Terms of Service/i })
+      ).toHaveCount(0);
 
       await page.getByRole('button', { name: /create account/i }).click();
 

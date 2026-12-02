@@ -43,11 +43,24 @@ test('both flags must be enabled before any progress read', async () => {
   expect(findMany).not.toHaveBeenCalled();
 });
 test('ineligible memberships never read progress', async () => {
-  for (const member of [{ ...teacher, role: 'STUDENT' }, { ...teacher, organization: { id: 'paid', plan: 'SCHOOL' } }]) {
+  for (const member of [
+    { ...teacher, role: 'ADMIN' },
+    { ...teacher, organization: { id: 'paid', plan: 'SCHOOL' } },
+    { ...teacher, role: 'STUDENT', organization: { id: 'paid', plan: 'SCHOOL' } },
+  ]) {
     expect(await loadGuidedTours('u', member, request)).toBeNull();
   }
   expect(findMany).not.toHaveBeenCalled();
   expect(isFeatureFlagEnabled).not.toHaveBeenCalled();
+});
+test('a free classroom student gets the student tour audience', async () => {
+  const loaded = await loadGuidedTours(
+    'u',
+    { ...teacher, role: 'STUDENT' },
+    request
+  );
+  expect(loaded?.audience).toBe('student');
+  expect(loaded?.waitingForApproval).toBe(false);
 });
 test('targets the current organization and reads only the current user completed tours', async () => {
   findMany.mockImplementation(async ({ where }: { where: { status: string } }) => {
@@ -60,6 +73,7 @@ test('targets the current organization and reads only the current user completed
     dismissedTourIds: ['my-classes'],
     autoWelcomeSuppressed: false,
     storageScope: createHash('sha256').update('u:session-one').digest('hex'),
+    audience: 'teacher',
     waitingForApproval: false,
   });
   expect(isFeatureFlagEnabled).toHaveBeenCalledWith('guided-tours', 'free');

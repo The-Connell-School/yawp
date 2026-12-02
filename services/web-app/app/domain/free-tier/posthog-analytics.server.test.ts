@@ -249,5 +249,15 @@ describe('free-tier PostHog analytics', () => {
     expect(
       acquisitionChannel({ acquisitionTokenId: null, sourceName: null })
     ).toBe('organic');
+    expect(acquisitionChannel({ signupSource: 'linkedin' })).toBe('linkedin');
+    expect(acquisitionChannel({ signupSource: 'facebook' })).toBe('facebook');
+    expect(acquisitionChannel({ signupSource: 'twitter' })).toBe('organic');
+    expect(
+      acquisitionChannel({
+        acquisitionTokenId: 'tok-1',
+        sourceName: 'NCTE booth',
+        signupSource: 'linkedin',
+      })
+    ).toBe('event_link');
   });
 });

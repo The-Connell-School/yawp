@@ -86,6 +86,8 @@ import {
 import {
   createAssignmentDeployedToClasses,
   updateAssignmentInClassDeployment,
+  AssignmentClassChangeError,
+  changeAssignmentClasses,
 } from '~/utils/assignment-deployment.server';
 import { FreeClassroomAssignmentQuotaError } from '~/utils/assignment-quota.server';
 import { isAssignmentTypeAvailableForEveryScope } from '~/utils/assignment-type-access.server';
@@ -463,8 +465,18 @@ export async function action({ request, params }: ActionFunctionArgs) {
     const postAtRaw = formData.get('postAt')?.toString()?.trim() ?? '';
     const dueAtRaw = formData.get('dueAt')?.toString()?.trim() ?? '';
 
-    const title = titleRaw.trim() || null;
     const prompt = promptRaw.trim();
+    const { parseRequiredAssignmentTitle } = await import(
+      '~/utils/assignment-title-validation'
+    );
+    const parsedTitle = parseRequiredAssignmentTitle(titleRaw);
+    if (!parsedTitle.ok) {
+      return dataResponse(
+        { success: false, message: parsedTitle.message },
+        { status: 400 }
+      );
+    }
+    const title = parsedTitle.title;
     const gradingAssistantStrictnessLevel =
       intent === 'create-assignment'
         ? strictnessRaw
@@ -843,6 +855,42 @@ export async function action({ request, params }: ActionFunctionArgs) {
       await deleteAssignmentPromptAttachment(
         existingAssignment.promptAttachmentKey
       ).catch(() => {});
+    }
+
+    // The editor sends the full list of classes the teacher picked. Older
+    // clients (and the exit ticket sheet) never send it, and keep their
+    // classes as they are.
+    if (formData.get('classChange') === 'true') {
+      const requestedClassIds = formData
+        .getAll('classIds')
+        .map((value) => value.toString());
+      try {
+        const plan = await changeAssignmentClasses({
+          assignmentId: existingAssignment.id,
+          teacherMembershipId: profile.id,
+          requestedClassIds,
+          deployment: { postAt: postAt ?? null, dueAt: dueAt ?? null },
+        });
+        return dataResponse({
+          success: true,
+          message: 'Assignment updated successfully.',
+          classIds: plan.classIds,
+          activeClassId: plan.classIds.includes(classId)
+            ? classId
+            : (plan.classIds[0] ?? classId),
+        });
+      } catch (error) {
+        if (error instanceof AssignmentClassChangeError) {
+          return dataResponse(
+            {
+              success: false,
+              message: `Your other changes were saved. ${error.message}`,
+            },
+            { status: error.status }
+          );
+        }
+        throw error;
+      }
     }
 
     return dataResponse({

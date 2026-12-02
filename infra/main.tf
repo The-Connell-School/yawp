@@ -6,7 +6,12 @@ locals {
   production_domain_zone     = "${trim(var.production_domain_name, ".")}."
   production_edge_aliases    = distinct([var.production_domain_name, var.ua_partner_hostname])
   apprunner_origin_domain    = trimsuffix(replace(replace(aws_apprunner_service.web.service_url, "https://", ""), "http://", ""), "/")
-  primary_app_url_trimmed    = var.primary_app_url != null ? trimspace(var.primary_app_url) : ""
+  # Public site only. This must not reference aws_apprunner_service.web, so a
+  # targeted apply of the SES/SNS resources never pulls the App Runner service
+  # (image, AutoDeploy, env) into the plan. SNS confirms against the app, which
+  # already accepts SubscriptionConfirmation.
+  ses_email_events_endpoint = "https://${var.production_domain_name}/api/email/events"
+  primary_app_url_trimmed   = var.primary_app_url != null ? trimspace(var.primary_app_url) : ""
   production_rds_extra_ingress = var.env == "production" ? [
     {
       description       = "Postgres from yawp-internal ECS tasks"
@@ -397,7 +402,8 @@ resource "aws_iam_role_policy" "apprunner_instance_policy" {
         Effect = "Allow"
         Action = [
           "ses:SendEmail",
-          "ses:SendRawEmail"
+          "ses:SendRawEmail",
+          "ses:GetSuppressedDestination"
         ]
         Resource = "*"
       }
@@ -600,6 +606,7 @@ resource "aws_apprunner_service" "web" {
           EMAIL_PROVIDER              = "ses"
           AWS_SES_REGION              = var.aws_region
           SES_FROM_EMAIL              = var.resend_from_email
+          SES_CONFIGURATION_SET       = aws_sesv2_configuration_set.mail.configuration_set_name
           RESEND_FROM_EMAIL           = var.resend_from_email
           POSTHOG_API_KEY             = var.posthog_api_key
           POSTHOG_HOST                = var.posthog_host
@@ -982,9 +989,12 @@ resource "aws_iam_role_policy" "events_invoke_api_destination_policy" {
   policy = jsonencode({
     Version = "2012-10-17",
     Statement = [{
-      Effect   = "Allow",
-      Action   = ["events:InvokeApiDestination"],
-      Resource = aws_cloudwatch_event_api_destination.retention.arn
+      Effect = "Allow",
+      Action = ["events:InvokeApiDestination"],
+      Resource = [
+        aws_cloudwatch_event_api_destination.retention.arn,
+        aws_cloudwatch_event_api_destination.approval_delivery.arn,
+      ]
     }]
   })
 }
@@ -1000,4 +1010,115 @@ resource "aws_cloudwatch_event_target" "retention_daily_target" {
   rule     = aws_cloudwatch_event_rule.retention_daily.name
   arn      = aws_cloudwatch_event_api_destination.retention.arn
   role_arn = aws_iam_role.events_invoke_api_destination.arn
+}
+
+# -----------------------
+# EventBridge rule to send due free-tier approval email every minute
+# -----------------------
+# The one-hour teacher denial email, admin reminders and follow-ups sit in an
+# outbox that the app drains. App Runner throttles an idle instance's CPU, so an
+# in-process timer cannot be trusted to fire; this call wakes the service and
+# runs one bounded drain inside the request. It reuses the retention
+# connection, so it sends the same x-internal-token header and adds no secret.
+resource "aws_cloudwatch_event_api_destination" "approval_delivery" {
+  name                             = "${var.app_name}-${var.env}-approval-delivery-destination"
+  description                      = "Calls the app free-tier approval email delivery job"
+  invocation_endpoint              = "https://${local.apprunner_origin_domain}/api/jobs/approval-delivery"
+  http_method                      = "POST"
+  invocation_rate_limit_per_second = 1
+  connection_arn                   = aws_cloudwatch_event_connection.retention.arn
+}
+
+resource "aws_cloudwatch_event_rule" "approval_delivery_every_minute" {
+  name                = "${var.app_name}-${var.env}-approval-delivery-every-minute"
+  schedule_expression = "rate(1 minute)"
+  description         = "Sends due free-tier approval email"
+}
+
+resource "aws_cloudwatch_event_target" "approval_delivery_target" {
+  rule     = aws_cloudwatch_event_rule.approval_delivery_every_minute.name
+  arn      = aws_cloudwatch_event_api_destination.approval_delivery.arn
+  role_arn = aws_iam_role.events_invoke_api_destination.arn
+
+  # The next minute's call is the retry, so do not queue stale ones.
+  retry_policy {
+    maximum_retry_attempts       = 0
+    maximum_event_age_in_seconds = 60
+  }
+}
+
+# -----------------------
+# SES bounce events -> SNS -> POST /api/email/events
+# -----------------------
+# #1021 handles a signed SNS notification in the app, and stamps this
+# configuration set on each SES send (SES_CONFIGURATION_SET). Nothing in CI
+# applies this. Bryant runs terraform apply. That apply also creates any
+# still-pending #1024 EventBridge approval-delivery resources and the #1021
+# ses:GetSuppressedDestination permission if they are not in state yet.
+# Do not apply from an agent.
+resource "aws_sesv2_configuration_set" "mail" {
+  configuration_set_name = "${var.app_name}-${var.env}-mail"
+
+  tags = {
+    Environment = var.env
+    Project     = var.app_name
+  }
+}
+
+resource "aws_sns_topic" "ses_email_events" {
+  name = "${var.app_name}-${var.env}-ses-email-events"
+
+  tags = {
+    Environment = var.env
+    Project     = var.app_name
+  }
+}
+
+resource "aws_sns_topic_policy" "ses_email_events" {
+  arn = aws_sns_topic.ses_email_events.arn
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "AllowSesPublish"
+      Effect    = "Allow"
+      Principal = { Service = "ses.amazonaws.com" }
+      Action    = "sns:Publish"
+      Resource  = aws_sns_topic.ses_email_events.arn
+      Condition = {
+        StringEquals = {
+          "AWS:SourceAccount" = data.aws_caller_identity.current.account_id
+        }
+        ArnLike = {
+          "AWS:SourceArn" = "arn:${data.aws_partition.current.partition}:ses:${var.aws_region}:${data.aws_caller_identity.current.account_id}:configuration-set/${aws_sesv2_configuration_set.mail.configuration_set_name}"
+        }
+      }
+    }]
+  })
+}
+
+resource "aws_sesv2_configuration_set_event_destination" "bounces" {
+  configuration_set_name = aws_sesv2_configuration_set.mail.configuration_set_name
+  event_destination_name = "bounces-to-app"
+
+  event_destination {
+    # DELIVERY lets the email audit log (/app/admin/email-log) mark a send
+    # "delivered"; the app already handles SES Delivery notifications.
+    enabled              = true
+    matching_event_types = ["BOUNCE", "COMPLAINT", "REJECT", "DELIVERY"]
+    sns_destination {
+      topic_arn = aws_sns_topic.ses_email_events.arn
+    }
+  }
+
+  depends_on = [aws_sns_topic_policy.ses_email_events]
+}
+
+resource "aws_sns_topic_subscription" "ses_email_events" {
+  count = local.production_edge_enabled ? 1 : 0
+
+  topic_arn                       = aws_sns_topic.ses_email_events.arn
+  protocol                        = "https"
+  endpoint                        = local.ses_email_events_endpoint
+  endpoint_auto_confirms          = false
+  confirmation_timeout_in_minutes = 3
 }

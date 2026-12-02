@@ -11,18 +11,15 @@ import {
   manualReviewHoldReasonLabel,
   type ManualReviewHoldReason,
 } from './admin-email-rules.server';
+import { internalFreeTierReviewQueueUrl } from './internal-review-queue-url';
+
+export { internalFreeTierReviewQueueUrl };
 
 export const TEAM_CONTACT_BELOW_HS_KIND = 'team_contact_below_hs';
 export const TEAM_CONTACT_ADMIN_LEARN_MORE_KIND = 'team_contact_admin_learn_more';
 export const TEAM_CONTACT_MANUAL_REVIEW_KIND = 'team_contact_manual_review';
 export const TEAM_CONTACT_IDEMPOTENCY_MS = 10 * 60 * 1000;
 export const TEAM_CONTACT_ADMIN_LEARN_MORE_COOLDOWN_MS = 30 * 60 * 1000;
-
-export function internalFreeTierReviewQueueUrl(): string | null {
-  const origin = process.env.INTERNAL_PLATFORM_ORIGIN?.trim().replace(/\/$/, '');
-  if (!origin) return null;
-  return `${origin}/free-tier/approvals?status=MANUAL_REVIEW`;
-}
 
 type ApplicationContactFields = {
   id: string;
@@ -189,7 +186,7 @@ export async function sendManualReviewTeamContact(args: {
   adminEmail: string;
   holdReason: ManualReviewHoldReason;
 }): Promise<EmailSendResult> {
-  const reviewQueueUrl = internalFreeTierReviewQueueUrl();
+  const reviewQueueUrl = internalFreeTierReviewQueueUrl(args.teacherEmail);
   const text = [
     'A free-tier administrator approval request was held for manual review.',
     '',

@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  CALENDAR_DATE_MAX,
+  CALENDAR_DATE_MIN,
+} from '~/utils/calendar-date';
+import {
   Link,
   useBlocker,
   useFetcher,
@@ -30,6 +34,7 @@ import {
   resolveNewAssignmentPointValue,
 } from '~/domain/assignments/new-assignment-defaults';
 import { isExitTicketAssignmentType } from '~/domain/assignment-types/exit-ticket';
+import { exitTicketBuilderHref } from '~/domain/assignment-types/exit-ticket-builder-href';
 import { useTeachingAccess } from '~/components/free-tier/teaching-access-context';
 import { TeachingApprovalRequiredAlert } from '~/components/free-tier/teaching-approval-required-alert';
 import { isTeachingApprovalRequiredActionData } from '~/domain/free-tier/teaching-approval-required';
@@ -37,6 +42,7 @@ import { toDateInputValue } from '~/utils/date-only';
 import { assignmentBuilderV3ShowGroupProjectToggle } from '~/domain/assignments/assignment-builder-v3-group-project';
 import { resolvePostCreateAssignmentNavigation } from '~/domain/assignments/post-create-assignment-navigation';
 import { playYawp } from '~/domain/lesson-planner/celebration';
+import { celebrateAssignmentCreated } from '~/domain/free-tier/assignment-created-yawp.client';
 import {
   canBrowserHistoryGoBack,
   handleHistoryBackClick,
@@ -59,6 +65,8 @@ type CreateApiResponse = {
 type UpdateApiResponse = {
   success?: boolean;
   message?: string;
+  classIds?: string[];
+  activeClassId?: string;
 };
 
 export type AssignmentBuilderV3EditInitial = {
@@ -67,6 +75,10 @@ export type AssignmentBuilderV3EditInitial = {
   breadcrumbTitle: string;
   assignmentTypeId: string;
   classLabels: string[];
+  /** Classes the assignment is on now; the editor can add and remove them. */
+  classIds?: string[];
+  /** Group projects keep the classes they were created for. */
+  classesLocked?: boolean;
   title: string;
   prompt: string;
   postAt: string | null;
@@ -101,6 +113,10 @@ export type AssignmentBuilderV3Props = {
   firstAssignmentIntro?: string;
   editing?: AssignmentBuilderV3EditInitial;
   priorAssignmentCount?: number;
+  /** Exit tickets open their own builder instead (exit-ticket-grading-v2). */
+  exitTicketBuilderEnabled?: boolean;
+  /** AP History library entry to snapshot on create (read-only prompt). */
+  apHistoryLibraryEntryId?: string | null;
 };
 
 function strictnessHelper(level: GradingAssistantStrictnessLevel) {
@@ -175,6 +191,8 @@ export function AssignmentBuilderV3({
   firstAssignmentIntro,
   editing,
   priorAssignmentCount = 1,
+  exitTicketBuilderEnabled = false,
+  apHistoryLibraryEntryId = null,
 }: AssignmentBuilderV3Props) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -200,8 +218,16 @@ export function AssignmentBuilderV3({
     editing?.assignmentTypeId ?? defaults.assignmentTypeId
   );
   const [classIds, setClassIds] = useState<string[]>(
-    isEdit ? [] : defaults.classIds.filter(Boolean)
+    isEdit ? (editing?.classIds ?? []) : defaults.classIds.filter(Boolean)
   );
+  // Which class the edit URLs point at. Taking that class off the assignment
+  // moves it to one that is still assigned.
+  const [activeClassId, setActiveClassId] = useState(editing?.classId ?? '');
+  // Older edit payloads carry labels only; those stay read-only.
+  const classesLocked =
+    isEdit &&
+    (Boolean(editing?.classesLocked) || editing?.classIds === undefined);
+  const classesEditable = !classesLocked;
   const [title, setTitle] = useState(editing?.title ?? defaults.title);
   const [prompt, setPrompt] = useState(editing?.prompt ?? defaults.prompt);
   const [dueAt, setDueAt] = useState(
@@ -241,9 +267,6 @@ export function AssignmentBuilderV3({
   const [tutorEnabled, setTutorEnabled] = useState(
     editing?.tutorEnabled ?? true
   );
-  const [grammarGradingEnabled, setGrammarGradingEnabled] = useState(
-    editing?.grammarGradingEnabled ?? true
-  );
   const [groupProjectEnabled, setGroupProjectEnabled] = useState(
     editing?.collaborationEnabled ?? false
   );
@@ -266,7 +289,15 @@ export function AssignmentBuilderV3({
     [classes, classIds]
   );
   const isExitTicket = isExitTicketAssignmentType(selectedType);
-  const gradesGrammar = Boolean(selectedType?.gradesGrammar);
+  // Picking Exit Ticket here opens the exit ticket builder on its own page
+  // (Brian, Nov 25), carrying the class the teacher started from.
+  const sendsToExitTicketBuilder =
+    exitTicketBuilderEnabled && isExitTicket && !isEdit;
+  useEffect(() => {
+    if (!sendsToExitTicketBuilder || !selectedType) return;
+    navigate(exitTicketBuilderHref(selectedType.id, classIds[0] ?? null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sendsToExitTicketBuilder, selectedType?.id]);
   const showGroupProjectToggle = assignmentBuilderV3ShowGroupProjectToggle({
     collaborationSupported: Boolean(selectedType?.collaborationSupported),
     isEdit,
@@ -308,27 +339,33 @@ export function AssignmentBuilderV3({
     createFetcher.data
   );
 
+  const titleValid = title.trim().length > 0;
+  const showTitleError = Boolean(formError === 'Add an assignment title.');
+
   const canCreate =
     !isEdit &&
     Boolean(assignmentTypeId) &&
     classIds.length > 0 &&
     prompt.trim().length > 0 &&
+    titleValid &&
     (!isExitTicket || prompt.trim().length > 0);
 
   const canSave =
     isEdit &&
     dirty &&
+    (classesLocked || classIds.length > 0) &&
     prompt.trim().length > 0 &&
+    titleValid &&
     (!isExitTicket || prompt.trim().length > 0);
 
   const tutorLocked = isEdit;
-  const grammarLocked = isEdit;
 
 
   useEffect(() => {
     const data = createFetcher.data;
     if (!data || createFetcher.state !== 'idle') return;
     if (data.success && data.nextStep?.url) {
+      celebrateAssignmentCreated();
       void navigate(data.nextStep.url);
       return;
     }
@@ -342,7 +379,10 @@ export function AssignmentBuilderV3({
       });
       setDirty(false);
       if (destination.kind === 'navigate' && destination.url.includes('firstAssignment=')) {
+        // The dashboard celebrates the first one, beside its class card.
         playYawp();
+      } else {
+        celebrateAssignmentCreated();
       }
       if (destination.kind === 'back') {
         void navigate(-1);
@@ -376,6 +416,8 @@ export function AssignmentBuilderV3({
     const data = updateFetcher.data;
     if (!data || updateFetcher.state !== 'idle') return;
     if (data.success) {
+      if (data.activeClassId) setActiveClassId(data.activeClassId);
+      if (data.classIds) setClassIds(data.classIds);
       setDirty(false);
       setSavedFlash(true);
       const t = window.setTimeout(() => setSavedFlash(false), 2000);
@@ -414,7 +456,7 @@ export function AssignmentBuilderV3({
     for (const id of classIds) {
       fd.append('classIds', id);
     }
-    if (title.trim()) fd.set('title', title.trim());
+    fd.set('title', title.trim());
     fd.set('prompt', prompt);
     fd.set('submitForGrade', submitForGrade ? 'true' : 'false');
     if (submitForGrade && pointValue.trim()) {
@@ -422,7 +464,8 @@ export function AssignmentBuilderV3({
     }
     fd.set('gradingAssistantStrictnessLevel', strictness);
     fd.set('tutorEnabled', tutorEnabled ? 'true' : 'false');
-    fd.set('grammarGradingEnabled', grammarGradingEnabled ? 'true' : 'false');
+    // Grammar and syntax grading is no longer a builder option: the rubric
+    // decides (Brian, 11/23). Nothing is sent, so the server records null.
     const collaborationEnabled = groupProjectEnabled;
     fd.set('collaborationEnabled', collaborationEnabled ? 'true' : 'false');
     if (collaborationEnabled) {
@@ -435,6 +478,9 @@ export function AssignmentBuilderV3({
     if (postAt) fd.set('postAt', postAt);
     if (dueAt) fd.set('dueAt', dueAt);
     if (pdfFile) fd.set('promptAttachment', pdfFile);
+    if (apHistoryLibraryEntryId?.trim()) {
+      fd.set('apHistoryLibraryEntryId', apHistoryLibraryEntryId.trim());
+    }
     return fd;
   }
 
@@ -444,7 +490,7 @@ export function AssignmentBuilderV3({
     fd.set('intent', 'update-assignment');
     fd.set('assignmentId', editing.assignmentId);
     fd.set('assignmentTypeId', assignmentTypeId);
-    if (title.trim()) fd.set('title', title.trim());
+    fd.set('title', title.trim());
     fd.set('prompt', prompt);
     fd.set('submitForGrade', submitForGrade ? 'true' : 'false');
     if (submitForGrade && pointValue.trim()) {
@@ -463,10 +509,20 @@ export function AssignmentBuilderV3({
     }
     if (removePdf) fd.set('removePromptAttachment', 'true');
     if (pdfFile) fd.set('promptAttachment', pdfFile);
+    if (classesEditable) {
+      fd.set('classChange', 'true');
+      for (const id of classIds) {
+        fd.append('classIds', id);
+      }
+    }
     return fd;
   }
 
   function handleCreate() {
+    if (!title.trim()) {
+      setFormError('Add an assignment title.');
+      return;
+    }
     if (!canCreate || teachingLoading) return;
     if (teachingLocked) {
       setLocalApprovalRequired(true);
@@ -483,11 +539,15 @@ export function AssignmentBuilderV3({
   }
 
   function handleSave() {
+    if (!title.trim()) {
+      setFormError('Add an assignment title.');
+      return;
+    }
     if (!canSave || !editing || teachingLocked || teachingLoading) return;
     setFormError(null);
     void updateFetcher.submit(buildUpdateFormData(), {
       method: 'post',
-      action: `/app/assignments/${editing.assignmentId}?classId=${editing.classId}`,
+      action: `/app/assignments/${editing.assignmentId}?classId=${activeClassId || editing.classId}`,
       encType: 'multipart/form-data',
     });
   }
@@ -500,7 +560,7 @@ export function AssignmentBuilderV3({
 
   const newAssignmentBackFallback = '/app/assignments';
   const breadcrumbHref = isEdit
-    ? `/app/assignments/${editing!.assignmentId}?classId=${editing!.classId}`
+    ? `/app/assignments/${editing!.assignmentId}?classId=${activeClassId || editing!.classId}`
     : newAssignmentBackFallback;
   const breadcrumbLabel = isEdit ? editing!.breadcrumbTitle : 'Back';
 
@@ -582,15 +642,15 @@ export function AssignmentBuilderV3({
 
           {isExitTicket ? (
             <p className="abv3-subcopy" style={{ marginTop: 16 }}>
-              Exit tickets use the dedicated builder in the assignment sheet for
-              now. Pick another type here, or create an exit ticket from My
+              Exit tickets use the dedicated builder on the Exit Ticket page.
+              Pick another type here, or open that type from Assignments or My
               Classes.
             </p>
           ) : null}
 
           <div className="abv3-fields">
             <div>
-              {isEdit ? (
+              {classesLocked ? (
                 <span className="abv3-field-label">Assign to</span>
               ) : (
                 <label htmlFor="abv3-class-input" className="abv3-field-label">
@@ -599,20 +659,21 @@ export function AssignmentBuilderV3({
               )}
               <div
                 id="abv3-class-input"
-                ref={!isEdit ? classPickerRef : undefined}
-                role={isEdit ? undefined : 'combobox'}
-                aria-expanded={isEdit ? undefined : classMenuOpen}
-                aria-haspopup={isEdit ? undefined : 'listbox'}
+                data-testid="abv3-class-input"
+                ref={classesEditable ? classPickerRef : undefined}
+                role={classesLocked ? undefined : 'combobox'}
+                aria-expanded={classesLocked ? undefined : classMenuOpen}
+                aria-haspopup={classesLocked ? undefined : 'listbox'}
                 className={cn(
                   'abv3-class-chips',
-                  isEdit && 'abv3-class-chips--locked'
+                  classesLocked && 'abv3-class-chips--locked'
                 )}
-                aria-disabled={isEdit ? true : undefined}
+                aria-disabled={classesLocked ? true : undefined}
                 onClick={() => {
-                  if (!isEdit) setClassMenuOpen((open) => !open);
+                  if (classesEditable) setClassMenuOpen((open) => !open);
                 }}
               >
-                {isEdit
+                {classesLocked
                   ? editing!.classLabels.map((label) => (
                       <span key={label} className="abv3-chip abv3-chip--locked">
                         {label}
@@ -638,7 +699,7 @@ export function AssignmentBuilderV3({
                         </span>
                       );
                     })}
-                {!isEdit && classIds.length > 0 ? (
+                {classesEditable && classIds.length > 0 ? (
                   remainingClassOptions.length === 0 ? (
                     <span className="abv3-class-empty-hint">No more classes</span>
                   ) : (
@@ -650,18 +711,18 @@ export function AssignmentBuilderV3({
                     position: 'absolute',
                     right: 12,
                     top: '50%',
-                    marginTop: isEdit ? -7 : -8,
+                    marginTop: classesLocked ? -7 : -8,
                     color: 'hsl(50 2.4% 36%)',
                     display: 'flex',
                   }}
                 >
-                  {isEdit ? (
+                  {classesLocked ? (
                     <Lock size={14} aria-hidden />
                   ) : (
                     <ChevronDown size={16} aria-hidden />
                   )}
                 </span>
-                {!isEdit && classMenuOpen ? (
+                {classesEditable && classMenuOpen ? (
                   <div className="abv3-class-menu">
                     {remainingClassOptions.length === 0 ? (
                       <p className="abv3-class-menu-empty">No more classes</p>
@@ -683,24 +744,41 @@ export function AssignmentBuilderV3({
                   </div>
                 ) : null}
               </div>
+              {isEdit && classesLocked && editing?.classesLocked ? (
+                <p className="abv3-field-label-muted mt-1.5 text-xs">
+                  A group project keeps the classes it was created for.
+                </p>
+              ) : null}
+              {isEdit && classesEditable && classIds.length === 0 ? (
+                <p className="abv3-field-label-muted mt-1.5 text-xs">
+                  Choose at least one class.
+                </p>
+              ) : null}
             </div>
 
             <div>
               <label htmlFor="abv3-title" className="abv3-field-label">
-                Title{' '}
-                <span className="abv3-field-label-muted">(optional)</span>
+                Title
               </label>
               <input
                 id="abv3-title"
                 type="text"
                 className="abv3-input"
                 value={title}
-                placeholder="e.g. Community Gardens — Prewriting"
+                required
+                aria-invalid={showTitleError || undefined}
+                placeholder="e.g. Class Starter 11/25"
                 onChange={(e) => {
                   setTitle(e.target.value);
+                  if (e.target.value.trim()) setFormError(null);
                   markDirty();
                 }}
               />
+              {showTitleError ? (
+                <p className="abv3-field-label-muted mt-1.5 text-xs text-destructive">
+                  Add an assignment title.
+                </p>
+              ) : null}
             </div>
 
             <div>
@@ -776,6 +854,8 @@ export function AssignmentBuilderV3({
                   <input
                     id="abv3-due"
                     type="date"
+                    min={CALENDAR_DATE_MIN}
+                    max={CALENDAR_DATE_MAX}
                     className={cn('abv3-input', 'abv3-input-with-icon')}
                     value={dueAt}
                     onChange={(e) => {
@@ -797,6 +877,8 @@ export function AssignmentBuilderV3({
                   <input
                     id="abv3-post"
                     type="date"
+                    min={CALENDAR_DATE_MIN}
+                    max={CALENDAR_DATE_MAX}
                     className={cn('abv3-input', 'abv3-input-with-icon')}
                     value={postAt}
                     onChange={(e) => {
@@ -904,19 +986,6 @@ export function AssignmentBuilderV3({
                   markDirty();
                 }}
               />
-              {gradesGrammar ? (
-                <Abv3Switch
-                  id="abv3-grammar"
-                  label="Grammar and syntax grading"
-                  description="Grading also scores grammar and syntax."
-                  checked={grammarGradingEnabled}
-                  disabled={grammarLocked}
-                  onChange={(v) => {
-                    setGrammarGradingEnabled(v);
-                    markDirty();
-                  }}
-                />
-              ) : null}
               {showGroupProjectToggle ? (
                 <Abv3Switch
                   id="abv3-group-project"

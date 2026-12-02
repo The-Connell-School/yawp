@@ -384,6 +384,10 @@ jobs:
         if: ${{ needs.paths.outputs.prisma == 'true' || needs.paths.outputs.code == 'true' }}
         run: bun test ./services/web-app/app/domain/free-tier/approval-flow.manual-review-team-contact.server.test.ts
 
+      - name: Free-tier operator approve on a held request (isolated prisma mocks)
+        if: ${{ needs.paths.outputs.prisma == 'true' || needs.paths.outputs.code == 'true' }}
+        run: bun test ./services/web-app/app/domain/free-tier/held-admin-approval.server.test.ts
+
       - name: 🧪 Free-tier operator cap denial persistence (isolated)
         if: ${{ needs.paths.outputs.prisma == 'true' || needs.paths.outputs.code == 'true' }}
         env:
@@ -440,7 +444,7 @@ jobs:
           ./services/web-app/app/utils/preview-access-rate-limit.server.test.ts
           ./services/web-app/app/utils/internal-free-tier-http.server.test.ts
           ./services/web-app/app/utils/mock-admin-environment.test.ts
-          $(find ./services/web-app/app/domain/free-tier -type f -name '*.test.ts' ! -name 'student-join.server.test.ts' ! -name 'inapp-usage.server.test.ts' ! -name 'monthly-policy.test.ts' ! -name 'locked-preview.server.test.ts' ! -name 'locked-preview-class-seed.defaults.test.ts' ! -name 'locked-preview-class-seed.remove.test.ts' ! -name 'teaching-access-shell.server.test.ts' ! -name 'team-contact.server.test.ts' ! -name 'email.server.test.ts' ! -name 'staff-approval-follow-up.server.test.ts' ! -name 'demo-signup-admin-email.test.ts' ! -name 'admin-link-gate.server.test.ts' ! -name 'admin-approval-email-facts.test.ts' ! -name 'approval-flow-pass1-send.test.ts' ! -name 'approval-flow.suppress-email.server.test.ts' ! -name 'approval-flow.manual-review-team-contact.server.test.ts' ! -name 'application-id-opaque-hash-verified.test.ts' ! -name 'admin-token-s9a-actions.test.ts' ! -name 'service.create-token-idempotency.test.ts' ! -name 'site-license-how-to-teach.server.test.ts' ! -name 'posthog-*.test.ts' ! -name 'service.analytics.server.test.ts' ! -name 'public-onboarding.route.test.ts' ! -name 'provision.analytics.server.test.ts' ! -name '*.integration.test.ts')
+          $(find ./services/web-app/app/domain/free-tier -type f -name '*.test.ts' ! -name 'student-join.server.test.ts' ! -name 'inapp-usage.server.test.ts' ! -name 'monthly-policy.test.ts' ! -name 'locked-preview.server.test.ts' ! -name 'locked-preview-class-seed.defaults.test.ts' ! -name 'locked-preview-class-seed.remove.test.ts' ! -name 'teaching-access-shell.server.test.ts' ! -name 'team-contact.server.test.ts' ! -name 'email.server.test.ts' ! -name 'staff-approval-follow-up.server.test.ts' ! -name 'demo-signup-admin-email.test.ts' ! -name 'admin-link-gate.server.test.ts' ! -name 'admin-approval-email-facts.test.ts' ! -name 'approval-flow-pass1-send.test.ts' ! -name 'approval-flow.suppress-email.server.test.ts' ! -name 'approval-flow.manual-review-team-contact.server.test.ts' ! -name 'held-admin-approval.server.test.ts' ! -name 'application-id-opaque-hash-verified.test.ts' ! -name 'admin-token-s9a-actions.test.ts' ! -name 'service.create-token-idempotency.test.ts' ! -name 'site-license-how-to-teach.server.test.ts' ! -name 'admin-approval-undeliverable.server.test.ts' ! -name 'posthog-*.test.ts' ! -name 'service.analytics.server.test.ts' ! -name 'public-onboarding.route.test.ts' ! -name 'provision.analytics.server.test.ts' ! -name '*.integration.test.ts')
           ./services/web-app/app/routes/app/sidebar-nav.reporter.test.ts
           ./packages/prisma/preview-access-code.free-classroom.test.ts
           ./packages/prisma/scripts/preview-seats.test.ts
@@ -471,6 +475,18 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/yawp_migration_ci
         run: bun test ./services/web-app/app/domain/free-tier/site-license-how-to-teach.server.test.ts
+
+      - name: Administrator approval bounce notices (isolated mocks)
+        if: ${{ needs.paths.outputs.prisma == 'true' || needs.paths.outputs.code == 'true' }}
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/yawp_migration_ci
+        run: bun test ./services/web-app/app/domain/free-tier/admin-approval-undeliverable.server.test.ts
+
+      - name: Approval delivery job endpoint (isolated mocks)
+        if: ${{ needs.paths.outputs.prisma == 'true' || needs.paths.outputs.code == 'true' }}
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/yawp_migration_ci
+        run: bun test ./services/web-app/app/routes/api.jobs.approval-delivery/route.test.ts
 
       - name: Locked preview sample grading defaults (isolated mocks)
         if: ${{ needs.paths.outputs.prisma == 'true' || needs.paths.outputs.code == 'true' }}
@@ -1132,9 +1148,11 @@ jobs:
             app/routes/free-tier/AdminApprovalStates.test.tsx \
             app/routes/free._index/route.action.test.ts \
             app/routes/free._index/LegalLinks.test.tsx \
+            app/routes/free._index/route.signup-width.test.tsx \
+            app/components/what-is-yawp-link.test.tsx \
+            app/components/unified-signon/unified-signon.test.tsx \
             app/routes/privacy/route.test.tsx \
             app/routes/terms/route.test.tsx \
-            app/routes/free._index/route.denial.test.tsx \
             app/utils/free-tier/free-tier-feature-gate.server.test.ts \
             app/domain/feature-flags/is-free-tier-enabled.server.test.ts \
             app/routes/auth.login/route.test.tsx \
@@ -1157,6 +1175,10 @@ jobs:
             'app/routes/app.my-classes.$classId_.assignments.$assignmentId/class-insights-panel.test.tsx' \
             'app/routes/app.assignments.$assignmentId._index/route.test.ts' \
             'app/routes/app.my-classes.$classId/route.test.ts' \
+            app/utils/assignment-deployment.server.test.ts \
+            app/utils/class-art.test.ts \
+            app/utils/class-art-distinct.test.ts \
+            app/utils/class-art-assignment.server.test.ts \
             'app/routes/app.my-classes.$classId/class-assignments-tab.test.tsx' \
             app/utils/group-by-assignment-type.test.ts \
             app/components/collapsible-group-section.test.tsx \
@@ -1502,6 +1524,7 @@ jobs:
 
       - name: 🧹 Prune Playwright browsers cache
         if: ${{ steps.playwright-cache.outputs.cache-hit != 'true' && matrix.shard == 1 }}
+        working-directory: services/web-app
         run: bash ../../scripts/ci/prune-playwright-browser-cache.sh
 
       - name: 💾 Save Playwright browsers cache

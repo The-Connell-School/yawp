@@ -18,11 +18,10 @@ import { RATE_LIMITS } from '~/config/rate-limits';
 import { enforceUnauthByIpAndTarget } from '~/utils/rate-limit.server';
 import { z } from 'zod';
 import { readBoundedText } from '~/utils/bounded-body.server';
-import { isBelowHsGrade } from '~/domain/free-tier/grade-gate';
 import { isPublicOnboardingV2Enabled, isSupportedSignupGrade } from '~/domain/free-tier/public-onboarding.server';
 import { normalizeEmail } from '~/domain/free-tier/service.server';
 import { sendBelowHsTeamContact } from '~/domain/free-tier/team-contact.server';
-import { FreeTierWelcomeCard, FreeTierNameField, FreeTierSubmissionCard, FreeTierBelowHighSchoolCard, FreeTierGradeField } from './WelcomePresentation';
+import { FreeTierWelcomeCard, FreeTierNameField, FreeTierSubmissionCard, FreeTierGradeField } from './WelcomePresentation';
 import {
   FreeTierAuthCard,
   FreeTierButton,
@@ -33,18 +32,23 @@ import { useState } from 'react';
 import { CircleCheck, CircleAlert, Mail } from 'lucide-react';
 import { requireFreeTierEnabled } from '~/utils/free-tier/free-tier-feature-gate.server';
 import { FreeTierDevPrefillApplier } from './free-tier-dev-prefill-applier';
+import { WhatIsYawpLink } from '~/components/what-is-yawp-link';
+import { signupSourceFromParam } from '~/domain/free-tier/signup-source';
 
 export async function loader({ request }: LoaderFunctionArgs) {
   await requireFreeTierEnabled();
   const onboardingV2 = await isPublicOnboardingV2Enabled();
   const url = new URL(request.url);
   const token = url.searchParams.get('t')?.trim();
+  // ?src= is only for the open waitlist. An event token (?t=) keeps its own source.
+  const signupSource = token ? null : signupSourceFromParam(url.searchParams.get('src'));
   if (!token)
     return {
       onboardingV2,
       mode: 'waitlist' as const,
       tokenValid: null,
       linkClosed: false as const,
+      signupSource,
     };
   const cookie = await readOrMintScanDedupeCookie(request);
   const row = await findAcquisitionTokenByCredential(token);
@@ -61,12 +65,20 @@ export async function loader({ request }: LoaderFunctionArgs) {
     (validity.reason === 'disabled' ||
       validity.reason === 'expired' ||
       validity.reason === 'exhausted');
-  const payload = {
+  // A closed link never blocks anyone: show the normal waitlist form instead.
+  const payload = linkClosed ? {
+    onboardingV2,
+    mode: 'waitlist' as const,
+    tokenValid: null,
+    linkClosed: false as const,
+    signupSource: null,
+  } : {
     onboardingV2,
     mode: 'token' as const,
     token,
     tokenValid: validity,
-    linkClosed,
+    linkClosed: false as const,
+    signupSource: null,
   };
   if (cookie.setCookie) {
     return data(payload, { headers: { 'Set-Cookie': cookie.setCookie } });
@@ -162,25 +174,14 @@ export async function action({ request }: ActionFunctionArgs) {
 
   if (onboardingV2) {
     // FormData.get must not silently accept a repeated field or a file value.
-    if (['name', 'email', 'schoolName', 'location', 'gradeLevel', 'token', 'intent'].some(key => formData.getAll(key).length > 1 || formData.get(key) instanceof File)) {
+    if (['name', 'email', 'schoolName', 'location', 'gradeLevel', 'token', 'intent', 'src'].some(key => formData.getAll(key).length > 1 || formData.get(key) instanceof File)) {
       return { ok: false, error: 'invalid' as const };
     }
     const parsed = formSchema.safeParse({ name: raw.name, email: raw.email, schoolName: raw.schoolName, location: raw.location, gradeLevel: raw.gradeLevel, middleName: raw.middleName });
     if (!parsed.success) return { ok: false, error: 'invalid' as const };
     if (!isSupportedSignupGrade(parsed.data.gradeLevel)) return { ok: false, error: 'invalid_grade' as const };
     Object.assign(raw, parsed.data);
-    if (isBelowHsGrade(parsed.data.gradeLevel)) {
-      if (intent === 'redeem' && !z.string().min(1).max(500).safeParse(raw.token).success) return { ok: false, error: 'invalid' as const };
-      const result = await (await import('~/domain/free-tier/grade-gate.server')).recordBelowHsDecline({ ...parsed.data, ...(intent === 'redeem' ? { token: raw.token } : {}) });
-      if (!result.ok) return { ok: false, error: 'invalid' as const };
-      const application = await (await import('~/utils/db.server')).prisma.freeTierApplication.findUnique({
-        where: { email: normalizeEmail(parsed.data.email) },
-        select: { id: true },
-      });
-      return application?.id
-        ? { ok: true as const, declined: true as const, applicationId: application.id }
-        : { ok: true as const, declined: true as const };
-    }
+    // Every grade (K–12) joins the waitlist; admins approve from the queue.
   }
 
   if (intent === 'redeem') {
@@ -196,7 +197,14 @@ export async function action({ request }: ActionFunctionArgs) {
       .safeParse(raw);
     if (!parsed.success) return { ok: false, error: 'invalid' as const };
     const result = await redeemToken(parsed.data, { scanDedupeCookie: await readScanDedupeCookie(request), ...(onboardingV2 ? { onboardingV2: true } : {}) });
-    if (!result.ok) return { ok: false, error: result.reason };
+    if (!result.ok) {
+      // A closed, unknown or capped link never blocks anyone: fall back to the
+      // normal waitlist (create-only, pending admin approval).
+      const { token: _token, ...applicant } = parsed.data;
+      if (onboardingV2) await submitWaitlist(applicant, { onboardingV2: true });
+      else await submitWaitlist(applicant);
+      return { ok: true as const };
+    }
     if (result.bypassWaitlist) {
       const { sendReleaseEmailsForApplicationIds } =
         await import('~/domain/free-tier/approval-flow.server');
@@ -224,8 +232,10 @@ export async function action({ request }: ActionFunctionArgs) {
     middleName: raw.middleName,
   });
   if (!parsed.success) return { ok: false, error: 'invalid' as const };
-  if (onboardingV2) await submitWaitlist(parsed.data, { onboardingV2: true });
-  else await submitWaitlist(parsed.data);
+  const signupSource = signupSourceFromParam(String(formData.get('src') ?? ''));
+  const applicant = signupSource ? { ...parsed.data, src: signupSource } : parsed.data;
+  if (onboardingV2) await submitWaitlist(applicant, { onboardingV2: true });
+  else await submitWaitlist(applicant);
   return { ok: true as const };
 }
 
@@ -238,17 +248,6 @@ export default function FreeTierLandingRoute() {
     ? freeTierSubmitSuccessCopy({ ...fetcher.data, email: submittedEmail })
     : null;
 
-  if (fetcher.data?.ok && 'declined' in fetcher.data && fetcher.data.declined) {
-    return (
-      <FreeTierBelowHighSchoolCard
-        applicationId={
-          'applicationId' in fetcher.data && typeof fetcher.data.applicationId === 'string'
-            ? fetcher.data.applicationId
-            : ''
-        }
-      />
-    );
-  }
   if (data.onboardingV2 && submitted) return <FreeTierSubmissionCard onboardingV2 bypassWaitlist={!!(fetcher.data && 'bypassWaitlist' in fetcher.data && fetcher.data.bypassWaitlist)} email={submittedEmail} />;
 
   const title = data.mode === 'token' && data.linkClosed
@@ -258,6 +257,13 @@ export default function FreeTierLandingRoute() {
     ? undefined
     : data.mode === 'token' ? 'Sign up below to start your free Yawp! classroom.'
     : 'Join the waitlist. We let teachers in a group at a time.';
+
+  const showRegistrationBox = !submitted && !(data.mode === 'token' && data.linkClosed);
+  const whatIsYawpLink = showRegistrationBox ? (
+    <p className="text-center text-sm">
+      <WhatIsYawpLink className="underline underline-offset-2" />
+    </p>
+  ) : undefined;
 
   const contents = (
     <>
@@ -288,6 +294,9 @@ export default function FreeTierLandingRoute() {
           />
           {data.mode === 'token' && data.token ? (
             <input type="hidden" name="token" value={data.token} />
+          ) : null}
+          {data.signupSource ? (
+            <input type="hidden" name="src" value={data.signupSource} />
           ) : null}
           <input
             type="text"
@@ -325,22 +334,6 @@ export default function FreeTierLandingRoute() {
               Too many attempts. Please wait and try again.
             </p>
           ) : null}
-          {fetcher.data?.ok === false &&
-          fetcher.data.error === 'cap_reached' ? (
-            <p className="text-sm text-destructive" role="alert">
-              This free classroom event is full.
-            </p>
-          ) : null}
-          {fetcher.data?.ok === false &&
-          fetcher.data.error === 'budget_exceeded' ? (
-            <p className="text-sm text-destructive" role="alert">
-              This event link is paused because the current free-tier budget has been reached.
-            </p>
-          ) : null}
-          {fetcher.data?.ok === false &&
-          (fetcher.data.error === 'cap_reached' || fetcher.data.error === 'budget_exceeded') ? (
-            <a href="/free" className="text-sm underline">Join the waitlist</a>
-          ) : null}
           {data.onboardingV2 && fetcher.data?.ok === false && fetcher.data.error === 'invalid' ? <p role="alert" className="text-sm text-destructive">We couldn’t save your details. Check the form and try again.</p> : null}
           <FreeTierButton type="submit" disabled={data.onboardingV2 && fetcher.state !== 'idle'}>
             {data.mode === 'token' ? 'Continue' : 'Join the waitlist'}
@@ -351,14 +344,14 @@ export default function FreeTierLandingRoute() {
   );
   if (data.onboardingV2 && !submitted && !(data.mode === 'token' && data.linkClosed)) {
     return (
-      <FreeTierWelcomeCard onboardingV2 eventLink={data.mode === 'token'}>
+      <FreeTierWelcomeCard onboardingV2 eventLink={data.mode === 'token'} aboveCard={whatIsYawpLink}>
         <FreeTierDevPrefillApplier />
         {contents}
       </FreeTierWelcomeCard>
     );
   }
   return (
-    <FreeTierAuthCard status={submitted || (data.mode === 'token' && data.linkClosed)} title={title} subtitle={subtitle} icon={data.mode === 'token' && data.linkClosed ? <CircleAlert /> : submitted ? (fetcher.data && 'bypassWaitlist' in fetcher.data && fetcher.data.bypassWaitlist ? <Mail /> : <CircleCheck />) : undefined}>
+    <FreeTierAuthCard aboveCard={whatIsYawpLink} status={submitted || (data.mode === 'token' && data.linkClosed)} title={title} subtitle={subtitle} icon={data.mode === 'token' && data.linkClosed ? <CircleAlert /> : submitted ? (fetcher.data && 'bypassWaitlist' in fetcher.data && fetcher.data.bypassWaitlist ? <Mail /> : <CircleCheck />) : undefined}>
       {!submitted && !(data.mode === 'token' && data.linkClosed) ? (
         <FreeTierDevPrefillApplier />
       ) : null}

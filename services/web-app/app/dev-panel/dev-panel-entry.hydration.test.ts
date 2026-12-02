@@ -11,4 +11,11 @@ describe('DevPanelMount hydration', () => {
       /import\s+\{[^}]*DevPanelMount[^}]*\}\s+from\s+['"]\.\/dev-panel-mount['"]/
     );
   });
+
+  test('does not server-render the lazy boundary, so root updates cannot hit it mid-hydration', () => {
+    const source = readFileSync(join(import.meta.dir, 'dev-panel-entry.tsx'), 'utf8');
+    expect(source).toMatch(/useState\(false\)/);
+    expect(source).toMatch(/useEffect\(\(\) => \{\s*setHydrated\(true\);/);
+    expect(source).toContain('if (!hydrated) return null;');
+  });
 });

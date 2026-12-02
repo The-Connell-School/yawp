@@ -28,6 +28,7 @@ import { autoArrangeNewAssignment } from '~/domain/collaboration/auto-arrange.se
 import { groupSetupNextStep } from '~/domain/collaboration/next-step';
 import { createAssignmentDeployedToClasses } from '~/utils/assignment-deployment.server';
 import { formatClassLabel } from '~/utils/class-display';
+import { parseCalendarDate } from '~/utils/calendar-date';
 import { FreeClassroomAssignmentQuotaError } from '~/utils/assignment-quota.server';
 import { requireMembership, requireUserId } from '~/utils/auth.server';
 import { prisma } from '~/utils/db.server';
@@ -104,8 +105,16 @@ export async function action({ request }: ActionFunctionArgs) {
     formData.get('apHistoryLibraryEntryId')?.toString() ?? '';
   const strictnessRaw = formData.get('gradingAssistantStrictnessLevel');
 
-  const title = titleRaw.trim() || null;
   const prompt = promptRaw.trim();
+  const parsedTitle = (await import('~/utils/assignment-title-validation'))
+    .parseRequiredAssignmentTitle(titleRaw);
+  if (!parsedTitle.ok) {
+    return dataResponse(
+      { success: false, message: parsedTitle.message },
+      { status: 400 }
+    );
+  }
+  const title = parsedTitle.title;
   const apHistoryLibraryEntryId = apHistoryLibraryEntryIdRaw.trim();
   const gradingAssistantStrictnessLevel = strictnessRaw
     ? parseGradingAssistantStrictnessLevel(strictnessRaw)
@@ -169,24 +178,36 @@ export async function action({ request }: ActionFunctionArgs) {
   const postAtRaw = formData.get('postAt')?.toString()?.trim() ?? '';
   const dueAtRaw = formData.get('dueAt')?.toString()?.trim() ?? '';
   if (postAtRaw) {
-    const parsed = new Date(postAtRaw);
-    if (Number.isNaN(parsed.getTime())) {
+    const parsed = parseCalendarDate(postAtRaw);
+    if (!parsed.ok) {
       return dataResponse(
-        { success: false, message: 'The post date is invalid.' },
+        {
+          success: false,
+          message:
+            parsed.message === 'The date is invalid.'
+              ? 'The post date is invalid.'
+              : parsed.message,
+        },
         { status: 400 }
       );
     }
-    postAt = parsed;
+    postAt = parsed.date;
   }
   if (dueAtRaw) {
-    const parsed = new Date(dueAtRaw);
-    if (Number.isNaN(parsed.getTime())) {
+    const parsed = parseCalendarDate(dueAtRaw);
+    if (!parsed.ok) {
       return dataResponse(
-        { success: false, message: 'The due date is invalid.' },
+        {
+          success: false,
+          message:
+            parsed.message === 'The date is invalid.'
+              ? 'The due date is invalid.'
+              : parsed.message,
+        },
         { status: 400 }
       );
     }
-    dueAt = parsed;
+    dueAt = parsed.date;
   }
 
   const classes = await prisma.class.findMany({

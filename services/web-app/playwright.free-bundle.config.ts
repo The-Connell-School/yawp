@@ -12,7 +12,10 @@ if (!['127.0.0.1', 'localhost'].includes(url.hostname))
   throw new Error('Local verification only');
 export default defineConfig({
   testDir: './e2e/tests',
-  testMatch: 'free-tier.assignment-choices.spec.ts',
+  testMatch: [
+    'free-tier.assignment-choices.spec.ts',
+    'free-tier.assignment-created-yawp.spec.ts',
+  ],
   workers: 1,
   retries: 0,
   timeout: 60000,

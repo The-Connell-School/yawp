@@ -20,9 +20,9 @@ partway through records nothing.
 
 ## Who sees it
 
-Teachers whose organization plan is `FREE_CLASSROOM`, and only while the
+Teachers and students whose organization plan is `FREE_CLASSROOM`, and only while the
 `free_tier` flag is on and the separate `guided-tours` flag is enabled for their organization. `guided-tours` defaults OFF on demo and production, with no deployment override. Nobody sees it during read-only impersonation. Paid
-accounts and students never do.
+accounts never do. Students get `student-home` on the dashboard and `student-document` on an assignment, not the teacher tours.
 
 ## Pages and steps
 
@@ -43,6 +43,7 @@ The tours are defined in `services/web-app/app/domain/guided-tours/tours.ts`:
 | `type-class-starter` | `/app/assignment-types/:id` (Class Starter) | New menu, how it works, prompt library, modules, your drafts |
 | `type-prewriting` | `/app/assignment-types/:id` (Prewriting) | New menu, modules, your drafts |
 | `type-thesis-statement` | `/app/assignment-types/:id` (Thesis Statement) | New menu, modules, your drafts |
+| `teacher-assignment` | `/app/assignments/:id` (not the `/app/assignments/new` creation form) | Header actions, student documents, class performance summary, prompt |
 | `document` | `/app/documents/:id` | Tutor, editor toolbar, comments, Submit, saved/history/print (Tour this page is in the ⋮ menu) |
 
 ### The first tour: the dashboard

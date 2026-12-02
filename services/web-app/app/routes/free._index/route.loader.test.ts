@@ -19,7 +19,9 @@ mock.module('~/domain/free-tier/service.server', () => ({
   checkTokenValidity,
   submitWaitlist: async () => ({ ok: true }),
   redeemToken: async () => ({ ok: false, reason: 'invalid' }),
-  waitlistInputSchema: { safeParse: () => ({ success: false }) },
+  waitlistInputSchema: {
+    safeParse: (value: unknown) => ({ success: true, data: value }),
+  },
 }));
 
 const readOrMintScanDedupeCookie = mock(async () => ({
@@ -94,5 +96,42 @@ describe('free._index loader', () => {
       dedupeCookie: 'fresh-dedupe-cookie',
       userAgent: null,
     });
+    expect((result as { data: { signupSource: string | null } }).data.signupSource).toBeNull();
+  });
+
+  test('linkedin and facebook src links stay on the waitlist and keep the source', async () => {
+    for (const src of ['linkedin', 'Facebook']) {
+      const result = await loader({
+        request: new Request(`https://yawp.school/free?src=${src}`),
+        params: {},
+        context: {},
+      } as never);
+      expect(result).toMatchObject({
+        mode: 'waitlist',
+        signupSource: src.toLowerCase(),
+      });
+    }
+    expect(recordAcquisitionTokenScan).not.toHaveBeenCalled();
+  });
+
+  test('an event token ignores src so the NCTE code is unchanged', async () => {
+    const result = await loader({
+      request: new Request('https://yawp.school/free?t=abc&src=linkedin'),
+      params: {},
+      context: {},
+    } as never);
+    expect(result).toMatchObject({
+      data: { mode: 'token', token: 'abc', signupSource: null },
+    });
+    expect(recordAcquisitionTokenScan).toHaveBeenCalledTimes(1);
+  });
+
+  test('an unknown src is not kept', async () => {
+    const result = await loader({
+      request: new Request('https://yawp.school/free?src=twitter'),
+      params: {},
+      context: {},
+    } as never);
+    expect(result).toMatchObject({ mode: 'waitlist', signupSource: null });
   });
 });

@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import {
   LANDING_PAGES,
@@ -48,6 +50,11 @@ describe('resolveLandingPageKey', () => {
     [{ title: ' short response ' }, 'daily-pages'],
     [{ title: 'AP History Essays', systemKey: 'ap_history_essay' }, 'ap-history'],
     [{ title: 'The 5-Paragraph Essay' }, 'five-paragraph-essay'],
+    [{ title: 'C-E-R', kind: 'claim_evidence_reasoning' }, 'cer-paragraph'],
+    [{ title: 'C-E-R' }, 'cer-paragraph'],
+    [{ title: ' The CER Paragraph ' }, 'cer-paragraph'],
+    // Brian's name for the type (Nov 24); the deploy seed now writes it.
+    [{ title: 'CER Paragraph' }, 'cer-paragraph'],
     [{ title: 'ACT Writing Section ' }, 'act-writing'],
     [{ title: 'Welcome to Yawp! ' }, 'welcome-to-yawp'],
   ] as const)('%o resolves to %s', (type, key) => {
@@ -197,11 +204,11 @@ describe("Brian's pages, word for word", () => {
     expect(page('prewriting').description).toEqual([
       {
         type: 'paragraph',
-        text: '**Step one of the critical essay writing process.** Start here, before students write a word of their essay.',
+        text: "**Step one of the Thesis-driven Essay writing process.** Start here, before students write a word of their essay. Note: This is a standalone pre-writing step for higher level essays. If you're teaching the 5-paragraph essay, the first module of that assignment type offers pre-writing specifically for that essay.",
       },
       {
         type: 'paragraph',
-        text: 'Pre-writing may be the most important (and most overlooked) part of the writing process. Most students skip straight from the prompt to the essay, and it shows. They end up sorting out their ideas in the essay itself, which can result in a big, hot, rambling mess. Pre-writing is where students figure out what they actually think about the topic or prompt...*before they write their essay.* We promise: the writing they do before the actual writing of their essays will greatly improve the quality of their finished products (and the quality of your reading/grading experience)!',
+        text: 'Pre-writing may be the most important (and most overlooked) part of the writing process. Most students skip straight from the prompt to the essay, and it shows. They end up sorting out their ideas in the essay itself, which can result in a big, hot, rambling mess. Pre-writing is where students figure out what they actually think about the topic or prompt...*before* they write their essay. We promise: the writing they do before the actual writing of their essays will greatly improve the quality of their finished products (and the quality of your reading/grading experience)!',
       },
     ]);
     expect(section('prewriting', 'when-to-use-it').heading).toBe('When to use it');
@@ -224,7 +231,7 @@ describe("Brian's pages, word for word", () => {
     const philosophy = section('prewriting', 'philosophy');
     expect(philosophy.heading).toBe('Yawp! philosophy on essay prompts');
     expect(paragraphs(philosophy.blocks)).toEqual([
-      "We've found that students write their best essays about something they actually care about, so many of our prompts are open on purpose and let students choose their own adventure within a topic. That's exactly what pre-writing is for. Still, some students and teachers prefer a tighter, more specific scope, and that's OK too! Either way, help students find their personal connection to the topic. If a student is stuck, send them to the emotional charge: what they loved, what grabbed them, what made them upset.",
+      "We've found that students write their best essays about something they actually care about, so many of our prompts (even those about literature or other source material) are open on purpose and let students choose their own adventure within a topic. That's exactly what pre-writing is for. Still, some students and teachers prefer a tighter, more specific scope, and that's OK too! Either way, help students find their personal connection to the topic. If a student is stuck, send them to the emotional charge: what they loved, what grabbed them, what made them upset, etc.",
     ]);
     // "Have your own prompt? Click New above…" is gone: How it works says it.
     // The library itself follows the boxes, with nothing loose above it.
@@ -236,7 +243,8 @@ describe("Brian's pages, word for word", () => {
     ]);
     const text = landingPagePlainText(page('prewriting'));
     expect(text).not.toContain('Have your own prompt');
-    expect(text).not.toContain('Note:');
+    // The old prompt-library note stays out (the description's own Note is Brian's, Nov 24).
+    expect(text).not.toContain("Note: We've found");
     expect(text).not.toContain('—');
     expect(page('prewriting').libraryNote).toBeNull();
     // Reuses the Thesis-Driven Essay library rather than building a new one.
@@ -245,8 +253,8 @@ describe("Brian's pages, word for word", () => {
 
   test('Thesis Statement', () => {
     expect(paragraphs(page('thesis-statement').description)).toEqual([
-      '**Step 2 of the Yawp! writing process.** Note: Before you ask students to write a thesis statement, we highly recommend letting them pre-write on your prompt (Step 1).',
-      "The classic three-part thesis of the five-paragraph essay is a great place to start with younger writers, and it's easy enough to teach. What we’re teaching here takes it to a higher level: a more complex thesis for a more complex essay. In one class period, students turn an observation and an analysis into one clear, arguable sentence. It's the heart of Yawp!'s Thesis-Driven Essay as a standalone assignment, so students can practice it with any text or topic.",
+      '**Step 2 of the Thesis-driven Essay process.** Note: Before you ask students to write a thesis statement, we highly recommend letting them pre-write on your prompt (Step 1).',
+      "You're familiar with the simpler three-part thesis of the five-paragraph essay. What we’re teaching here takes it to a higher level: a more complex thesis for a more complex essay. In one class period, students turn an observation and an analysis into one clear, arguable sentence. It's the heart of Yawp!'s Thesis-driven Essay as a standalone assignment, so students can practice it with any text or topic.",
     ]);
     expect(paragraphs(section('thesis-statement', 'when-to-use-it').blocks)).toEqual([
       'After students pre-write on a prompt and have found a specific focus for their essays, students use this assignment to develop complex, beautiful thesis statements that will drive their essays.',
@@ -319,7 +327,7 @@ describe('every page', () => {
       page(key).sections.flatMap((s) => s.blocks.map((b) => b.type));
     const withSteps = keys.filter((key) => blockTypes(key).includes('steps'));
     expect(withSteps.sort()).toEqual(
-      (['act-writing', 'five-paragraph-essay'] as LandingPageKey[]).sort()
+      (['act-writing', 'cer-paragraph', 'five-paragraph-essay'] as LandingPageKey[]).sort()
     );
     // Only the Thesis-Driven Essay has the course, with lesson plans and decks.
     expect(keys.filter((key) => blockTypes(key).includes('course'))).toEqual([
@@ -418,6 +426,7 @@ describe('Short Response (previously Daily Pages)', () => {
   test('a title a school chose, and every other page, is left alone', () => {
     expect(landingPageHeading('daily-pages', 'Friday Journal')).toBe('Friday Journal');
     expect(landingPageHeading('class-starter', 'Class Starter')).toBe('Class Starter');
+    expect(landingPageHeading('cer-paragraph', 'Science CER')).toBe('Science CER');
     expect(landingPageHeading(null, 'Daily Pages')).toBe('Daily Pages');
   });
 });
@@ -444,6 +453,23 @@ describe('landingPageFor (Brian, Nov 17)', () => {
     );
   });
 
+  test('with grading v2, the Exit Ticket landing says points, not the four-band scale', () => {
+    const how = landingPageFor('exit-ticket', {
+      exitTicketNoTutor: false,
+      exitTicketGradingV2: true,
+    }).sections.find((s) => s.id === 'how-it-works')!;
+    const text = paragraphs(how.blocks);
+    expect(text.some((t) => t.includes('an easy grade'))).toBe(false);
+    expect(text.some((t) => t.includes('whole points'))).toBe(true);
+    expect(text.some((t) => t.includes('not the old four-band Understanding scale'))).toBe(
+      true
+    );
+    // The static landing (flag off) is unchanged, and still short.
+    expect(landingPageFor('exit-ticket', { exitTicketNoTutor: false })).toBe(
+      LANDING_PAGES['exit-ticket']
+    );
+  });
+
   test('every other page is unchanged either way', () => {
     expect(landingPageFor('daily-pages', { exitTicketNoTutor: true })).toBe(
       LANDING_PAGES['daily-pages']
@@ -454,26 +480,43 @@ describe('landingPageFor (Brian, Nov 17)', () => {
 describe('5-Paragraph Essay How to Teach It (Brian, Nov 17)', () => {
   const howToTeach = () => section('five-paragraph-essay', 'how-to-teach-it');
 
-  test('keeps the heading and opens with his note, word for word', () => {
+  test('keeps the heading and opens with his note, then How long, word for word', () => {
     expect(howToTeach().heading).toBe('How to Teach It');
-    expect(paragraphs(howToTeach().blocks).slice(0, 2)).toEqual([
+    expect(paragraphs(howToTeach().blocks)).toEqual([
       'Most English teachers already have a way of teaching the five-paragraph essay, and Yawp! is built to work alongside yours. As you teach the process, students work through the steps below in their documents, and the Yawp! Tutor coaches them through each one: pre-writing, a three-point thesis, an introduction, three body paragraphs, a conclusion, a title, and a final review.',
-      'New to this essay, or want fresh slides and ideas on how to teach it? Head to the Lesson Planner and ask it to build you a lesson on pre-writing, body paragraphs, or the whole 5-paragraph essay.',
+      '**How long.** Plan on 5 to 7 class periods if students are writing in class (which we support and recommend!). Most students finish one or two modules a day.',
     ]);
   });
 
-  test('"Lesson Planner" in the second paragraph is the planner link', () => {
-    const block = howToTeach().blocks[1]!;
-    expect(block.type).toBe('paragraph');
-    if (block.type !== 'paragraph') return;
-    expect(block.plannerLink).toBe('Lesson Planner');
-    expect(block.text).toContain(block.plannerLink!);
+  test('the student grading rubric downloads as an editable Word file right above the modules (Brian, Nov 25)', () => {
+    const blocks = howToTeach().blocks;
+    const index = blocks.findIndex((b) => b.type === 'download');
+    expect(blocks[index + 1]!.type).toBe('steps');
+    const rubric = blocks[index]!;
+    if (rubric.type !== 'download') throw new Error('no rubric');
+    expect(rubric).toEqual({
+      type: 'download',
+      label: 'Grading rubric',
+      href: '/courses/five-paragraph-essay/five-paragraph-essay-student-rubric.docx',
+      fileName: 'Yawp! 5-Paragraph Essay Student Rubric.docx',
+    });
+    const file = readFileSync(join(import.meta.dir, '../../../../public', rubric.href));
+    // A .docx is a zip.
+    expect(file.subarray(0, 2).toString('latin1')).toBe('PK');
   });
 
-  test('the note leads straight into the steps; the old intro lines are gone', () => {
+  test('does not mention the Lesson Planner', () => {
+    const text = landingPagePlainText(page('five-paragraph-essay'));
+    expect(text).not.toMatch(/Lesson Planner/i);
+    expect(
+      howToTeach().blocks.some((b) => b.type === 'paragraph' && b.plannerLink)
+    ).toBe(false);
+  });
+
+  test('the note and How long lead into the rubric and the steps; the old intro lines are gone', () => {
     const blocks = howToTeach().blocks;
-    expect(blocks.map((b) => b.type)).toEqual(['paragraph', 'paragraph', 'steps']);
-    const steps = blocks[2]!;
+    expect(blocks.map((b) => b.type)).toEqual(['paragraph', 'paragraph', 'download', 'steps']);
+    const steps = blocks[3]!;
     expect(steps.type === 'steps' && steps.lead).toBeFalsy();
     const text = landingPagePlainText(page('five-paragraph-essay'));
     expect(text).not.toContain('Teach the steps below in order.');
@@ -528,5 +571,86 @@ describe('5-Paragraph Essay How to Teach It (Brian, Nov 17)', () => {
     const act = section('act-writing', 'how-to-teach-it').blocks.find((b) => b.type === 'steps');
     if (!act || act.type !== 'steps') throw new Error('no steps');
     expect(stepDescription(act, 'Introduction')).toBeNull();
+  });
+});
+
+describe('The CER Paragraph (Brian, Nov 24)', () => {
+  const howToTeach = () => section('cer-paragraph', 'how-to-teach-it');
+  const howItWorks = () => section('cer-paragraph', 'how-it-works');
+
+  test('the heading reads The CER Paragraph while the type is still titled C-E-R', () => {
+    expect(landingPageHeading('cer-paragraph', 'C-E-R')).toBe('The CER Paragraph');
+    expect(landingPageHeading('cer-paragraph', ' c-e-r ')).toBe('The CER Paragraph');
+    expect(landingPageHeading('cer-paragraph', 'CER Paragraph')).toBe('The CER Paragraph');
+    expect(landingPageHeading('cer-paragraph', 'The CER Paragraph')).toBe(
+      'The CER Paragraph'
+    );
+  });
+
+  test('the description is his, word for word', () => {
+    expect(paragraphs(page('cer-paragraph').description)).toEqual([
+      "The CER paragraph teaches students to argue from evidence in one focused paragraph. Your school may call it something else: CEA (Claim, Evidence, Analysis), ACE (Answer, Cite, Explain), RACE/RACES (Restate, Answer, Cite, Explain, Summarize), or PEEL (Point, Evidence, Explain, Link). Whether you're ACEing, RACEing, or PEELing, the idea is the same: students take a position, support it with evidence, and explain how that evidence proves their point. Every analytical essay is built from paragraphs like this one, and it works in any subject: a short response in English, a lab conclusion in science, or a document question in history.",
+    ]);
+  });
+
+  test('How to Teach It is his note, then the four modules, and never mentions the Lesson Planner', () => {
+    expect(howToTeach().heading).toBe('How to Teach It');
+    expect(paragraphs(howToTeach().blocks)).toEqual([
+      'Whatever your school calls this paragraph, Yawp! is built to work alongside the way you already teach it. Students write the paragraph one part at a time in their documents, and the Yawp! Tutor coaches them through each part: the claim, the evidence, the reasoning, and a final wrap-up. If your version asks for more than one piece of evidence, students repeat the evidence and reasoning steps before they finish.',
+    ]);
+    expect(howToTeach().blocks.map((b) => b.type)).toEqual(['paragraph', 'steps']);
+    expect(landingPagePlainText(page('cer-paragraph'))).not.toMatch(/Lesson Planner/i);
+  });
+
+  const steps = () => {
+    const block = howToTeach().blocks.find((b) => b.type === 'steps');
+    if (!block || block.type !== 'steps') throw new Error('no steps');
+    return block;
+  };
+  const describeCer = (title: string) => stepDescription(steps(), title);
+
+  test.each([
+    [
+      'Claim',
+      'Students break down the question and write a claim: one sentence that answers the question and takes a position. The Tutor helps them see what the question is really asking. Then it checks that the claim answers the question, takes a position, and can be proven.',
+    ],
+    [
+      'Evidence',
+      'Students find the one piece of evidence that best proves their claim. When the question is about a text, the Tutor helps them pick the strongest line, trim it, put the exact words in quotation marks, and set it up for the reader. When the question is open, the Tutor pushes for a specific fact, number, example, or observation someone could check.',
+    ],
+    [
+      'Reasoning',
+      "This is the heart of the paragraph, and it's often the hardest part for students. As students explain how their evidence proves their claim, the Tutor teaches them specific moves for getting it right. If your question asks for two pieces of evidence, students do evidence and reasoning a second time in this step.",
+    ],
+    [
+      'Wrap It Up / Clean It Up',
+      'Wrap It Up: students add a closing sentence, and the Tutor checks that every part of the paragraph is there. Clean It Up: the Tutor points out grammar and spelling errors and teaches students how to fix them. It never makes the corrections for them.',
+    ],
+    [
+      'Wrap It Up & Clean It Up',
+      'Wrap It Up: students add a closing sentence, and the Tutor checks that every part of the paragraph is there. Clean It Up: the Tutor points out grammar and spelling errors and teaches students how to fix them. It never makes the corrections for them.',
+    ],
+  ] as const)('%s gets its description, word for word', (title, text) => {
+    expect(describeCer(title)).toBe(text);
+  });
+
+  test('a module it has no description for gets none', () => {
+    expect(describeCer('C-E-R')).toBeNull();
+    expect(describeCer('Claim-Evidence-Reasoning')).toBeNull();
+    expect(describeCer('Introduction')).toBeNull();
+  });
+
+  test('How it works uses the same bold lead-ins as the 5-Paragraph Essay, word for word', () => {
+    expect(howItWorks().heading).toBe('How it works');
+    expect(paragraphs(howItWorks().blocks)).toEqual([
+      'Click **New** above and write your question or prompt. It can be about a text, a lab, a primary source, or any question that needs an argument.',
+      "**Tutor on or off?** With the Tutor on, students get feedback at every step: questions that push their thinking and help them see what's missing. It will never write for them. Turn it off if you want to see how students do on their own.",
+      '**Grading follows the rubric.** When students submit, the Grading Assistant scores the paragraph and drafts feedback. You review it, change anything you like, and release the grade.',
+    ]);
+    expect(page('cer-paragraph').sections.map((s) => s.id)).toEqual([
+      'how-to-teach-it',
+      'how-it-works',
+    ]);
+    expect(page('cer-paragraph').library).toBeNull();
   });
 });

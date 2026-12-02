@@ -23,7 +23,6 @@ test('preparation, resend and logout actions stay available while app reads are 
   }
   for (const path of ['/app/free-tier/onboarding', '/app/free-tier/pending', '/auth/logout'])
     expect(isLockedPreviewRequestAllowed('POST', path)).toBe(true);
-  expect(isLockedPreviewRequestAllowed('POST', '/app/assignments/new')).toBe(true);
 });
 
 test('crafted requests cannot mutate teaching routes or resource APIs', () => {
@@ -52,4 +51,11 @@ test('only the exact tour POST enters its own eligibility and intent checks', ()
   for (const method of ['GET', 'HEAD', 'PUT', 'PATCH', 'DELETE'])
     expect(isLockedPreviewRequestAllowed(method, '/api/guided-tours')).toBe(false);
   expect(isLockedPreviewRequestAllowed('POST', '/api/guided-tours/anything')).toBe(false);
+});
+
+test('paste alerts stay available while browsing before approval', () => {
+  expect(isLockedPreviewRequestAllowed('POST', '/api/paste-alert')).toBe(true);
+  for (const method of ['GET', 'HEAD', 'PUT', 'PATCH', 'DELETE']) {
+    expect(isLockedPreviewRequestAllowed(method, '/api/paste-alert')).toBe(false);
+  }
 });

@@ -31,6 +31,9 @@ export const TOUR_IDS = [
   'type-claim-evidence-reasoning',
   'document',
   'teacher-assignment',
+  'grading-assistant',
+  'student-home',
+  'student-document',
   /** Turning off automatic welcome cards on every page; manual replay stays on. */
   'auto-welcome-suppressed',
 ] as const;
@@ -53,7 +56,8 @@ export type TourIcon =
   | 'planner'
   | 'organization'
   | 'assignment-type'
-  | 'document';
+  | 'document'
+  | 'grading';
 
 export type TourCardSide = 'top' | 'right' | 'bottom' | 'left';
 
@@ -64,8 +68,17 @@ export type TourStep = {
   also?: readonly string[];
   title: string;
   body: string;
-  /** Pin the card to one side of the highlight. */
+  /**
+   * The side of the highlight the card should go on. Only a preference: when
+   * the card would not fit there, it goes on a side it fits on.
+   */
   side?: TourCardSide;
+  /**
+   * Which highlighted element (`target` or one of `also`) the card attaches
+   * to. Defaults to `target`. Useful when `target` is a tall panel with no
+   * room above or below it.
+   */
+  cardAt?: string;
 };
 
 export type PageTour = {
@@ -103,6 +116,9 @@ const DOCUMENT_TOUR: PageTour = {
     {
       target: 'doc-comments',
       also: ['doc-comment-button'],
+      // The Comments panel runs the full height of the page, so the card
+      // hangs below the toolbar button instead.
+      cardAt: 'doc-comment-button',
       title: 'Comments',
       body: 'Highlight any text, then click the comment button in the toolbar to leave a comment. Comments on the writing collect here.',
       side: 'bottom',
@@ -393,7 +409,8 @@ const TOURS: Record<TourId, PageTour> = {
       {
         target: 'type-new',
         title: 'Make one',
-        body: 'New → Assignment gives it to your class. Use these assignments to help students practice and develop their own ideas.',
+        // Brian, Nov 27.
+        body: 'Click New → Assignment to create a prompt that will get students thinking at the start of class.',
       },
       {
         target: 'type-directions',
@@ -422,8 +439,9 @@ const TOURS: Record<TourId, PageTour> = {
     steps: [
       {
         target: 'type-new',
-        title: 'Make one',
-        body: 'New → Assignment gives it to your class. Use these assignments to help students practice and develop their own ideas.',
+        // Matches the Thesis Statement tour's first step (Brian, 11/27).
+        title: 'Make an assignment',
+        body: 'Click New → Assignment to give students room to explore the topic alongside the Yawp! Tutor and discover what they really think before they write.',
       },
       {
         target: 'type-how-to-teach',
@@ -534,6 +552,49 @@ const TOURS: Record<TourId, PageTour> = {
       },
     ],
   },
+  'grading-assistant': {
+    id: 'grading-assistant',
+    welcome: {
+      title: 'Grading Assistant',
+      body: "Your Grading Assistant can take a first pass at this student's writing. Here is how to check its work and send it back.",
+      icon: 'grading',
+    },
+    steps: [
+      {
+        target: 'grading-assistant',
+        title: 'Grading Assistant',
+        body: 'Click here and your assistant scores each rubric row and drafts feedback. The arrow sets how strict it grades. Students see nothing until you release it.',
+      },
+      {
+        target: 'grading-total-points',
+        title: 'Total points',
+        body: 'Your assistant suggests a total. Type over it if you see the writing differently.',
+      },
+      {
+        target: 'grading-overall-feedback',
+        title: 'Overall Feedback',
+        body: 'This is the note your student reads first. Keep the suggestion, edit it, or write your own.',
+      },
+      {
+        target: 'grading-rubric',
+        title: 'Rubric',
+        body: 'Open a row to see the suggested score and comment for it. Change either one.',
+      },
+      {
+        target: 'grading-essay',
+        also: ['grading-comments'],
+        title: 'Comment on the writing',
+        body: 'Highlight any sentence to leave a comment right where it happens.',
+      },
+      {
+        target: 'grading-actions',
+        also: ['grading-release'],
+        title: 'Save, then release',
+        body: 'Save keeps your grade. When it looks right, click Release Grade to send the grade and feedback to the student.',
+        side: 'top',
+      },
+    ],
+  },
   'auto-welcome-suppressed': {
     id: 'auto-welcome-suppressed',
     welcome: {
@@ -559,7 +620,8 @@ const TOURS: Record<TourId, PageTour> = {
       {
         target: 'type-how-to-teach',
         title: 'How to teach it',
-        body: 'Learn how to teach this step of the writing process. Download the slide deck and watch the quick tutorial video!',
+        // This type has no slide deck or tutorial video (Brian, 11/27).
+        body: "Walk students through these steps in order. Class time works best, so they can write with the Yawp! Tutor while you're there to help, but any step can also be done at home.",
       },
       {
         target: 'type-directions',
@@ -571,7 +633,7 @@ const TOURS: Record<TourId, PageTour> = {
   'type-claim-evidence-reasoning': {
     id: 'type-claim-evidence-reasoning',
     welcome: {
-      title: 'Welcome to C-E-R',
+      title: 'Welcome to CER Paragraph',
       body: 'Students practice Claim-Evidence-Reasoning: a clear claim, specific evidence, and reasoning that connects them.',
       icon: 'assignment-type',
     },
@@ -579,7 +641,7 @@ const TOURS: Record<TourId, PageTour> = {
       {
         target: 'type-new',
         title: 'Make an assignment',
-        body: 'Click New → Assignment to give your class a C-E-R prompt.',
+        body: 'Click New → Assignment to give your class a CER prompt.',
       },
       {
         target: 'type-directions',
@@ -594,6 +656,53 @@ const TOURS: Record<TourId, PageTour> = {
     ],
   },
   document: DOCUMENT_TOUR,
+  'student-home': {
+    id: 'student-home',
+    welcome: {
+      title: 'Welcome to Yawp!',
+      body: 'This is your dashboard. A quick look shows where your classes and assignments are.',
+      icon: 'home',
+    },
+    steps: [
+      {
+        target: 'student-classes',
+        title: 'Your classes',
+        body: 'Open a class to see the assignments your teacher gave you, then start writing.',
+      },
+    ],
+  },
+  'student-document': {
+    id: 'student-document',
+    welcome: {
+      title: 'Welcome to your assignment',
+      body: 'This is where you write. A quick look shows the prompt, the Tutor, and how to turn your work in.',
+      icon: 'document',
+    },
+    steps: [
+      {
+        target: 'doc-prompt',
+        title: 'Your prompt',
+        body: "Your teacher's prompt stays at the top. Collapse it with the arrow when you want more room to write.",
+      },
+      {
+        target: 'doc-tutor',
+        title: 'The Tutor',
+        body: 'Ask the Tutor questions while you write. It helps you think, and it will never write the assignment for you.',
+      },
+      {
+        target: 'doc-write',
+        also: ['doc-toolbar'],
+        title: 'Write here',
+        body: 'The page in the middle is your document. It saves on its own.',
+        side: 'right',
+      },
+      {
+        target: 'doc-submit',
+        title: 'Submit',
+        body: 'When you are done, submit here so your teacher can read your work.',
+      },
+    ],
+  },
 };
 
 /** Assignment type kinds with a tour of their page, and which tour. */
@@ -642,10 +751,15 @@ export function isTourStatus(value: unknown): value is TourStatus {
  * assignment type page names its kind there. `waitingForApproval` is true
  * while the teacher's administrator has not yet approved their classroom.
  */
+export type TourAudience = 'teacher' | 'student';
+
 export function tourForPage(
   pathname: string,
   variant: string | null | undefined,
-  { waitingForApproval = false }: { waitingForApproval?: boolean } = {}
+  {
+    waitingForApproval = false,
+    audience = 'teacher',
+  }: { waitingForApproval?: boolean; audience?: TourAudience } = {}
 ): PageTour | null {
   const path =
     pathname.length > 1 && pathname.endsWith('/')
@@ -654,6 +768,11 @@ export function tourForPage(
   // A teacher waiting for approval can only record the waiting tour, so that
   // is the one tour they get, on their dashboard. Page tours start after
   // approval.
+  if (audience === 'student') {
+    if (path === '/app') return TOURS['student-home'];
+    if (/^\/app\/documents\/[^/]+$/.test(path)) return TOURS['student-document'];
+    return null;
+  }
   if (waitingForApproval) {
     return path === '/app' || path === '/app/free-tier/preview'
       ? TOURS['waiting-preview']
@@ -683,15 +802,21 @@ export function tourForPathname(pathname: string): PageTour | null {
   if (path === '/app/lesson-planner') return TOURS['lesson-planner'];
   if (/^\/app\/organization(\/[^/]+)?$/.test(path)) return TOURS.organization;
   if (/^\/app\/documents\/[^/]+$/.test(path)) return TOURS.document;
-  if (/^\/app\/assignments\/[^/]+$/.test(path)) return TOURS['teacher-assignment'];
+  // `/app/assignments/new` is the creation form, not an assignment. Offering
+  // the assignment tour there let a Skip or Finish on the form hide it from
+  // the teacher's first real assignment page.
+  if (/^\/app\/assignments\/[^/]+$/.test(path) && path !== '/app/assignments/new') {
+    return TOURS['teacher-assignment'];
+  }
+  if (/^\/app\/submissions\/[^/]+$/.test(path)) return TOURS['grading-assistant'];
   return null;
 }
 
 export const AUTO_WELCOME_SUPPRESSED_TOUR_ID: TourId = 'auto-welcome-suppressed';
 
 /**
- * Tours are for teachers in a free classroom, and only while the free tier is
- * switched on.
+ * Tours are for teachers and students in a free classroom, and only while the
+ * free tier is switched on. Students get their own pages, not the teacher tour.
  */
 export function guidedToursAvailable({
   freeTierEnabled,
@@ -702,7 +827,11 @@ export function guidedToursAvailable({
   role: string | null | undefined;
   plan: string | null | undefined;
 }) {
-  return freeTierEnabled && role === 'TEACHER' && plan === 'FREE_CLASSROOM';
+  return (
+    freeTierEnabled &&
+    plan === 'FREE_CLASSROOM' &&
+    (role === 'TEACHER' || role === 'STUDENT')
+  );
 }
 
 /** The status to store when a teacher leaves a tour; null stores nothing. */

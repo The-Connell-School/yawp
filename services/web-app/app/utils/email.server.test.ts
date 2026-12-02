@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 
 const sesSend = mock();
@@ -26,6 +28,15 @@ mock.module('@aws-sdk/client-sesv2', () => ({
   SendEmailCommand: MockSendEmailCommand,
 }));
 
+const emailLogCreate = mock(async () => ({ id: 'audit-1' }));
+const emailLogUpdate = mock(async () => ({}));
+mock.module('./db.server.ts', () => ({
+  prisma: {
+    emailLog: { create: emailLogCreate, update: emailLogUpdate },
+    user: { findFirst: async () => null },
+  },
+}));
+
 const { sendEmail } = await import('./email.server');
 
 const originalFetch = globalThis.fetch;
@@ -39,6 +50,7 @@ const envKeys = [
   'NODE_ENV',
   'RESEND_API_KEY',
   'RESEND_FROM_EMAIL',
+  'SES_CONFIGURATION_SET',
   'SES_FROM_EMAIL',
   'YAWP_ENVIRONMENT',
 ] as const;
@@ -150,6 +162,39 @@ describe('sendEmail', () => {
       },
     });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test('stamps the SES configuration set so a bounce can reach the events endpoint', async () => {
+    process.env.EMAIL_PROVIDER = 'ses';
+    process.env.AWS_REGION = 'us-east-1';
+    process.env.RESEND_FROM_EMAIL = 'info@yawp.school';
+    process.env.SES_CONFIGURATION_SET = 'yawp-production-mail';
+    sesSend.mockResolvedValue({ MessageId: 'ses-message-id' });
+
+    await sendEmail({
+      to: 'admin@school.example',
+      subject: 'Please approve',
+      html: '<p>Approve</p>',
+      text: 'Approve',
+    });
+
+    const command = sesSend.mock.calls[0]?.[0] as MockSendEmailCommand;
+    expect(command.input).toMatchObject({
+      ConfigurationSetName: 'yawp-production-mail',
+    });
+
+    const infra = readFileSync(
+      join(import.meta.dir, '../../../../infra/main.tf'),
+      'utf8',
+    );
+    expect(infra).toContain('SES_CONFIGURATION_SET');
+    expect(infra).toContain('aws_sesv2_configuration_set');
+    expect(infra).toContain('aws_sesv2_configuration_set_event_destination');
+    expect(infra).toContain('aws_sns_topic_subscription');
+    expect(infra).toContain('/api/email/events');
+    expect(infra).toContain('"BOUNCE"');
+    expect(infra).toContain('"COMPLAINT"');
+    expect(infra).toContain('"REJECT"');
   });
 
   test('logs email_delivery_failed when SES rejects without throwing', async () => {
@@ -450,5 +495,86 @@ describe('sendEmail', () => {
       data: { id: 'preview-captured' },
     });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test('writes audit log before provider and updates after success', async () => {
+    emailLogCreate.mockReset();
+    emailLogUpdate.mockReset();
+    emailLogCreate.mockResolvedValue({ id: 'audit-1' });
+    process.env.MOCKS = '1';
+    await sendEmail({
+      to: 'teacher@school.edu',
+      subject: 'Audit',
+      html: '<p>a</p>',
+      text: 'a',
+      logKind: 'audit_test',
+    });
+    expect(emailLogCreate).toHaveBeenCalled();
+    expect(emailLogUpdate).toHaveBeenCalled();
+    const createArg = (emailLogCreate.mock.calls as unknown as Array<
+      [{ data: { status: string } }]
+    >)[0][0];
+    expect(createArg.data.status).toBe('triggered');
+    const updateArg = (emailLogUpdate.mock.calls as unknown as Array<
+      [{ where: { id: string }; data: { status: string } }]
+    >)[0][0];
+    expect(updateArg.where.id).toBe('audit-1');
+    expect(updateArg.data.status).toBe('provider_accepted');
+  });
+
+  test('still sends when audit log write fails', async () => {
+    emailLogCreate.mockReset();
+    emailLogUpdate.mockReset();
+    emailLogCreate.mockRejectedValue(new Error('db down'));
+    process.env.MOCKS = '1';
+    const result = await sendEmail({
+      to: 'teacher@school.edu',
+      subject: 'No audit',
+      html: '<p>b</p>',
+      text: 'b',
+    });
+    expect(result.status).toBe('success');
+    expect(emailLogUpdate).not.toHaveBeenCalled();
+  });
+  test('a hung audit write does not block the send', async () => {
+    emailLogCreate.mockReset();
+    emailLogUpdate.mockReset();
+    emailLogCreate.mockImplementation(() => new Promise(() => {}) as never);
+    process.env.MOCKS = '1';
+    const started = Date.now();
+    const result = await sendEmail({
+      to: 'teacher@school.edu',
+      subject: 'Hung audit',
+      html: '<p>c</p>',
+      text: 'c',
+    });
+    expect(result.status).toBe('success');
+    // Bounded by the 3s pre-send + 3s post-send audit timeouts.
+    expect(Date.now() - started).toBeLessThan(7000);
+  }, 10000);
+
+  test('marks the audit row failed when the provider throws, and rethrows', async () => {
+    emailLogCreate.mockReset();
+    emailLogUpdate.mockReset();
+    emailLogCreate.mockResolvedValue({ id: 'audit-2' });
+    delete process.env.MOCKS;
+    delete process.env.EMAIL_PROVIDER;
+    process.env.RESEND_API_KEY = 're_live_key';
+    globalThis.fetch = mock(async () => {
+      throw new Error('socket hang up');
+    }) as unknown as typeof fetch;
+    await expect(
+      sendEmail({
+        to: 'teacher@school.edu',
+        subject: 'Throws',
+        html: '<p>d</p>',
+        text: 'd',
+      }),
+    ).rejects.toThrow('socket hang up');
+    const updateArg = (emailLogUpdate.mock.calls as unknown as Array<
+      [{ where: { id: string }; data: { status: string } }]
+    >)[0][0];
+    expect(updateArg.where.id).toBe('audit-2');
+    expect(updateArg.data.status).toBe('failed');
   });
 });

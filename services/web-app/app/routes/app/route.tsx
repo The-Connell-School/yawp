@@ -2,6 +2,10 @@ import './app-shell-nav.css';
 import './app-teacher-shell.css';
 import './free-account.css';
 import { readFreeAccountUsage } from '~/domain/free-tier/inapp-usage.server';
+import { AppNavNeedHelp } from '~/components/app-nav-need-help';
+import { AppNavHeaderCollapseButton } from '~/components/app-nav-collapse-toggle';
+import { UsageThisMonth } from '~/components/free-tier/free-tier-sidebar-usage';
+import { usageMeterRows } from '~/domain/free-tier/usage-nav-meter';
 import {
   freeTierNavMobileWarningDot,
   renderFreeTierNavRow,
@@ -29,7 +33,6 @@ import { appSidebarIcons } from '~/components/app-sidebar-icons';
 import { useCallback, useEffect, useState, useRef, createContext } from 'react';
 import { GeneralErrorBoundary } from '~/components/error-boundary';
 import {
-  DoubleArrowLeftIcon,
   DoubleArrowRightIcon,
   ExitIcon,
   HamburgerIcon,
@@ -128,6 +131,7 @@ import {
 } from '~/components/guided-tour/guided-tour';
 import { loadGuidedTours } from '~/domain/guided-tours/guided-tours.server';
 import { TeachingAccessProvider } from '~/components/free-tier/teaching-access-context';
+import { AssignmentCreatedYawp } from '~/components/free-tier/assignment-created-yawp';
 import type { TeachingAccessShellState } from '~/domain/free-tier/teaching-access-shell.server';
 import { getMembershipId } from '~/cookies/membership-id.server';
 import {
@@ -280,6 +284,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
   });
   return data({
     mockAdminAvailable,
+    // The Yawp! celebration when an assignment is created: free-tier teachers.
+    yawpOnAssignmentCreate:
+      profile.role === 'TEACHER' &&
+      profile.organization.plan === 'FREE_CLASSROOM',
     freeAccountUsage: await readFreeAccountUsage(
       profile,
       freeTierRouteOpen,
@@ -326,6 +334,8 @@ export default function Route() {
     shellData;
   const freeAccountUsage =
     'freeAccountUsage' in shellData ? shellData.freeAccountUsage : null;
+  const yawpOnAssignmentCreate =
+    'yawpOnAssignmentCreate' in shellData && shellData.yawpOnAssignmentCreate;
   // Missing on the early free-tier and mock-admin returns: hidden there.
   const teacherLoungeNavVisible =
     'teacherLoungeNavVisible' in shellData
@@ -342,6 +352,7 @@ export default function Route() {
   const mobileNavTrigger = useRef<HTMLButtonElement>(null);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
 
   const matches = useMatches();
   const isInAssistants = !!matches.find((m) => m.id.includes('app.assistants'));
@@ -357,6 +368,11 @@ export default function Route() {
     navPrefExpanded,
   });
   const mobileDrawer = appShellUsesMobileDrawer(isMobile);
+  const freeUsageRows = freeAccountUsage
+    ? usageMeterRows(freeAccountUsage, {
+        lessonPlannerAvailable: rootData?.lessonPlannerEnabled ?? false,
+      })
+    : [];
 
   const mobileTopBarTitle = resolveAppMobileTopBarTitle(
     matches,
@@ -448,16 +464,10 @@ export default function Route() {
                 />
               </Link>
               <NavStateSwitch>
-                {({ state, fetcher }) => (
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    className="hidden sm:inline-flex"
-                    aria-label="Collapse app navigation"
+                {({ fetcher }) => (
+                  <AppNavHeaderCollapseButton
                     disabled={['submitting', 'loading'].includes(fetcher.state)}
-                  >
-                    <DoubleArrowLeftIcon />
-                  </Button>
+                  />
                 )}
               </NavStateSwitch>
             </>
@@ -558,12 +568,18 @@ export default function Route() {
               navExpanded={navExpanded}
               onClick={() => setIsMobileNavOpen(false)}
               waitingForApproval={guidedTours.waitingForApproval}
+              audience={guidedTours.audience}
             />
           ) : null}
-          <Popover>
+          <AppNavNeedHelp
+            navExpanded={navExpanded}
+            isStudent={schoolYearScope.isStudent}
+          />
+          <Popover open={isSettingsMenuOpen} onOpenChange={setIsSettingsMenuOpen}>
             <PopoverTrigger asChild>
               <button
                 type="button"
+                aria-label="Settings"
                 className="block w-full border-0 bg-transparent p-0 text-inherit"
               >
                 <div
@@ -576,8 +592,11 @@ export default function Route() {
               </button>
             </PopoverTrigger>
             <PopoverContent
+              side="right"
+              align="end"
+              sideOffset={18}
               collisionPadding={8}
-              className="m-1 max-h-[var(--radix-popover-content-available-height)] overflow-y-auto p-0"
+              className="max-h-[var(--radix-popover-content-available-height)] w-72 overflow-y-auto p-0"
             >
               <div className="flex items-start justify-between gap-2 border-b p-3">
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -649,8 +668,19 @@ export default function Route() {
                   <p className="text-xs text-muted-foreground">
                     {schoolYearScope.isStudent
                       ? 'Shows the classes and work from this year. Switch back any time — nothing is ever removed.'
-                      : 'Scopes your classes and grading queue. Students always keep their earlier work.'}
+                      : 'Shows only this year’s classes and grading. Students always keep their earlier work.'}
                   </p>
+                </div>
+              ) : null}
+              {freeAccountUsage && freeUsageRows.length > 0 ? (
+                <div
+                  className="border-b p-3"
+                  data-testid="app-nav-settings-usage"
+                >
+                  <UsageThisMonth
+                    rows={freeUsageRows}
+                    renewsAtIso={freeAccountUsage.renewsAt}
+                  />
                 </div>
               ) : null}
               {/* Reset is refused until approval: only the waiting tour is saved. */}
@@ -669,7 +699,7 @@ export default function Route() {
                   className="text-destructive rounded-lg w-full justify-start gap-2 transition hover:text-destructive hover:bg-destructive/10"
                 >
                   <ExitIcon />
-                  Logout
+                  Log out
                 </Button>
               </Form>
             </PopoverContent>
@@ -752,6 +782,9 @@ export default function Route() {
         </TeachingAccessProvider>
         {guidedTours && !isReadOnlyImpersonation ? (
           <GuidedTour {...guidedTours} />
+        ) : null}
+        {yawpOnAssignmentCreate && !isReadOnlyImpersonation ? (
+          <AssignmentCreatedYawp />
         ) : null}
       </div>
       <UserSettingsDialog

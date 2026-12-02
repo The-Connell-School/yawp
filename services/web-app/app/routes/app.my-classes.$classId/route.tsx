@@ -43,6 +43,7 @@ import {
   type ClassDisplayFields,
 } from '~/utils/class-display';
 import { prisma } from '~/utils/db.server.js';
+import { loadTeacherClassArtKeys } from '~/utils/class-art-assignment.server';
 import { safeDomainErrorTextForClientResponse } from '~/utils/server-error-request-context.server';
 import { getAvailableAssignmentTypesForScopes } from '~/utils/assignment-type-access.server';
 import {
@@ -110,6 +111,7 @@ import {
 } from '~/components/ui/select';
 import { studentModuleSessionSingleSelect } from './module-session-select.server';
 import { buildClassDocumentScope } from './class-document-where.server';
+import { teacherWorkListVisibilityWhere } from '~/utils/class-assignment-scope.server';
 import { TEACHER_ASSIGNMENT_TEST_SUBJECT_LABEL } from '~/domain/assignments/teacher-assignment-preview';
 import { parseDocumentGroupMode } from './class-documents-grouping';
 import {
@@ -1083,6 +1085,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     }),
   ]);
   if (!klass) throw new Response('Class not found', { status: 404 });
+  // Same art as this class's card: distinct across the teacher's classes.
+  const shownClassArtKey = (await loadTeacherClassArtKeys(profile.id)).get(
+    klass.id
+  );
+  if (shownClassArtKey) klass.classArtKey = shownClassArtKey;
 
   const hideTeachingSecrets = await shouldHideFreeTierTeachingSecrets(userId);
   if (
@@ -1115,8 +1122,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     classId,
     legacyClassDocumentIds,
     enrolledStudent
-      ? { membershipId: enrolledStudent.id }
-      : { enrolledMembershipIds: klass.students.map((student) => student.id) }
+      ? { membershipId: enrolledStudent.id, schoolYear: klass.schoolYear }
+      : {
+          enrolledMembershipIds: klass.students.map((student) => student.id),
+          schoolYear: klass.schoolYear,
+        }
   );
 
   // Get all submissions for this class
@@ -1127,6 +1137,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
           AND: [
             classDocumentScope,
             { deletedAt: null },
+            teacherWorkListVisibilityWhere(),
             HIDE_AP_HISTORY_DOCUMENT_WHERE,
           ],
         },

@@ -69,6 +69,47 @@ beforeEach(() => {
   prisma.freeTierApplication.createMany.mockResolvedValue({ count: 1 });
   prisma.acquisitionTokenScan.findFirst.mockResolvedValue(null);
 });
+test('linkedin and facebook sources are stored on the signup; other sources are not', async () => {
+  prisma.freeTierApplication.findUnique.mockResolvedValue({
+    ...application,
+    acquisitionTokenId: null,
+  });
+  await submitWaitlist({ ...input, src: 'LinkedIn' });
+  expect(prisma.freeTierApplication.createMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      data: [
+        expect.objectContaining({
+          email: 'teacher@yawp.local',
+          tags: ['src:linkedin'],
+        }),
+      ],
+    })
+  );
+  expect(capture).toHaveBeenCalledWith(
+    expect.objectContaining({
+      properties: expect.objectContaining({
+        acquisition_channel: 'linkedin',
+        signup_source: 'linkedin',
+      }),
+    })
+  );
+  prisma.freeTierApplication.createMany.mockClear();
+  capture.mockClear();
+  await submitWaitlist({ ...input, email: 'other@yawp.local', src: 'twitter' });
+  expect(prisma.freeTierApplication.createMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      data: [expect.not.objectContaining({ tags: expect.anything() })],
+    })
+  );
+  expect(capture).toHaveBeenCalledWith(
+    expect.objectContaining({
+      properties: expect.objectContaining({
+        acquisition_channel: 'organic',
+        signup_source: null,
+      }),
+    })
+  );
+});
 test('organic signup emits once on insert; honeypot and replay do not convert', async () => {
   prisma.freeTierApplication.findUnique.mockResolvedValue({
     ...application,

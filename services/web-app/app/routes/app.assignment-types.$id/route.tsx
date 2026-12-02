@@ -1,4 +1,5 @@
 import { loungeViewerOrNull } from '~/domain/lounge/access.server';
+import { NEW_ASSIGNMENT_PARAM } from '~/domain/assignment-types/exit-ticket-builder-href';
 import { getSharePromptForViewer } from '~/domain/lounge/lounge.server';
 import { LOUNGE_SHARE_PARAM } from '~/domain/lounge/shares';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -51,6 +52,10 @@ import { THESIS_ESSAY_DECKS_FLAG } from '~/domain/feature-flags/feature-flags';
 import { isFeatureFlagEnabled } from '~/domain/feature-flags/feature-flags.server';
 import { ThesisDeckLinks } from '~/components/thesis-essay-decks/thesis-deck-links';
 import {
+  HowToTeachLockMessageProvider,
+  howToTeachLockMessage,
+} from '~/components/free-tier/site-license-how-to-teach-lock';
+import {
   DAY_ONE_DECK,
   deckForModuleTitle,
   type ThesisDeckLink,
@@ -69,8 +74,9 @@ import {
   CreateCustomApHistorySheet,
   type CustomEssayType,
 } from './ap-history/create-custom-sheet';
-import type { ApHistorySourceCardData } from '~/components/ap-history/source-card';
-import { CreateAssignmentSheet } from './create-assignment-sheet';
+import { AssignmentCreationSheet } from '~/components/assignments/assignment-creation-sheet';
+import { useNavigateToNewAssignmentPage } from '~/domain/free-tier/navigate-to-new-assignment-page';
+import { exitTicketSheetPropsFromPrefill } from './exit-ticket-sheet-props';
 import { DailyPagesPromptGenerator } from './prompts-library/daily-pages-prompt-generator';
 import { ShortFormPromptGenerator } from './short-form-prompts-library/short-form-prompt-generator';
 import { ExitTicketPromptGenerator } from './exit-ticket-prompt-generator/exit-ticket-prompt-generator';
@@ -89,6 +95,7 @@ import { AboutExitTicket } from './about-exit-ticket/about-exit-ticket';
 import { HowToTeachIt } from './how-to-teach-it/how-to-teach-it';
 import { isExitTicketAssignmentType } from '~/domain/assignment-types/exit-ticket';
 import {
+  includesThesisPromptLibrary,
   resolvePromptLibraryVariant,
   usesOpenEndedLibrary,
   usesShortFormLibrary,
@@ -577,22 +584,16 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     throw new Response(null, { status: 404 });
   }
 
-  const { redirectLockedPreviewAssignmentTypeHomeToGuide } =
-    await import('~/domain/free-tier/locked-preview-assignment-type-routing.server');
-  await redirectLockedPreviewAssignmentTypeHomeToGuide({
-    userId,
-    assignmentType: {
-      id: assignmentType.id,
-      title: assignmentType.title,
-      kind: assignmentType.kind,
-      systemKey: assignmentType.systemKey,
-    },
-  });
+  const { assignmentTypeHomeTeachingLocked } = await import(
+    '~/domain/free-tier/locked-preview-assignment-type-home.server'
+  );
+  const teachingLocked = await assignmentTypeHomeTeachingLocked(userId);
 
   // Class Starter and Daily Pages share the open-ended prompt library; which
   // of the two this is decides the directions shown above it.
   const promptLibraryVariant = resolvePromptLibraryVariant({
     title: assignmentType.title,
+    kind: assignmentType.kind,
   });
   const isTeacher = profile.role === "TEACHER";
   // Class Starter reads the freewrite corpus; Daily Pages reads the short-form
@@ -619,10 +620,13 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       : {};
   // Pre-Writing reuses the Thesis-Driven Essay library on its new page: the
   // same prompt carries students through Pre-Writing and then Thesis Statement.
-  const showsThesisLibrary =
-    isTeacher &&
-    (isThesisEssay ||
-      (landingPageKey !== null && LANDING_PAGES[landingPageKey].library === 'thesis'));
+  const showsThesisLibrary = includesThesisPromptLibrary({
+    isTeacher,
+    isThesisEssay,
+    kind: assignmentType.kind,
+    landingLibrary:
+      landingPageKey !== null ? LANDING_PAGES[landingPageKey].library : null,
+  });
   const isApHistory =
     assignmentType.systemKey === AP_HISTORY_ASSIGNMENT_TYPE_KEY;
   // "My prompts": prompts this teacher generated and kept, shown in the same
@@ -717,6 +721,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const thesisDecks =
     profile.role === 'TEACHER' &&
     isThesisEssay &&
+    !siteLicenseBrowse &&
+    !teachingLocked &&
     (await isFeatureFlagEnabled(THESIS_ESSAY_DECKS_FLAG, profile.organization.id))
       ? buildThesisDecks(assignmentType.assignmentModules, `/app/assignment-types/${assignmentType.id}`)
       : null;
@@ -829,6 +835,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     exitTicketRevisedBuilderEnabled,
     howToTeachItEnabled,
     siteLicenseBrowse,
+    teachingLocked,
+    // Waiting on approval or site-license only: How to Teach It shows, locked.
+    howToTeachAssetsLocked: siteLicenseBrowse || teachingLocked,
   });
 }
 export async function action({ request, params }: ActionFunctionArgs) {
@@ -971,7 +980,13 @@ export default function AppAssignmentTypesIdRoute() {
   const isTeacher = user.selectedMembership?.role === 'TEACHER';
   const { locked: pendingTeachingLock } = useTeachingAccess();
   const creationLocked =
-    pendingTeachingLock || data.siteLicenseBrowse === true;
+    pendingTeachingLock ||
+    data.teachingLocked === true ||
+    data.siteLicenseBrowse === true;
+  const howToTeachLockText = howToTeachLockMessage({
+    siteLicense: data.siteLicenseBrowse === true,
+    teachingLocked: pendingTeachingLock || data.teachingLocked === true,
+  });
   const hasModules = data.assignmentType.assignmentModules.length > 0;
   const modulesVisible = showModulesAccordion(
     data.assignmentType,
@@ -980,38 +995,27 @@ export default function AppAssignmentTypesIdRoute() {
   const navigation = useNavigation();
   const isLoading = navigation.state !== 'idle';
   const docFormRef = useRef<HTMLFormElement>(null);
-  const [isAssignmentSheetOpen, setIsAssignmentSheetOpen] = useState(false);
+  const navigateToNewAssignmentPage = useNavigateToNewAssignmentPage();
+  const [exitTicketCreationOpen, setExitTicketCreationOpen] = useState(false);
   const [isPromptGeneratorOpen, setIsPromptGeneratorOpen] = useState(false);
   const [customEssayType, setCustomEssayType] =
     useState<CustomEssayType | null>(null);
 
   useEffect(() => {
     if (!creationLocked) return;
-    if (isAssignmentSheetOpen) setIsAssignmentSheetOpen(false);
+    if (exitTicketCreationOpen) setExitTicketCreationOpen(false);
     if (isPromptGeneratorOpen) setIsPromptGeneratorOpen(false);
     if (customEssayType !== null) setCustomEssayType(null);
   }, [
     creationLocked,
-    isAssignmentSheetOpen,
+    exitTicketCreationOpen,
     isPromptGeneratorOpen,
     customEssayType,
   ]);
 
-  function beginAssignmentCreation() {
-    if (creationLocked) return;
-    setIsAssignmentSheetOpen(true);
-  }
-
-  const [libraryPrompt, setLibraryPrompt] = useState('');
   const [plannedExitTicket, setPlannedExitTicket] =
     useState<ExitTicketPrefill | null>(null);
-  const [apHistoryEntry, setApHistoryEntry] = useState<{
-    externalKey: string;
-    title: string;
-    prompt: string;
-    essayType: string;
-    sources?: ApHistorySourceCardData[];
-  } | null>(null);
+  const [exitTicketInitialPrompt, setExitTicketInitialPrompt] = useState('');
   const showPromptsLibrary = data.promptLibrary != null;
   const isExitTicketType = isExitTicketAssignmentType(data.assignmentType);
   const showClassStarterPromptGenerator =
@@ -1073,9 +1077,7 @@ export default function AppAssignmentTypesIdRoute() {
   }, [lessonFetcher.state, lessonFetcher.data]);
   useEffect(() => {
     if (!incomingPrompt || creationLocked) return;
-    setLibraryPrompt(incomingPrompt);
-    setApHistoryEntry(null);
-    beginAssignmentCreation();
+    beginAssignmentCreation({ prompt: incomingPrompt });
     setSearchParams(
       (previous) => {
         const next = new URLSearchParams(previous);
@@ -1086,6 +1088,25 @@ export default function AppAssignmentTypesIdRoute() {
     );
   }, [incomingPrompt, setSearchParams, creationLocked]);
 
+  // `?new=1` opens the creation sheet once: how the new-assignment page and
+  // the dashboard's + hand an exit ticket to its builder (Brian, Nov 25).
+  const openNewAssignment = searchParams.get(NEW_ASSIGNMENT_PARAM) === '1';
+  useEffect(() => {
+    if (!openNewAssignment) return;
+    if (!creationLocked) {
+      beginAssignmentCreation();
+    }
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete(NEW_ASSIGNMENT_PARAM);
+        return next;
+      },
+      { replace: true, preventScrollReset: true }
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openNewAssignment, setSearchParams, creationLocked]);
+
   // The Teacher's Lounge sends a teacher here to reuse another teacher's
   // shared assignment. Same door as the planner's: open the sheet on the
   // prompt once, then drop the param.
@@ -1094,9 +1115,7 @@ export default function AppAssignmentTypesIdRoute() {
   useEffect(() => {
     if (!incomingLoungeShare) return;
     if (loungeSharePrompt) {
-      setLibraryPrompt(loungeSharePrompt);
-      setApHistoryEntry(null);
-      setIsAssignmentSheetOpen(true);
+      beginAssignmentCreation({ prompt: loungeSharePrompt });
     }
     setSearchParams(
       (previous) => {
@@ -1144,9 +1163,7 @@ export default function AppAssignmentTypesIdRoute() {
     // A hand-edited link that describes no ticket we can build opens nothing,
     // rather than a sheet answered with something nobody chose.
     if (!incomingExitTicket || creationLocked) return;
-    setPlannedExitTicket(incomingExitTicket);
-    setApHistoryEntry(null);
-    beginAssignmentCreation();
+    beginAssignmentCreation({ plannedExitTicket: incomingExitTicket });
   }, [
     incomingExitTicketMode,
     incomingExitTicket,
@@ -1162,7 +1179,12 @@ export default function AppAssignmentTypesIdRoute() {
   );
   const landingPage = data.landingPageKey
     ? landingPageFor(data.landingPageKey, {
-        exitTicketNoTutor: data.exitTicketRevisedBuilderEnabled,
+        // The tutor toggle is back on exit tickets (Brian, Nov 24), so the
+        // page keeps its "Tutor off or on?" paragraph.
+        exitTicketNoTutor: false,
+        // Landing copy replaced AboutExitTicket on this type, so v2 scoring
+        // (points, not bands) has to be said here when the flag is on.
+        exitTicketGradingV2: data.exitTicketRevisedBuilderEnabled,
       })
     : null;
   const isApHistoryAssignmentType =
@@ -1177,6 +1199,66 @@ export default function AppAssignmentTypesIdRoute() {
   )
     ? requestedClassId
     : undefined;
+
+  function defaultCreationClassId() {
+    return initialApHistoryClassId ?? assignmentSheetClasses[0]?.id ?? '';
+  }
+
+  function startFullPageAssignmentCreation(input?: {
+    prompt?: string;
+    title?: string;
+    apHistoryLibraryEntryId?: string;
+    classId?: string;
+  }) {
+    if (creationLocked) return;
+    navigateToNewAssignmentPage({
+      assignmentTypeId: data.assignmentType.id,
+      classId: input?.classId || defaultCreationClassId(),
+      prompt: input?.prompt,
+      title: input?.title,
+      apHistoryLibraryEntryId: input?.apHistoryLibraryEntryId,
+    });
+  }
+
+  function startExitTicketAssignmentCreation(input?: {
+    prompt?: string;
+    plannedExitTicket?: ExitTicketPrefill | null;
+  }) {
+    if (creationLocked) return;
+    setPlannedExitTicket(input?.plannedExitTicket ?? null);
+    setExitTicketInitialPrompt(input?.prompt ?? '');
+    setExitTicketCreationOpen(true);
+  }
+
+  function beginAssignmentCreation(input?: {
+    prompt?: string;
+    title?: string;
+    apHistoryLibraryEntryId?: string;
+    plannedExitTicket?: ExitTicketPrefill | null;
+  }) {
+    if (isExitTicketType) {
+      startExitTicketAssignmentCreation({
+        prompt: input?.prompt,
+        plannedExitTicket: input?.plannedExitTicket,
+      });
+      return;
+    }
+    startFullPageAssignmentCreation({
+      prompt: input?.prompt,
+      title: input?.title,
+      apHistoryLibraryEntryId: input?.apHistoryLibraryEntryId,
+    });
+  }
+
+  const exitTicketCreationType = {
+    id: data.assignmentType.id,
+    title: data.assignmentType.title,
+    kind: data.assignmentType.kind,
+    rubricName: data.assignmentType.rubric?.name ?? null,
+    collaborationSupported: data.assignmentType.collaborationSupported,
+    gradesGrammar: data.assignmentTypeGradesGrammar,
+    ...data.assignmentCreationAvailability,
+  };
 
   return (
     <div
@@ -1251,11 +1333,7 @@ export default function AppAssignmentTypesIdRoute() {
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem
                           disabled={data.teacherClasses.length === 0}
-                          onSelect={() => {
-                            setLibraryPrompt('');
-                            setApHistoryEntry(null);
-                            beginAssignmentCreation();
-                          }}
+                          onSelect={() => beginAssignmentCreation()}
                         >
                           Assignment
                         </DropdownMenuItem>
@@ -1316,31 +1394,32 @@ export default function AppAssignmentTypesIdRoute() {
                   </DropdownMenu>
                 )
               ) : null}
-              <CreateAssignmentSheet
-                assignmentTypeAvailability={data.assignmentCreationAvailability}
-                assignmentTypeId={data.assignmentType.id}
-                assignmentTypeTitle={data.assignmentType.title}
-                assignmentTypeKind={data.assignmentType.kind}
-                assignmentTypeRubricName={data.assignmentType.rubric?.name ?? null}
-                assignmentTypeCollaborationSupported={
-                  data.assignmentType.collaborationSupported
-                }
-                assignmentTypeGradesGrammar={data.assignmentTypeGradesGrammar}
-                teacherClasses={assignmentSheetClasses}
-                initialClassId={initialApHistoryClassId}
-                open={isAssignmentSheetOpen}
-                onOpenChange={setIsAssignmentSheetOpen}
-                initialPrompt={libraryPrompt}
-                plannedExitTicket={plannedExitTicket}
-                exitTicketBuilderV3Enabled={data.exitTicketBuilderV3Enabled}
-                exitTicketRevisedBuilderEnabled={
-                  data.exitTicketRevisedBuilderEnabled
-                }
-                titleRequired={showThesisLibrary}
-                apHistoryEntry={apHistoryEntry}
-                teachingLocked={creationLocked}
-                onCreated={tellLessonCreated}
-              />
+              {isExitTicketType ? (
+                <AssignmentCreationSheet
+                  open={exitTicketCreationOpen}
+                  onOpenChange={(open) => {
+                    setExitTicketCreationOpen(open);
+                    if (!open) {
+                      setPlannedExitTicket(null);
+                      setExitTicketInitialPrompt('');
+                    }
+                  }}
+                  onCreated={tellLessonCreated}
+                  entryPoint="assignment-type"
+                  exitTicketBuilderV3Enabled={data.exitTicketBuilderV3Enabled}
+                  exitTicketRevisedBuilderEnabled={
+                    data.exitTicketRevisedBuilderEnabled
+                  }
+                  fixedAssignmentTypeId={data.assignmentType.id}
+                  assignmentTypes={[exitTicketCreationType]}
+                  teacherClasses={assignmentSheetClasses}
+                  fixedClassId={initialApHistoryClassId}
+                  initialPrompt={exitTicketInitialPrompt}
+                  titleRequired={showThesisLibrary}
+                  teachingLocked={creationLocked}
+                  {...exitTicketSheetPropsFromPrefill(plannedExitTicket)}
+                />
+              ) : null}
               {showThesisPromptGenerator ? (
                 <ThesisPromptGenerator
                   open={isPromptGeneratorOpen}
@@ -1348,11 +1427,8 @@ export default function AppAssignmentTypesIdRoute() {
                   assignmentTypeId={data.assignmentType.id}
                   onUsePrompt={(promptBody) => {
                     if (creationLocked) return;
-                    setApHistoryEntry(null);
-                    setPlannedExitTicket(null);
-                    setLibraryPrompt(promptBody);
                     setIsPromptGeneratorOpen(false);
-                    beginAssignmentCreation();
+                    beginAssignmentCreation({ prompt: promptBody });
                   }}
                 />
               ) : showShortFormPromptGenerator ? (
@@ -1362,11 +1438,8 @@ export default function AppAssignmentTypesIdRoute() {
                   assignmentTypeId={data.assignmentType.id}
                   onUsePrompt={(prompt) => {
                     if (creationLocked) return;
-                    setApHistoryEntry(null);
-                    setPlannedExitTicket(null);
-                    setLibraryPrompt(prompt);
                     setIsPromptGeneratorOpen(false);
-                    beginAssignmentCreation();
+                    beginAssignmentCreation({ prompt });
                   }}
                 />
               ) : showClassStarterPromptGenerator ? (
@@ -1376,11 +1449,8 @@ export default function AppAssignmentTypesIdRoute() {
                   assignmentTypeId={data.assignmentType.id}
                   onUsePrompt={(prompt) => {
                     if (creationLocked) return;
-                    setApHistoryEntry(null);
-                    setPlannedExitTicket(null);
-                    setLibraryPrompt(prompt);
                     setIsPromptGeneratorOpen(false);
-                    beginAssignmentCreation();
+                    beginAssignmentCreation({ prompt });
                   }}
                 />
               ) : showExitTicketPromptGenerator ? (
@@ -1389,21 +1459,20 @@ export default function AppAssignmentTypesIdRoute() {
                   onOpenChange={setIsPromptGeneratorOpen}
                   onUsePrompt={(option: GeneratedExitTicketOption) => {
                     if (creationLocked) return;
-                    setApHistoryEntry(null);
-                    setLibraryPrompt('');
-                    setPlannedExitTicket({
-                      mode: 'specific',
-                      focus: option.focusHint ?? 'understand-text',
-                      topic: option.prompt,
-                      answerType: null,
-                      lessonNotes: null,
-                      reflectionPrompt: null,
-                      graded: false,
-                      pointValue: null,
-                      grading: null,
-                    });
                     setIsPromptGeneratorOpen(false);
-                    beginAssignmentCreation();
+                    beginAssignmentCreation({
+                      plannedExitTicket: {
+                        mode: 'specific',
+                        focus: option.focusHint ?? 'understand-text',
+                        topic: option.prompt,
+                        answerType: null,
+                        lessonNotes: null,
+                        reflectionPrompt: null,
+                        graded: false,
+                        pointValue: null,
+                        grading: null,
+                      },
+                    });
                   }}
                 />
               ) : null}
@@ -1449,20 +1518,24 @@ export default function AppAssignmentTypesIdRoute() {
           </div>
         </div>
         {landingPage ? (
-          <LandingSections
-            page={landingPage}
-            modules={data.assignmentType.assignmentModules}
-            lessonVideos={data.landingVideos}
-            lessonPlannerHref={
-              lessonPlannerEnabled ? '/app/lesson-planner' : undefined
-            }
-            howToTeachAssetsLocked={data.siteLicenseBrowse}
-          />
+          <HowToTeachLockMessageProvider message={howToTeachLockText}>
+            <LandingSections
+              page={landingPage}
+              modules={data.assignmentType.assignmentModules}
+              lessonVideos={data.landingVideos}
+              lessonPlannerHref={
+                lessonPlannerEnabled ? '/app/lesson-planner' : undefined
+              }
+              howToTeachAssetsLocked={data.howToTeachAssetsLocked}
+            />
+          </HowToTeachLockMessageProvider>
         ) : null}
         {/* Brian's landing page replaces every block from here to the
             library: the old directions and the Modules accordion. */}
         {!landingPage && data.showAboutExitTicket ? (
-          <AboutExitTicket noTutor={data.exitTicketRevisedBuilderEnabled} />
+          <AboutExitTicket
+            gradingV2={data.exitTicketRevisedBuilderEnabled}
+          />
         ) : null}
         {!landingPage && data.promptLibrary ? (
           <div data-tour="type-directions">
@@ -1479,10 +1552,12 @@ export default function AppAssignmentTypesIdRoute() {
           <ApHistoryTeacherDirections />
         ) : null}
         {!landingPage && showTeachIt ? (
-          <HowToTeachIt
-            modules={data.assignmentType.assignmentModules}
-            assetsLocked={data.siteLicenseBrowse}
-          />
+          <HowToTeachLockMessageProvider message={howToTeachLockText}>
+            <HowToTeachIt
+              modules={data.assignmentType.assignmentModules}
+              assetsLocked={data.howToTeachAssetsLocked}
+            />
+          </HowToTeachLockMessageProvider>
         ) : !landingPage && showModules ? (
           <Accordion type="single" collapsible data-tour="type-modules">
             <AccordionItem value="modules">
@@ -1550,9 +1625,7 @@ export default function AppAssignmentTypesIdRoute() {
               assignmentCreationLocked={creationLocked}
               onSelectPrompt={(prompt) => {
                 if (creationLocked) return;
-                setApHistoryEntry(null);
-                setLibraryPrompt(prompt);
-                beginAssignmentCreation();
+                beginAssignmentCreation({ prompt });
               }}
             />
           </div>
@@ -1567,9 +1640,7 @@ export default function AppAssignmentTypesIdRoute() {
               assignmentCreationLocked={creationLocked}
               onSelectPrompt={(prompt) => {
                 if (creationLocked) return;
-                setApHistoryEntry(null);
-                setLibraryPrompt(prompt);
-                beginAssignmentCreation();
+                beginAssignmentCreation({ prompt });
               }}
             />
           </div>
@@ -1585,9 +1656,7 @@ export default function AppAssignmentTypesIdRoute() {
               assignmentCreationLocked={creationLocked}
               onSelectPrompt={(prompt) => {
                 if (creationLocked) return;
-                setApHistoryEntry(null);
-                setLibraryPrompt(prompt);
-                beginAssignmentCreation();
+                beginAssignmentCreation({ prompt });
               }}
             />
           </div>
@@ -1603,9 +1672,11 @@ export default function AppAssignmentTypesIdRoute() {
                 assignmentCreationLocked={creationLocked}
                 onSelectEntry={(entry) => {
                   if (creationLocked) return;
-                  setApHistoryEntry(entry);
-                  setLibraryPrompt('');
-                  beginAssignmentCreation();
+                  beginAssignmentCreation({
+                    apHistoryLibraryEntryId: entry.externalKey,
+                    title: entry.title,
+                    prompt: entry.prompt,
+                  });
                 }}
               />
             </div>

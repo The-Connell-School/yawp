@@ -681,6 +681,8 @@ describe('production deployment contract', () => {
     expect(pushIndex).toBeGreaterThan(-1);
     expect(migrateIndex).toBeLessThan(pushIndex);
     expect(migrateRemoteScript).toContain('--require-data');
+    // AP History is retired on production; the deploy must not re-seed it.
+    expect(migrateRemoteScript).not.toContain('seed-ap-history-library');
     expect(migrateRemoteScript).toContain(
       '20260703195500_realign_teacher_training_assignments'
     );

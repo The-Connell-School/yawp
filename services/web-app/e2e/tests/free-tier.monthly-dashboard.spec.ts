@@ -101,7 +101,7 @@ test('monthly dashboard guidance, classes, advocate pack and keyboard/mobile dia
     const rail = page.getByTestId('free-account-checklist');
     await expect(rail.getByText('Class ready')).toBeVisible();
     await expect(
-      rail.getByRole('link', { name: 'Share with a colleague' })
+      page.getByTestId('free-tier-announcements')
     ).toHaveCount(0);
     await expect(
       rail.getByRole('button', { name: 'Copy class code' })
@@ -176,11 +176,19 @@ test('monthly dashboard guidance, classes, advocate pack and keyboard/mobile dia
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/app');
-  await expect(
-    page.getByRole('button', { name: 'Usage', exact: true })
-  ).toHaveCount(0);
+  // Meter A: a plain "Usage" row in the sidebar opens "Usage this month".
+  const usageRow = page.getByRole('button', { name: 'Usage', exact: true });
+  await expect(usageRow).toBeVisible();
+  await usageRow.click();
+  const meter = page.getByTestId('usage-meter-body');
+  await expect(meter).toContainText('Usage this month');
+  await expect(meter).toContainText(/Renews [A-Z][a-z]{2} 1/);
+  await expect(page.getByTestId('usage-meter-row-lesson-planner')).toBeVisible();
+  await expect(page.getByTestId('usage-meter-row-reporter')).toBeVisible();
+  await expect(meter).not.toContainText(/\d+ of \d+/);
   await expect(page.getByTestId('usage-nav-ring-lesson-planner')).toHaveCount(0);
-  await shot(page, 'monthly-dashboard-no-sidebar-meter');
+  await shot(page, 'monthly-dashboard-sidebar-meter-a');
+  await page.keyboard.press('Escape');
   const studentMembership = await db.orgMembership.findFirstOrThrow({
     where: {
       organizationId: org,
@@ -196,19 +204,36 @@ test('monthly dashboard guidance, classes, advocate pack and keyboard/mobile dia
     data: { students: { connect: { id: studentMembership.id } } },
   });
   await page.goto('/app');
+  // Announcements sit beside the first class card, not in a full-width banner.
+  const announcements = page
+    .getByTestId('teacher-classes-grid')
+    .getByTestId('free-tier-announcements');
+  await expect(announcements).toBeVisible();
+  await announcements.getByRole('button', { name: 'Tell a colleague' }).click();
+  const referMenu = page.getByTestId('free-tier-refer-colleague-menu');
   await expect(
-    page.getByRole('link', { name: 'Share with a colleague' })
-  ).toBeVisible();
-  await page.getByRole('link', { name: 'Share with a colleague' }).click();
+    referMenu.getByRole('link', { name: 'Write in Gmail' })
+  ).toHaveAttribute('href', /mail\.google\.com.*yawp\.school%2Ffree/);
+  await page.keyboard.press('Escape');
+  await announcements
+    .getByRole('link', { name: 'Get the Advocate Pack' })
+    .click();
   await expect(
     page.getByRole('heading', { name: 'Advocate Pack' })
   ).toBeVisible();
   await expect(page.getByText('Take this to your administrator')).toBeVisible();
+  await expect(page.getByText('Unlimited with a site license')).toHaveCount(0);
   await expect(
     page.getByRole('heading', { name: 'Refer a colleague' })
-  ).toBeVisible();
+  ).toHaveCount(0);
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: 'Need more? Talk to us' })
+    .click();
   await expect(
-    page.getByRole('main').getByRole('link', { name: 'Need more? Talk to us' })
+    page
+      .getByTestId('advocate-pack-talk-to-us-menu')
+      .getByRole('link', { name: 'Open my email app' })
   ).toHaveAttribute('href', /mailto:hello@yawp.school\?subject=/);
   await shot(page, 'advocate-pack');
   await db.class.update({

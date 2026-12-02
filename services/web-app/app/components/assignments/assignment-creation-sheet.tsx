@@ -1,4 +1,8 @@
 import { useFreeAccountUsage } from '~/components/free-account-usage';
+import {
+  CALENDAR_DATE_MAX,
+  CALENDAR_DATE_MIN,
+} from '~/utils/calendar-date';
 import { freeAssignmentKindUsageMeta } from '~/domain/free-tier/inapp-usage';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type * as React from 'react';
@@ -37,7 +41,6 @@ import {
   exitTicketActivityKind,
   exitTicketV3DraftFromConfig,
   exitTicketV3DraftInput,
-  EXIT_TICKET_NO_TUTOR_LINE,
   EXIT_TICKET_REVISED_DEFAULT_POINT_VALUE,
   exitTicketRevisedDraftFromConfig,
   exitTicketRevisedDraftInput,
@@ -68,6 +71,7 @@ import {
   AssignmentCreatedSuccessPanel,
   type AssignmentCreatedSuccessState,
 } from '~/components/assignments/assignment-created-success-panel';
+import { celebrateAssignmentCreated } from '~/domain/free-tier/assignment-created-yawp.client';
 import {
   resolveNewAssignmentPointValue,
   type AssignmentTypeDefaultContext,
@@ -886,7 +890,6 @@ export function AssignmentCreationSheetContent({
   );
   const [postAt, setPostAt] = useState<string>('');
   const [dueAt, setDueAt] = useState<string>('');
-  const [grammarGradingEnabled, setGrammarGradingEnabled] = useState(true);
   const [tutorEnabled, setTutorEnabled] = useState(() =>
     initialTutorEnabledFor({
       isEditing: Boolean(editingAssignment),
@@ -1022,11 +1025,6 @@ export function AssignmentCreationSheetContent({
     }
   }, [assignmentTypeId, isEditing, selectedType?.collaborationSupported]);
 
-  // Offered only where there is something to turn off. Switching it on cannot
-  // invent a grammar category for a rubric that has none.
-  const selectedTypeGradesGrammar = Boolean(
-    assignmentTypes.find((type) => type.id === assignmentTypeId)?.gradesGrammar
-  );
   // An exit ticket has no prompt box: the teacher answers the form and the
   // prompt is composed from the answers. With the feature off it falls back to
   // the ordinary prompt box, so an exit ticket type can exist before this does.
@@ -1361,6 +1359,7 @@ export function AssignmentCreationSheetContent({
     if (toldCreated.current === createFetcher.data) return;
     toldCreated.current = createFetcher.data;
     onCreated?.({ nextStep: Boolean(createFetcher.data.nextStep) });
+    celebrateAssignmentCreated();
 
     const assignmentId = createFetcher.data.assignmentId;
     if (!assignmentId) {
@@ -1784,6 +1783,8 @@ export function AssignmentCreationSheetContent({
               id="assignment-create-post-at"
               name="postAt"
               type="date"
+              min={CALENDAR_DATE_MIN}
+              max={CALENDAR_DATE_MAX}
               value={postAt}
               onChange={(event) => setPostAt(event.target.value)}
               disabled={isSaving}
@@ -1797,6 +1798,8 @@ export function AssignmentCreationSheetContent({
               id="assignment-create-due-at"
               name="dueAt"
               type="date"
+              min={CALENDAR_DATE_MIN}
+              max={CALENDAR_DATE_MAX}
               value={dueAt}
               onChange={(event) => setDueAt(event.target.value)}
               disabled={isSaving}
@@ -1906,7 +1909,6 @@ export function AssignmentCreationSheetContent({
               onGradedChange={setSubmitForGrade}
               pointValue={pointValue}
               onPointValueChange={setPointValue}
-              preview={revisedPrompt}
               disabled={isSaving}
             />
             {/* Recomposed server-side from the answers; posted for any
@@ -2277,10 +2279,10 @@ export function AssignmentCreationSheetContent({
         {/* The quick builder keeps a default exit ticket to one screen:
             everything a teacher rarely changes waits in here, still posting
             its value, until they open it. */}
-        {/* The revised builder has nothing to tuck away here: the tutor
-            line is all that is left, and it is there to be read. */}
+        {/* The simplified builder (Brian, Nov 24) keeps only the tutor
+            setting in here; lesson notes are gone. */}
         <MoreOptions
-          enabled={isQuickExitTicket && !isRevisedExitTicket}
+          enabled={isQuickExitTicket}
           open={moreOptionsOpen}
           onOpenChange={setMoreOptionsOpen}
         >
@@ -2303,112 +2305,62 @@ export function AssignmentCreationSheetContent({
             shown read-only rather than hidden. Nothing named tutorEnabled is
             submitted while editing, which is what tells the server to leave
             the stored value alone. */}
-          {isRevisedExitTicket ? (
-            // No tutor on an exit ticket (Brian, Nov 17): the toggle is gone
-            // and this says why. The server stores it off either way.
-            <div className="pt-6">
-              {isEditing ? null : (
-                <BooleanFormValue name="tutorEnabled" value={false} />
+          {/* The tutor toggle is back on exit tickets (Brian, Nov 24). */}
+          <div className="pt-6">
+            {isEditing ? null : (
+              <BooleanFormValue name="tutorEnabled" value={tutorEnabled} />
+            )}
+            <div className="flex items-center gap-2.5">
+              <Checkbox
+                id="assignment-create-tutor-enabled"
+                checked={tutorEnabled}
+                onCheckedChange={(checked) => setTutorEnabled(checked === true)}
+                disabled={isSaving || isEditing}
+                className="size-4 shrink-0"
+              />
+              <Label
+                htmlFor="assignment-create-tutor-enabled"
+                className={
+                  isEditing
+                    ? 'font-normal leading-none text-muted-foreground'
+                    : 'cursor-pointer font-normal leading-none'
+                }
+              >
+                Tutor enabled
+              </Label>
+              {tutorEnabled ? null : (
+                <span className="rounded-full border px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                  Cold write
+                </span>
               )}
-              <p className="text-sm text-muted-foreground">
-                {EXIT_TICKET_NO_TUTOR_LINE}
-              </p>
             </div>
-          ) : (
-            <div className="pt-6">
-              {isEditing ? null : (
-                <BooleanFormValue name="tutorEnabled" value={tutorEnabled} />
-              )}
-              <div className="flex items-center gap-2.5">
-                <Checkbox
-                  id="assignment-create-tutor-enabled"
-                  checked={tutorEnabled}
-                  onCheckedChange={(checked) => setTutorEnabled(checked === true)}
-                  disabled={isSaving || isEditing}
-                  className="size-4 shrink-0"
-                />
-                <Label
-                  htmlFor="assignment-create-tutor-enabled"
-                  className={
-                    isEditing
-                      ? 'font-normal leading-none text-muted-foreground'
-                      : 'cursor-pointer font-normal leading-none'
-                  }
-                >
-                  Tutor enabled
-                </Label>
-                {tutorEnabled ? null : (
-                  <span className="rounded-full border px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                    Cold write
-                  </span>
-                )}
+            <p className="mt-1 pl-[calc(1rem+0.625rem)] text-sm text-muted-foreground">
+              {isEditing
+                ? 'The tutor cannot be switched on or off after an assignment is created — students may already be working with it. Duplicate the assignment to give a class a version with the other setting.'
+                : isV3ExitTicket
+                  ? 'It starts off, because an exit ticket shows what students understand on their own. Turn it on for a class that tends to hand in six words. It will ask them to say more without giving away the answer or writing for them.'
+                  : isQuickExitTicket
+                    ? 'Off by default for exit tickets.'
+                    : isExitTicket
+                      ? 'Off by default for an exit ticket: it checks what students understand on their own, and a tutor in the document would answer the question for them. Turn it on if you want them to have help.'
+                      : "The tutor is on by default. Turning it off removes it from students' documents — the digital equivalent of an in-class essay. Assigning one now and then shows what a student can do unaided, and gives the Reporter a baseline to measure independent growth against."}
+            </p>
+            {isQuickExitTicket && !isV3ExitTicket && !isEditing ? (
+              <div className="mt-1 pl-[calc(1rem+0.625rem)]">
+                <WhyDisclosure>
+                  <p>
+                    An exit ticket checks what students understand on their own,
+                    and a tutor in the document would answer the question for
+                    them. Turn it on if you want them to have help.
+                  </p>
+                </WhyDisclosure>
               </div>
-              <p className="mt-1 pl-[calc(1rem+0.625rem)] text-sm text-muted-foreground">
-                {isEditing
-                  ? 'The tutor cannot be switched on or off after an assignment is created — students may already be working with it. Duplicate the assignment to give a class a version with the other setting.'
-                  : isV3ExitTicket
-                    ? 'It starts off, because an exit ticket shows what students understand on their own. Turn it on for a class that tends to hand in six words. It will ask them to say more without giving away the answer or writing for them.'
-                    : isQuickExitTicket
-                      ? 'Off by default for exit tickets.'
-                      : isExitTicket
-                        ? 'Off by default for an exit ticket: it checks what students understand on their own, and a tutor in the document would answer the question for them. Turn it on if you want them to have help.'
-                        : "The tutor is on by default. Turning it off removes it from students' documents — the digital equivalent of an in-class essay. Assigning one now and then shows what a student can do unaided, and gives the Reporter a baseline to measure independent growth against."}
-              </p>
-              {isQuickExitTicket && !isV3ExitTicket && !isEditing ? (
-                <div className="mt-1 pl-[calc(1rem+0.625rem)]">
-                  <WhyDisclosure>
-                    <p>
-                      An exit ticket checks what students understand on their own,
-                      and a tutor in the document would answer the question for
-                      them. Turn it on if you want them to have help.
-                    </p>
-                  </WhyDisclosure>
-                </div>
-              ) : null}
-            </div>
-          )}
+            ) : null}
+          </div>
 
-          {/* Graded for grammar and syntax. Shown only for assignment types whose
-            rubric grades grammar, because the toggle only ever turns it off.
-            Frozen after creation like the two toggles around it: work already
-            graded was scored against a rubric that included the category, and
-            flipping it afterwards would silently restate those grades. */}
-          {selectedTypeGradesGrammar ? (
-            <div className="pt-6">
-              {isEditing ? null : (
-                <BooleanFormValue
-                  name="grammarGradingEnabled"
-                  value={grammarGradingEnabled}
-                />
-              )}
-              <div className="flex items-center gap-2.5">
-                <Checkbox
-                  id="assignment-create-grammar-grading-enabled"
-                  checked={grammarGradingEnabled}
-                  onCheckedChange={(checked) =>
-                    setGrammarGradingEnabled(checked === true)
-                  }
-                  disabled={isSaving || isEditing}
-                  className="size-4 shrink-0"
-                />
-                <Label
-                  htmlFor="assignment-create-grammar-grading-enabled"
-                  className={
-                    isEditing
-                      ? 'font-normal leading-none text-muted-foreground'
-                      : 'cursor-pointer font-normal leading-none'
-                  }
-                >
-                  Grade this for grammar and syntax
-                </Label>
-              </div>
-              <p className="mt-1 pl-[calc(1rem+0.625rem)] text-sm text-muted-foreground">
-                {isEditing
-                  ? 'Grammar grading cannot be switched on or off after an assignment is created — work may already be graded against it.'
-                  : 'On by default for this assignment type. Turn it off for a quick write you want graded on the thinking alone: the grammar category is dropped, the writing is not marked up, and the remaining categories carry the whole grade.'}
-              </p>
-            </div>
-          ) : null}
+          {/* Grammar and syntax grading is no longer offered here: the rubric
+            decides (Brian, 11/23). Assignments that already turned it off keep
+            that setting; new ones send nothing and record null. */}
 
           {/* Frozen after creation for assignments that were already
             collaborative: students may already have group drafts built around

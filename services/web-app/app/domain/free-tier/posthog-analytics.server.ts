@@ -1,5 +1,6 @@
 import { posthog } from '~/services/posthog.server';
 import { buildSafeErrorForLog } from '~/utils/server-error-request-context.server';
+import { signupSourceFromParam } from './signup-source';
 
 type FreeTierEnvironment =
   | 'demo'
@@ -82,9 +83,12 @@ export function freeTierAnalyticsEnvironment(): FreeTierEnvironment {
 export function acquisitionChannel(input: {
   acquisitionTokenId?: string | null;
   sourceName?: string | null;
+  signupSource?: string | null;
 }) {
   if (input.acquisitionTokenId) return 'event_link';
   if (input.sourceName?.trim()) return 'event_link';
+  const signupSource = signupSourceFromParam(input.signupSource);
+  if (signupSource) return signupSource;
   return 'organic';
 }
 

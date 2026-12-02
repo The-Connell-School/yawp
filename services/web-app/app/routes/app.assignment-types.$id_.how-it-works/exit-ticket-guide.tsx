@@ -50,11 +50,28 @@ const STEPS = [
   },
 ];
 
+const STEPS_GRADING_V2 = [
+  STEPS[0],
+  STEPS[1],
+  {
+    title: 'Read them',
+    detail:
+      'Read the answers before you plan tomorrow. If you grade it, scores are whole points (default 5), not the old four-band Understanding scale.',
+  },
+];
+
 const WILL = [
   'Ask a reflection question, or check one idea you taught.',
   'Start with the Tutor off, so you see what students understand on their own.',
   'Leave it ungraded unless you choose to grade it.',
   'When you grade it, suggest a score and a comment for you to review.',
+];
+
+const WILL_GRADING_V2 = [
+  WILL[0],
+  WILL[1],
+  WILL[2],
+  'When you grade it, the assistant gives a comment and a whole-point score out of the total you set, not the old four-band Understanding scale.',
 ];
 
 const WONT = [
@@ -79,10 +96,18 @@ function goodTicketTips(): { lead: string; rest: string }[] {
 export function ExitTicketGuide({
   pagePath,
   howToTeachAssetsLocked = false,
+  teachingLocked = false,
+  gradingV2 = false,
 }: {
   pagePath: string;
   howToTeachAssetsLocked?: boolean;
+  /** Waiting on approval: no video (Brian, Nov 28). */
+  teachingLocked?: boolean;
+  /** `exit-ticket-grading-v2`: scores are points, not the four-band scale. */
+  gradingV2?: boolean;
 }) {
+  const steps = gradingV2 ? STEPS_GRADING_V2 : STEPS;
+  const will = gradingV2 ? WILL_GRADING_V2 : WILL;
   return (
     <GuidePage
       backTo={pagePath}
@@ -93,7 +118,7 @@ export function ExitTicketGuide({
         title="Find out if today’s lesson"
         highlight="landed."
         lede="A few minutes at the end of class for students to show they understand a concept, reflect on what you just did, or ask a lingering question. Use their answers to plan your next lesson."
-        video={GUIDE_OVERVIEW_VIDEOS['exit-ticket']}
+        video={teachingLocked ? null : GUIDE_OVERVIEW_VIDEOS['exit-ticket']}
       />
 
       <GuideHowToTeach
@@ -107,7 +132,7 @@ export function ExitTicketGuide({
         title="One question at the end of class"
       >
         <ol className="grid gap-6 md:grid-cols-3">
-          {STEPS.map((step, i) => (
+          {steps.map((step, i) => (
             <li key={step.title} className="flex flex-col gap-2">
               <GuideStep n={i + 1}>{step.title}</GuideStep>
               <GuideCopy>{step.detail}</GuideCopy>
@@ -133,10 +158,10 @@ export function ExitTicketGuide({
         </div>
       </GuidePanel>
 
-      <WillWont will={WILL} wont={WONT} />
+      <WillWont will={will} wont={WONT} />
 
       <GuideFooter
-        note="The video uses demo classes."
+        note={teachingLocked ? undefined : 'The video uses demo classes.'}
         startTo={pagePath}
         startLabel="Go to Exit Ticket"
       />

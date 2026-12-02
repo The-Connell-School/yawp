@@ -21,12 +21,20 @@ const {
 } = await import('./approval-flow.server');
 const { mintSignedLink, peekSignedLink, RELEASE_LINK_TTL_MS } =
   await import('./signed-link.server');
+const { TERMS_VERSION } = await import('~/domain/terms/terms-version');
 const { saveClassPreparation } = await import('./class-preparation.server');
 
 const enabled = process.env.FREE_TIER_DB_TESTS === '1';
 
 async function testPasswordHash(password: string) {
   return bcrypt.hash(password, 10);
+}
+
+function agreedTerms() {
+  return {
+    termsAcceptedAt: new Date('2026-10-14T12:00:00.000Z'),
+    termsVersion: TERMS_VERSION,
+  };
 }
 
 function sleep(ms: number) {
@@ -200,8 +208,8 @@ describe('free-tier approval flow', () => {
           expect(delivery.text.includes('HISTORICAL INTRO')).toBe(false);
           expect(delivery.text).toContain('/free/admin/approve?t=');
           expect(delivery.text).toContain('/free/admin/not-right-person?t=');
-          expect(delivery.text).toContain('Review and approve:');
-          expect(delivery.html).toContain('Review and approve</a>');
+          expect(delivery.text).toContain('Review:');
+          expect(delivery.html).toContain('Review</a>');
           expect(delivery.subject).not.toBe(`Approve Yawp! for ${app.schoolName}`);
           if (options.expectSubject) {
             expect(delivery.subject).toBe(options.expectSubject);
@@ -1258,8 +1266,18 @@ describe('free-tier approval flow', () => {
       token: minted.token,
       name: 'Release Join',
       passwordHash,
+      ...agreedTerms(),
     });
     expect(created.ok).toBe(true);
+    if (!created.ok) throw new Error('expected account');
+    const agreed = await prisma.user.findUnique({
+      where: { id: created.userId },
+      select: { termsAcceptedAt: true, termsVersion: true },
+    });
+    expect(agreed).toEqual({
+      termsAcceptedAt: new Date('2026-10-14T12:00:00.000Z'),
+      termsVersion: TERMS_VERSION,
+    });
     const after = await peekSignedLink({
       token: minted.token,
       expectedPurpose: 'RELEASE',
@@ -1298,8 +1316,14 @@ describe('free-tier approval flow', () => {
       token: minted.token,
       name: 'Existing',
       passwordHash: await testPasswordHash('new-pass'),
+      ...agreedTerms(),
     });
     expect(created).toEqual({ ok: false, reason: 'sign_in_required' });
+    const untouched = await prisma.user.findUnique({
+      where: { email },
+      select: { termsAcceptedAt: true, termsVersion: true },
+    });
+    expect(untouched).toEqual({ termsAcceptedAt: null, termsVersion: null });
     const after = await peekSignedLink({
       token: minted.token,
       expectedPurpose: 'RELEASE',
@@ -1332,10 +1356,19 @@ describe('free-tier approval flow', () => {
       token: minted.token,
       name: 'Orphan Teacher',
       passwordHash: await testPasswordHash('fresh-pass'),
+      ...agreedTerms(),
     });
     expect(created.ok).toBe(true);
     if (!created.ok) throw new Error('expected success');
     expect(created.userId).toBe(orphan.id);
+    const agreed = await prisma.user.findUnique({
+      where: { id: orphan.id },
+      select: { termsAcceptedAt: true, termsVersion: true },
+    });
+    expect(agreed).toEqual({
+      termsAcceptedAt: new Date('2026-10-14T12:00:00.000Z'),
+      termsVersion: TERMS_VERSION,
+    });
     const withPassword = await prisma.user.findUnique({
       where: { id: orphan.id },
       select: { password: { select: { userId: true } } },
@@ -1440,6 +1473,7 @@ describe('free-tier approval flow', () => {
       token: minted.token,
       name: 'Bad State',
       passwordHash: await testPasswordHash('yawp-ft-join-pass'),
+      ...agreedTerms(),
     });
     expect(created).toEqual({
       ok: false,

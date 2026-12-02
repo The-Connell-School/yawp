@@ -160,19 +160,15 @@ async function runProductionMigrations(env: NodeJS.ProcessEnv) {
 
   // Idempotent bundle seed: failure aborts deploy before the image push. Migrations
   // are already applied; a retry re-runs this seed without rolling migrations back.
-  const bundleSeedCode = await runCommand(
+  // AP History is retired on production: no AP History seed runs here. It used
+  // to re-create the type, un-archive it, link it to every organization and
+  // refresh its prompt library on every deploy. Local dev and previews still
+  // seed it from their own scripts.
+  return runCommand(
     'bun',
     ['run', 'seed-free-tier-bundle-assignment-types'],
     env
   );
-  if (bundleSeedCode !== 0) {
-    return bundleSeedCode;
-  }
-
-  // Always (idempotently) seed AP History assignment type + prompt library so
-  // new prompts/sections are available after production deploys without
-  // touching existing assignments or scores.
-  return runCommand('bun', ['run', 'scripts/seed-ap-history-library.ts'], env);
 }
 
 const sshProcess = spawn('ssh', [
