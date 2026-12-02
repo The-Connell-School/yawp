@@ -1140,6 +1140,7 @@ jobs:
             app/domain/free-tier/admin-email.test.ts \
             app/domain/free-tier/admin-email-rules.server.test.ts \
             app/routes/app.free-tier.pending/route.test.tsx \
+            app/routes/app.free-tier.pending/route.undeliverable-ask.test.tsx \
             app/routes/free.admin.approve/route.loader.test.ts \
             app/routes/free.admin.approve_.deny/route.loader.test.ts \
             app/routes/free.admin.approve_.deny/route.action.test.ts \

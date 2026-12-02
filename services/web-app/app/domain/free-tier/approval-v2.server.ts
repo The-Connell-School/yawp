@@ -15,6 +15,11 @@ import { prisma } from '~/utils/db.server';
 import { sendEmail } from '~/utils/email.server';
 import { providerMessageIdFromSendResult } from '~/utils/email-provider-message-id';
 import { recordAdminApprovalUndeliverable } from './admin-approval-undeliverable.server';
+import {
+  ADMIN_EMAIL_CORRECTED_STOP,
+  ADMIN_EMAIL_FAILED_STOP,
+  isAdminEmailUndeliverableStop,
+} from './admin-approval-undeliverable-copy';
 import { FREE_TIER_FLAG } from '~/domain/feature-flags/feature-flags';
 import {
   isFeatureFlagEnabled,
@@ -57,6 +62,7 @@ import {
 } from '~/emails/build-free-tier-emails.server';
 import {
   evaluateAdminEmailForRuntime,
+  ADMIN_EMAIL_CORRECTION_CAP,
   ADMIN_REDIRECT_CHAIN_CAP,
 } from './admin-email-rules.server';
 import { resolveFreeTierRuntimeEnvironment } from './usage-budget.server';
@@ -369,6 +375,7 @@ export async function getApprovalWaitingDetails(app: AppIdentity) {
       id: true,
       adminName: true,
       adminEmail: true,
+      adminRole: true,
       autoRemindersStopped: true,
       stopReason: true,
       createdAt: true,
@@ -453,6 +460,29 @@ export async function forwardApprovalRequest(args: {
     });
     let afterAdminDeny = false;
     if (!pending || pending.id !== args.currentApprovalId) {
+      // A repeated submit of a correction that already replaced this request.
+      if (
+        pending &&
+        args.userId &&
+        app.userId === args.userId &&
+        pending.redirectedFromId === args.currentApprovalId &&
+        pending.adminEmail.toLowerCase() === parsed.data.newAdminEmail &&
+        (await tx.freeTierAdminApproval.findFirst({
+          where: {
+            id: args.currentApprovalId,
+            applicationId: app.id,
+            status: 'REDIRECTED',
+            stopReason: ADMIN_EMAIL_CORRECTED_STOP,
+          },
+          select: { id: true },
+        }))
+      ) {
+        return {
+          ok: true as const,
+          queued: true as const,
+          adminName: pending.adminName,
+        };
+      }
       const denied = await tx.freeTierAdminApproval.findFirst({
         where: {
           applicationId: app.id,
@@ -466,7 +496,23 @@ export async function forwardApprovalRequest(args: {
     }
     if (args.userId ? app.userId !== args.userId : !args.token)
       return fail('not_allowed');
-    if (app.adminRedirectCount >= ADMIN_REDIRECT_CHAIN_CAP)
+    // A teacher fixing a request whose email bounced or failed replaces it
+    // instead of adding a second request. Capped apart from the forward chain.
+    const correcting =
+      !!args.userId &&
+      !afterAdminDeny &&
+      isAdminEmailUndeliverableStop(pending.stopReason);
+    if (correcting) {
+      const corrections = await tx.freeTierAdminApproval.count({
+        where: {
+          applicationId: app.id,
+          status: 'REDIRECTED',
+          stopReason: ADMIN_EMAIL_CORRECTED_STOP,
+        },
+      });
+      if (corrections >= ADMIN_EMAIL_CORRECTION_CAP)
+        return fail('correction_cap');
+    } else if (app.adminRedirectCount >= ADMIN_REDIRECT_CHAIN_CAP)
       return fail('chain_cap');
     const { newAdminEmail, newAdminName, newAdminRole } = parsed.data;
     // Reject the teacher mailbox before demo's review bypass or any token claim.
@@ -478,13 +524,24 @@ export async function forwardApprovalRequest(args: {
             applicationId: app.id,
             status: 'PENDING',
             adminEmail: newAdminEmail,
+            ...(correcting ? { id: { not: pending.id } } : {}),
           },
           select: { id: true },
         })
       : null;
+    // A hard bounce cannot be retried at the same address; our own send
+    // failure can.
+    if (
+      correcting &&
+      pending.stopReason !== ADMIN_EMAIL_FAILED_STOP &&
+      newAdminEmail === pending.adminEmail.toLowerCase()
+    )
+      return fail('bounced_address');
     if (
       duplicatePending ||
-      (!args.keepPreviousPending && newAdminEmail === pending.adminEmail)
+      (!correcting &&
+        !args.keepPreviousPending &&
+        newAdminEmail === pending.adminEmail.toLowerCase())
     )
       return fail('same_administrator');
     const rules = evaluateAdminEmailForRuntime(
@@ -509,22 +566,25 @@ export async function forwardApprovalRequest(args: {
         throw new Error('Superseded approval link');
     }
     const now = new Date();
-    const replacePrevious = !args.keepPreviousPending && !afterAdminDeny;
+    const replacePrevious =
+      (correcting || !args.keepPreviousPending) && !afterAdminDeny;
     if (replacePrevious) {
+      const stopReason = correcting ? ADMIN_EMAIL_CORRECTED_STOP : 'forwarded';
       await tx.freeTierAdminApproval.update({
         where: { id: pending.id },
         data: {
           status: 'REDIRECTED',
           decidedAt: now,
           autoRemindersStopped: true,
-          stopReason: 'forwarded',
+          stopReason,
           nextAutoReminderAt: null,
           nextTeacherFollowUpAt: null,
+          ...(correcting ? { needsManualFollowUp: false } : {}),
         },
       });
       await tx.freeTierApprovalDelivery.updateMany({
         where: { approvalId: pending.id, state: 'QUEUED' },
-        data: { state: 'CANCELLED', error: 'forwarded' },
+        data: { state: 'CANCELLED', error: stopReason },
       });
       await invalidateOpenAdminApprovalLinks(tx, app.id);
     }
@@ -577,7 +637,7 @@ export async function forwardApprovalRequest(args: {
       where: { id: app.id },
       data: {
         status: rules.manualReview ? 'MANUAL_REVIEW' : 'SENT',
-        adminRedirectCount: { increment: 1 },
+        ...(correcting ? {} : { adminRedirectCount: { increment: 1 } }),
       },
     });
     return {

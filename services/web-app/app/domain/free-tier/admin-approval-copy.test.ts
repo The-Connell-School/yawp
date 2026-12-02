@@ -339,6 +339,16 @@ test('teacher pending forward errors are pinned', () => {
     teacherPendingForwardError({ reason: 'email_failed', schoolName: school })
   ).toBe("We couldn't send your request. Try again.");
   expect(
+    teacherPendingForwardError({ reason: 'bounced_address', schoolName: school })
+  ).toBe(
+    "That address bounced, so it can't receive your request. Enter a different email."
+  );
+  expect(
+    teacherPendingForwardError({ reason: 'correction_cap', schoolName: school })
+  ).toBe(
+    "We still couldn't reach your administrator. Email support@yawp.school and we'll help you finish."
+  );
+  expect(
     teacherPendingForwardError({
       reason: 'same_administrator',
       schoolName: school,

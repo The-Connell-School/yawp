@@ -220,6 +220,52 @@ test('flag-off and non-target controls', async ({ page }) => {
     await capture(page, `1280-${mode}`);
   }
 });
+test('bounced request: ask=1 opens the prefilled dialog and the fix replaces it', async ({
+  page,
+}) => {
+  await flag('everyone');
+  const { app, approval } = await fixture(page);
+  await db.freeTierAdminApproval.update({
+    where: { id: approval.id },
+    data: {
+      adminRole: 'Principal',
+      stopReason: 'admin_email_bounced',
+      needsManualFollowUp: true,
+      autoRemindersStopped: true,
+    },
+  });
+  await page.goto('/app/free-tier/pending?ask=1');
+  await expect(page.getByLabel('Administrator email')).toHaveValue(
+    'patel+approval@example.org'
+  );
+  await expect(page.getByLabel('Administrator name')).toHaveValue('Dr. Patel');
+  await capture(page, '1280-bounced-ask');
+  await page.getByLabel('Administrator email').fill('patel@example.org');
+  await page
+    .getByRole('button', { name: 'Forward request', exact: true })
+    .click();
+  await expect(page.getByTestId('pending-forward-success')).toContainText(
+    'Dr. Patel'
+  );
+  await expect(page).toHaveURL(/\/app\/free-tier\/pending$/);
+  await expect(page.getByTestId('pending-undeliverable-update')).toHaveCount(0);
+  const old = await db.freeTierAdminApproval.findUniqueOrThrow({
+    where: { id: approval.id },
+  });
+  expect(old.status).toBe('REDIRECTED');
+  expect(old.stopReason).toBe('admin_email_corrected');
+  expect(old.needsManualFollowUp).toBe(false);
+  const pending = await db.freeTierAdminApproval.findMany({
+    where: { applicationId: app.id, status: 'PENDING' },
+  });
+  expect(pending.map((row) => row.adminEmail)).toEqual(['patel@example.org']);
+  expect(
+    (await db.freeTierApplication.findUniqueOrThrow({ where: { id: app.id } }))
+      .adminRedirectCount
+  ).toBe(0);
+  await page.reload();
+  await expect(page.getByLabel('Administrator email')).toHaveCount(0);
+});
 for (const width of [1280, 390])
   test(`administrator form, forwarding and terminal states at ${width}`, async ({
     page,

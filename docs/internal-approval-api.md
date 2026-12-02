@@ -27,6 +27,9 @@ Forward edges use `redirectedFromId`, ordered oldest first. `approvalId` identif
 the previous row, `forwardedAt` is its `decidedAt`, and `byRole` comes from the
 replacement row. Both are nullable for historical rows without evidence. Never
 infer staff/admin/teacher identity from an address or application status.
+An edge carries the optional field `reason: "email_corrected"` only when the
+teacher replaced an undeliverable (bounced or failed) address; ordinary forwards
+omit it. Consumers must treat it as optional.
 
 `?needsFollowUp=true` filters persisted pending administrator follow-up state
 before paging and grouped counts. Search and status also constrain those filtered

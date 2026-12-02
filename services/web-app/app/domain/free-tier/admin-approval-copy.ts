@@ -5,6 +5,7 @@ import {
   plainTextButton,
   plainTextEmailFooter,
 } from '~/emails/plain-text-footer';
+import { teacherAdminEmailCorrectionCapBody } from './admin-approval-undeliverable-copy';
 
 export const ADMIN_APPROVAL_LINK_DAYS = 14;
 
@@ -486,11 +487,17 @@ export function teacherPendingForwardError(args: {
     | 'same_administrator'
     | 'chain_cap'
     | 'email_failed'
-    | 'same_as_teacher';
+    | 'same_as_teacher'
+    | 'bounced_address'
+    | 'correction_cap';
   schoolName: string;
   adminName?: string;
 }) {
   switch (args.reason) {
+    case 'bounced_address':
+      return "That address bounced, so it can't receive your request. Enter a different email.";
+    case 'correction_cap':
+      return teacherAdminEmailCorrectionCapBody();
     case 'same_as_teacher':
       return `That's your own email. Enter the administrator who approves classroom software at ${args.schoolName}.`;
     case 'same_administrator':

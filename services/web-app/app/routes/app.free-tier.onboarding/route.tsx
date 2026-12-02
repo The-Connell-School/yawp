@@ -326,15 +326,22 @@ export default function FreeTierOnboardingRoute() {
   const additionalForwardAlert =
     additionalAdministrator &&
     additionalForwardReason &&
-    ['same_as_teacher', 'same_administrator', 'chain_cap', 'email_failed'].includes(
-      additionalForwardReason
-    )
+    [
+      'same_as_teacher',
+      'same_administrator',
+      'chain_cap',
+      'email_failed',
+      'correction_cap',
+      'bounced_address',
+    ].includes(additionalForwardReason)
       ? teacherPendingForwardError({
           reason: additionalForwardReason as
             | 'same_as_teacher'
             | 'same_administrator'
             | 'chain_cap'
-            | 'email_failed',
+            | 'email_failed'
+            | 'correction_cap'
+            | 'bounced_address',
           schoolName: app?.schoolName ?? 'your school',
           adminName: pending?.adminName,
         })
