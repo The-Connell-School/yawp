@@ -69,6 +69,13 @@ export function WelcomeVideoDialog({
             onPlay={() => setStarted(true)}
           >
             <source src={WELCOME_VIDEO.src} type="video/mp4" />
+            <track
+              kind="captions"
+              src={WELCOME_VIDEO.captions}
+              srcLang="en"
+              label="English"
+              default
+            />
           </video>
           {started ? null : (
             <button

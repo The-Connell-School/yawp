@@ -11,11 +11,13 @@
 /**
  * The video is served from public/welcome-video, like Brian's course
  * tutorials. It was compressed from his 33 MB recording (720p, mono audio).
- * To update it, replace the .mp4 and .jpg and keep their names.
+ * To update it, replace the .mp4, .jpg and .vtt and keep their names.
  */
 export const WELCOME_VIDEO = {
   src: '/welcome-video/brian-connell-welcome.mp4',
   poster: '/welcome-video/brian-connell-welcome.jpg',
+  /** Loom's captions, corrected by hand (Yawp!, cold write, pasted). */
+  captions: '/welcome-video/brian-connell-welcome.vtt',
   width: 1280,
   height: 720,
   /** How long it runs, to the minute. */

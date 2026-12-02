@@ -108,6 +108,10 @@ test.describe.serial('Free tier welcome video', () => {
     const video = dialog.getByTestId('welcome-video');
     await expect(video).toHaveAttribute('poster', '/welcome-video/brian-connell-welcome.jpg');
     expect(await video.evaluate((el: HTMLVideoElement) => el.paused)).toBe(true);
+    await expect(video.locator('track[kind="captions"]')).toHaveAttribute(
+      'src',
+      '/welcome-video/brian-connell-welcome.vtt'
+    );
     await expect(dialog.getByTestId('welcome-video-play')).toBeVisible();
     await shot(page, '1-welcome-video-pop-up');
     await expect.poll(welcomeVideoSeen).toBe(true);
