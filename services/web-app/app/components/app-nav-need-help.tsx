@@ -1,4 +1,4 @@
-import { PlayCircle } from 'lucide-react';
+import { CirclePlay } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { appSidebarIcons } from '~/components/app-sidebar-icons';
 import { WELCOME_VIDEO_MENU_LABEL } from '~/domain/free-tier/welcome-video';
@@ -53,7 +53,7 @@ export function AppNavNeedHelpMenu({
             className={`${menuItemClass} gap-2 border-0 bg-transparent font-medium`}
             data-testid="app-nav-welcome-video"
           >
-            <PlayCircle className="size-4 shrink-0 text-primary" aria-hidden />
+            <CirclePlay className="size-4 shrink-0 text-primary" aria-hidden />
             {WELCOME_VIDEO_MENU_LABEL}
           </button>
         </div>
