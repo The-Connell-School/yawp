@@ -73,7 +73,9 @@ async function logInAsFreeTeacher(page: Page) {
   await page.goto('/auth/login');
   await page.waitForLoadState('networkidle');
   await submitUnifiedLogin(page, FREE_TEACHER_EMAIL, FREE_TEACHER_PASSWORD);
-  await page.waitForURL((url) => url.pathname.startsWith('/app'), {
+  // Log in lands on the dashboard. Stay on that page load: the video opens
+  // on it and is recorded as seen, so a second visit would not open it.
+  await page.waitForURL((url) => /^\/app\/?$/.test(url.pathname), {
     timeout: 15000,
   });
 }
@@ -93,13 +95,12 @@ test.describe.serial('Free tier welcome video', () => {
   test.afterAll(async () => {
     await setFeatureFlag('free-tier-welcome-video', false);
     await setFeatureFlag('guided-tours', false);
-    await markSeen(['welcome-video', 'dashboard']);
+    await markSeen(['welcome-video', 'dashboard', 'auto-welcome-suppressed']);
   });
 
   test('opens once, ready to play, and stays in Help', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 860 });
     await logInAsFreeTeacher(page);
-    await page.goto('/app');
 
     const dialog = page.getByTestId('welcome-video-dialog');
     await expect(dialog).toBeVisible();
@@ -135,10 +136,10 @@ test.describe.serial('Free tier welcome video', () => {
 
   test('comes before the dashboard tour, which follows once it is closed', async ({ page }) => {
     await setFeatureFlag('guided-tours', true);
-    await forget(['welcome-video', 'dashboard']);
+    // The seed also turns off automatic tour cards; let this one greet.
+    await forget(['welcome-video', 'dashboard', 'auto-welcome-suppressed']);
     await page.setViewportSize({ width: 1280, height: 860 });
     await logInAsFreeTeacher(page);
-    await page.goto('/app');
 
     await expect(page.getByTestId('welcome-video-dialog')).toBeVisible();
     await expect(page.getByTestId('guided-tour-welcome')).toHaveCount(0);
@@ -149,7 +150,6 @@ test.describe.serial('Free tier welcome video', () => {
   test('on a phone it fits the screen', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await logInAsFreeTeacher(page);
-    await page.goto('/app');
     const dialog = page.getByTestId('welcome-video-dialog');
     await expect(dialog).toBeVisible();
     const box = await dialog.boundingBox();
@@ -162,7 +162,6 @@ test.describe.serial('Free tier welcome video', () => {
     await setFeatureFlag('free-tier-welcome-video', false);
     await page.setViewportSize({ width: 1280, height: 860 });
     await logInAsFreeTeacher(page);
-    await page.goto('/app');
     await expect(page.getByTestId('app-nav-need-help')).toBeVisible();
     await expect(page.getByTestId('welcome-video-dialog')).toHaveCount(0);
     await page.getByRole('button', { name: 'Help' }).click();
