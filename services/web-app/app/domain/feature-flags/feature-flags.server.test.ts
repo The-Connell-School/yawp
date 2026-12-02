@@ -17,6 +17,7 @@ const {
 } = await import('./feature-flags.server');
 const {
   GUIDED_TOURS_FLAG,
+  FREE_TIER_WELCOME_VIDEO_FLAG,
   DEMO_FEEDBACK_FLAG,
   INTERNAL_RUBRICS_FLAG,
   LESSON_PLANNER_FLAG,
@@ -423,6 +424,7 @@ describe('feature flags (server)', () => {
       THESIS_ESSAY_DECKS_FLAG,
       DEMO_FEEDBACK_FLAG,
       GUIDED_TOURS_FLAG,
+      FREE_TIER_WELCOME_VIDEO_FLAG,
       TEACHER_PROMPT_GENERATOR_FLAG,
       'assignment-type-landing-v2',
       'assignment-type-landing-thesis-essay',
@@ -483,6 +485,7 @@ describe('feature flags (server)', () => {
       THESIS_ESSAY_DECKS_FLAG,
       DEMO_FEEDBACK_FLAG,
       GUIDED_TOURS_FLAG,
+      FREE_TIER_WELCOME_VIDEO_FLAG,
       TEACHER_PROMPT_GENERATOR_FLAG,
       'assignment-type-landing-v2',
       'assignment-type-landing-thesis-essay',
