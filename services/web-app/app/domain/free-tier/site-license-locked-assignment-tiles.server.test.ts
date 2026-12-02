@@ -77,6 +77,7 @@ test('loads locked tiles from the global catalog for FREE_CLASSROOM orgs', async
     'thesis_driven_essay',
     'daily_pages',
     'act_writing',
+    'ap_history',
   ]);
   expect(
     scopedFreeBundleOnly.every((type) =>
