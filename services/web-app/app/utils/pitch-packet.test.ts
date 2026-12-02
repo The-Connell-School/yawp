@@ -18,7 +18,7 @@ test('packet shares the visible section content, current entitlement limits and 
     'Evaluation checklist',
     'Submitted writing: 3',
     'CER Paragraph',
-    'The free assignment bundle includes Class Starter, Exit Ticket, 5-Paragraph Essay, Thesis-Driven Essay, Pre-writing, Thesis Builder, and CER Paragraph assignments',
+    'The free assignment bundle includes Class Starter, Exit Ticket, CER Paragraph, 5-Paragraph Essay, Thesis-Driven Essay, Pre-writing, and Thesis Builder assignments',
     CLASSROOM_REPORT_SCOPE,
     ...CLASSROOM_REPORT_RULES,
     'not evidence of learning gains',

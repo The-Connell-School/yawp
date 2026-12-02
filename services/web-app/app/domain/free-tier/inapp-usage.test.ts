@@ -82,7 +82,7 @@ test('freeClassroomBundlePitchList names all seven bundle kinds for public copy'
   expect(FREE_CLASSROOM_BUNDLE_TILE_LABELS).toHaveLength(7);
   expect(FREE_CLASSROOM_BUNDLE_TILE_LABELS).toContain('CER Paragraph');
   expect(freeClassroomBundlePitchList()).toBe(
-    'Class Starter, Exit Ticket, 5-Paragraph Essay, Thesis-Driven Essay, Pre-writing, Thesis Builder, and CER Paragraph'
+    'Class Starter, Exit Ticket, CER Paragraph, 5-Paragraph Essay, Thesis-Driven Essay, Pre-writing, and Thesis Builder'
   );
 });
 

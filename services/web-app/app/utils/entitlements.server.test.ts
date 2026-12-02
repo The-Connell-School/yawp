@@ -47,11 +47,11 @@ describe('entitlements: shape and caps', () => {
     expect(FREE_CLASSROOM_ASSIGNMENT_KINDS).toEqual([
       'class_starter',
       'exit_ticket',
+      'claim_evidence_reasoning',
       'five_paragraph_essay',
       'thesis_driven_essay',
       'prewriting',
       'thesis_statement',
-      'claim_evidence_reasoning',
     ]);
     const e = getEntitlementsForPlan('FREE_CLASSROOM');
     // Brian, Dec 2: the Thesis-Driven Essay has no cap.

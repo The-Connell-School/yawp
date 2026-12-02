@@ -8,11 +8,11 @@
 export const FREE_CLASSROOM_ASSIGNMENT_QUOTAS = {
   class_starter: 12,
   exit_ticket: 3,
+  claim_evidence_reasoning: 3,
   five_paragraph_essay: 3,
   thesis_driven_essay: Number.POSITIVE_INFINITY,
   prewriting: 3,
   thesis_statement: 3,
-  claim_evidence_reasoning: 3,
 } as const;
 
 export type FreeClassroomAssignmentQuotaKind =
@@ -21,16 +21,17 @@ export type FreeClassroomAssignmentQuotaKind =
 /**
  * Brian (Nov 13, 2026): carousel and picker order for the free-classroom
  * bundle. The Thesis-Driven Essay (Dec 2) sits just before its two
- * standalone steps, Pre-writing and Thesis Builder.
+ * standalone steps, Pre-writing and Thesis Builder. CER Paragraph sits between
+ * Exit Ticket and 5-Paragraph Essay (Brian, Dec 2 2026).
  */
 export const FREE_CLASSROOM_BUNDLE_KIND_ORDER = [
   'class_starter',
   'exit_ticket',
+  'claim_evidence_reasoning',
   'five_paragraph_essay',
   'thesis_driven_essay',
   'prewriting',
   'thesis_statement',
-  'claim_evidence_reasoning',
 ] as const satisfies readonly FreeClassroomAssignmentQuotaKind[];
 
 export const FREE_CLASSROOM_ASSIGNMENT_KINDS = [
