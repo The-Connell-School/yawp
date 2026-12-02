@@ -9,7 +9,8 @@ export type UsageCount = { used: number; total: number; remaining: number };
 export type AssignmentUsageRow = UsageCount & {
   kind: string;
   label: string;
-  unlimited: boolean;
+  /** Absent or false: a capped kind. */
+  unlimited?: boolean;
 };
 /** Non-breaking hyphen keeps narrow tile captions from wrapping mid-label (E2E + mobile). */
 const NB_HYPHEN = '\u2011';
