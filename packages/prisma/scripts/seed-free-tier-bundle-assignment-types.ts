@@ -1,7 +1,9 @@
 /* eslint-disable no-console */
 /**
- * Creates and maintains the six free-classroom bundle assignment types
- * (Class Starter, Exit Ticket, 5-Paragraph Essay, Pre-writing, Thesis Builder, CER Paragraph).
+ * Creates and maintains the seven free-classroom bundle assignment types
+ * (Class Starter, Exit Ticket, 5-Paragraph Essay, Thesis-Driven Essay, Pre-writing,
+ * Thesis Builder, CER Paragraph). The Thesis-Driven Essay is matched to the existing
+ * platform type and tagged with its kind; it is only created when no such type exists.
  * Does not link them to school org catalogs — FREE_CLASSROOM orgs receive them
  * via provisioning and the idempotent org-grant backfill below.
  *
