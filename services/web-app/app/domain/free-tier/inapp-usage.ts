@@ -2,6 +2,15 @@ import { FREE_CLASSROOM_BUNDLE_KIND_ORDER } from './free-classroom-assignment-ki
 
 /** Read-only presentation model. Caps and counts are supplied by existing policy readers. */
 export type UsageCount = { used: number; total: number; remaining: number };
+/**
+ * A bundle kind's row. `unlimited` rows (the Thesis-Driven Essay) have no cap:
+ * `total` and `remaining` are 0 and mean nothing, so check `unlimited` first.
+ */
+export type AssignmentUsageRow = UsageCount & {
+  kind: string;
+  label: string;
+  unlimited: boolean;
+};
 /** Non-breaking hyphen keeps narrow tile captions from wrapping mid-label (E2E + mobile). */
 const NB_HYPHEN = '\u2011';
 
@@ -9,6 +18,7 @@ export const FREE_ASSIGNMENT_LABELS: Record<string, string> = {
   class_starter: 'Class Starter',
   exit_ticket: 'Exit Ticket',
   five_paragraph_essay: `5${NB_HYPHEN}Paragraph Essay`,
+  thesis_driven_essay: `Thesis${NB_HYPHEN}Driven Essay`,
   prewriting: `Pre${NB_HYPHEN}writing`,
   thesis_statement: 'Thesis Builder',
   claim_evidence_reasoning: 'CER Paragraph',
@@ -42,18 +52,27 @@ export function buildFreeAccountUsage(input: {
     remaining: Math.max(0, total - used),
   });
   const students = count(input.students + input.pendingInvites, input.seatCap);
-  const assignments = FREE_CLASSROOM_BUNDLE_KIND_ORDER.filter(
-    (kind) => kind in input.assignmentCaps
-  ).map((kind) => ({
-    kind,
-    label: FREE_ASSIGNMENT_LABELS[kind] ?? kind,
-    ...count(input.assignmentCounts[kind] ?? 0, input.assignmentCaps[kind]),
-  }));
+  const assignments: AssignmentUsageRow[] =
+    FREE_CLASSROOM_BUNDLE_KIND_ORDER.filter(
+      (kind) => kind in input.assignmentCaps
+    ).map((kind) => {
+      const used = input.assignmentCounts[kind] ?? 0;
+      const cap = input.assignmentCaps[kind]!;
+      const label = FREE_ASSIGNMENT_LABELS[kind] ?? kind;
+      // Infinity would reach the browser as null; send a flag instead.
+      if (!Number.isFinite(cap)) {
+        return { kind, label, used, total: 0, remaining: 0, unlimited: true };
+      }
+      return { kind, label, ...count(used, cap), unlimited: false };
+    });
   const lessonPlans = count(input.lessonPlans, input.lessonPlanCap);
+  const capped = assignments.filter((a) => !a.unlimited);
+  // An unlimited kind is always left, so the bundle is never all used.
   const allAssignmentsUsed =
-    !input.monthly && assignments.every((a) => a.remaining === 0);
-  const exhausted =
-    !input.monthly && assignments.find((a) => a.remaining === 0);
+    !input.monthly &&
+    capped.length === assignments.length &&
+    capped.every((a) => a.remaining === 0);
+  const exhausted = !input.monthly && capped.find((a) => a.remaining === 0);
   return {
     students,
     assignments,
@@ -150,11 +169,12 @@ export function isLessonPlannerMonthlyExhausted(
 /** Tile / picker copy for free-bundle assignment kinds (no N-of-N counters when unlimited). */
 export function freeAssignmentKindUsageMeta(
   usage: Pick<FreeAccountUsage, 'monthly' | 'unlimitedFreeAssignmentTiles'>,
-  row: UsageCount
+  row: UsageCount & { unlimited?: boolean }
 ): string {
   const unlimited =
     usage.monthly ||
     usage.unlimitedFreeAssignmentTiles ||
+    row.unlimited === true ||
     row.total <= 0;
   if (unlimited) {
     return '';

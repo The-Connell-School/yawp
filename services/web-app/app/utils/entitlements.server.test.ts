@@ -48,11 +48,19 @@ describe('entitlements: shape and caps', () => {
       'class_starter',
       'exit_ticket',
       'five_paragraph_essay',
+      'thesis_driven_essay',
       'prewriting',
       'thesis_statement',
       'claim_evidence_reasoning',
     ]);
     const e = getEntitlementsForPlan('FREE_CLASSROOM');
+    // Brian, Dec 2: the Thesis-Driven Essay has no cap.
+    expect(
+      e.canCreateAssignmentOfKind({
+        kind: 'thesis_driven_essay',
+        createdCount: 10_000,
+      })
+    ).toBe(true);
     expect(e.assignmentQuotaForKind('exit_ticket')).toBe(3);
     expect(
       e.canCreateAssignmentOfKind({ kind: 'exit_ticket', createdCount: 2 })

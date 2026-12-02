@@ -28,6 +28,7 @@ for (const kind of [
   'class_starter',
   'exit_ticket',
   'five_paragraph_essay',
+  'thesis_driven_essay',
   'prewriting',
   'thesis_statement',
   'claim_evidence_reasoning',

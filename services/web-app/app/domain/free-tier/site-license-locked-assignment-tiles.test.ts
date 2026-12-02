@@ -40,12 +40,24 @@ const catalog = [
 
 test('orders locked tiles and skips free-bundle kinds', () => {
   const tiles = resolveSiteLicenseLockedAssignmentTiles(catalog);
-  expect(tiles.map((tile) => tile.key)).toEqual([
-    'thesis_driven_essay',
-    'daily_pages',
-    'act_writing',
-  ]);
-  expect(tiles[0]?.label).toBe('Thesis-Driven Essay');
+  expect(tiles.map((tile) => tile.key)).toEqual(['daily_pages', 'act_writing']);
+  expect(tiles[0]?.label).toBe('Short Response');
+});
+
+test('the Thesis-Driven Essay is no longer a locked tile (Brian, Dec 2)', () => {
+  for (const kind of [null, 'thesis_driven_essay']) {
+    const tiles = resolveSiteLicenseLockedAssignmentTiles([
+      { id: 'tde', title: 'The Thesis-Driven Essay', kind, systemKey: null },
+    ]);
+    expect(tiles).toEqual([]);
+    expect(
+      freeClassroomSiteLicenseLockedBrowseAllowed('FREE_CLASSROOM', {
+        title: 'The Thesis-Driven Essay',
+        kind,
+        systemKey: null,
+      })
+    ).toBe(false);
+  }
 });
 
 test('returns no tiles for paid organizations', () => {
@@ -116,15 +128,15 @@ test('org-owned act_writing kind does not become the locked act tile', () => {
 test('free classroom teachers may browse locked site-license types without entitlement', () => {
   expect(
     freeClassroomSiteLicenseLockedBrowseAllowed('FREE_CLASSROOM', {
-      title: 'The Thesis-Driven Essay',
-      kind: null,
+      title: 'ACT Writing Section',
+      kind: 'act_writing',
       systemKey: null,
     })
   ).toBe(true);
   expect(
     freeClassroomSiteLicenseLockedBrowseAllowed('SCHOOL', {
-      title: 'The Thesis-Driven Essay',
-      kind: null,
+      title: 'ACT Writing Section',
+      kind: 'act_writing',
       systemKey: null,
     })
   ).toBe(false);
@@ -190,7 +202,6 @@ test('locked tiles come in Brian’s order', () => {
     { id: 'ap-history', title: 'AP History Essay', kind: null, systemKey: 'ap_history_essay' },
   ]);
   expect(tiles.map((tile) => tile.label)).toEqual([
-    'Thesis-Driven Essay',
     'Short Response',
     'ACT Writing Practice',
     'AP History',

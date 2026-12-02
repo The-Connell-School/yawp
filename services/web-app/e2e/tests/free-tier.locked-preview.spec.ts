@@ -286,7 +286,7 @@ async function capture(page: import('@playwright/test').Page, state: string) {
   }
 }
 
-/** Pending and approved free dashboards expose the six entitled bundle kinds. */
+/** Pending and approved free dashboards expose the seven entitled bundle kinds. */
 /** Brian, Nov 28: pending tiles open the assignment homepage, not How It Works. */
 async function openLockedEntitledHome(
   page: import('@playwright/test').Page,
@@ -319,10 +319,10 @@ async function expectFreeDashboardAssignmentTiles(
   _options?: { teachingApproved?: boolean }
 ) {
   const tiles = page.getByTestId('free-assignment-tiles');
-  await expect(tiles.getByTestId('dashboard-assignment-tile')).toHaveCount(6);
   // Pending teachers see the site-license tiles grayed out too (Brian, Nov 28).
-  // This suite's catalog has the Thesis-Driven Essay, Short Response, ACT
-  // Writing and both AP English types, which share one card (Dec 2).
+  // This suite's catalog has Short Response, ACT Writing and both AP English
+  // types, which share one card (Dec 2). The Thesis-Driven Essay is open now.
+  await expect(tiles.getByTestId('site-license-locked-assignment-tile')).toHaveCount(3);
   await expect(tiles.getByTestId('site-license-locked-assignment-tile')).toHaveCount(4);
   const tileNames = await tiles
     .getByTestId('dashboard-assignment-tile')

@@ -85,6 +85,7 @@ mock.module('~/utils/assignment-quota.server', () => ({
       ['class_starter', 3],
       ['exit_ticket', 0],
       ['five_paragraph_essay', 0],
+      ['thesis_driven_essay', 5],
       ['prewriting', 3],
       ['thesis_statement', 0],
       ['claim_evidence_reasoning', 0],

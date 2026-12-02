@@ -10,6 +10,7 @@ import {
 import { prisma } from '~/utils/db.server';
 import { assertOrganizationTeachingApproved } from '~/domain/free-tier/locked-preview.server';
 import { SITE_LICENSE_UNAVAILABLE_REASON } from '~/domain/free-tier/site-license-message';
+import { isUnlimitedFreeClassroomAssignmentKind } from '~/domain/free-tier/free-classroom-assignment-kinds';
 
 export class FreeClassroomAssignmentQuotaError extends Error {
   readonly code: 'quota_exhausted' | 'kind_not_allowed';
@@ -35,6 +36,7 @@ export function freeClassroomQuotaMessage(
     class_starter: 'Class Starters',
     exit_ticket: 'Exit Ticket assignments',
     five_paragraph_essay: '5-Paragraph Essay assignments',
+    thesis_driven_essay: 'Thesis-Driven Essay assignments',
     prewriting: 'Pre-writing assignments',
     thesis_statement: 'Thesis Builder assignments',
     claim_evidence_reasoning: 'CER Paragraph assignments',
@@ -115,6 +117,8 @@ export function buildAssignmentCreationQuotaFields(
   if (!isFreeClassroomAssignmentKind(kind)) {
     return { unavailableReason: SITE_LICENSE_UNAVAILABLE_REASON };
   }
+  // No cap (the Thesis-Driven Essay): nothing to count or show.
+  if (isUnlimitedFreeClassroomAssignmentKind(kind)) return { kind };
   const cap = FREE_CLASSROOM_ASSIGNMENT_QUOTAS[kind];
   const remaining = Math.max(0, cap - createdCount);
   return {

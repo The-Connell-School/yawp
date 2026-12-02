@@ -1099,13 +1099,17 @@ export default function AssignmentDetailRoute() {
                 duplicateDisabled={Boolean(
                   !freeUsage?.monthly &&
                     freeUsage?.assignments.find(
-                      (row) => row.kind === assignment.assignmentType.kind
+                      (row) =>
+                        row.kind === assignment.assignmentType.kind &&
+                        !row.unlimited
                     )?.remaining === 0
                 )}
                 duplicateDisabledNote={
                   !freeUsage?.monthly &&
                   freeUsage?.assignments.find(
-                    (row) => row.kind === assignment.assignmentType.kind
+                    (row) =>
+                      row.kind === assignment.assignmentType.kind &&
+                      !row.unlimited
                   )?.remaining === 0 ? (
                     <span className="text-xs text-amber-800">
                       No {assignment.assignmentType.title} left

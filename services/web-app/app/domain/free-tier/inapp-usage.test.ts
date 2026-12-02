@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import {
+  buildFreeAccountUsage,
   FREE_ASSIGNMENT_LABELS,
   FREE_CLASSROOM_BUNDLE_TILE_LABELS,
   formatUsageRenewsLabel,
@@ -77,10 +78,54 @@ test('labels Exit Ticket usage', () => {
   expect(FREE_ASSIGNMENT_LABELS.exit_ticket).toBe('Exit Ticket');
 });
 
-test('freeClassroomBundlePitchList names all six bundle kinds for public copy', () => {
-  expect(FREE_CLASSROOM_BUNDLE_TILE_LABELS).toHaveLength(6);
+test('freeClassroomBundlePitchList names all seven bundle kinds for public copy', () => {
+  expect(FREE_CLASSROOM_BUNDLE_TILE_LABELS).toHaveLength(7);
   expect(FREE_CLASSROOM_BUNDLE_TILE_LABELS).toContain('CER Paragraph');
   expect(freeClassroomBundlePitchList()).toBe(
-    'Class Starter, Exit Ticket, 5-Paragraph Essay, Pre-writing, Thesis Builder, and CER Paragraph'
+    'Class Starter, Exit Ticket, 5-Paragraph Essay, Thesis-Driven Essay, Pre-writing, Thesis Builder, and CER Paragraph'
   );
+});
+
+test('the Thesis-Driven Essay row is unlimited and never exhausts the bundle (Brian, Dec 2)', () => {
+  const caps = {
+    class_starter: 12,
+    exit_ticket: 3,
+    five_paragraph_essay: 3,
+    thesis_driven_essay: Number.POSITIVE_INFINITY,
+    prewriting: 3,
+    thesis_statement: 3,
+    claim_evidence_reasoning: 3,
+  };
+  const usage = buildFreeAccountUsage({
+    seatCap: 30,
+    lessonPlanCap: 3,
+    assignmentCaps: caps,
+    students: 0,
+    pendingInvites: 0,
+    lessonPlans: 0,
+    assignmentCounts: {
+      class_starter: 12,
+      exit_ticket: 3,
+      five_paragraph_essay: 3,
+      thesis_driven_essay: 40,
+      prewriting: 3,
+      thesis_statement: 3,
+      claim_evidence_reasoning: 3,
+    },
+  });
+  const row = usage.assignments.find((a) => a.kind === 'thesis_driven_essay');
+  expect(row).toEqual({
+    kind: 'thesis_driven_essay',
+    label: 'Thesis\u2011Driven Essay',
+    used: 40,
+    total: 0,
+    remaining: 0,
+    unlimited: true,
+  });
+  // Every capped kind is used up, but the essay is still open.
+  expect(usage.allAssignmentsUsed).toBe(false);
+  expect(usage.warning).toBe('Class Starter: none left');
+  expect(freeAssignmentKindUsageMeta({}, row!)).toBe('');
+  // Nothing in the row is Infinity, so it survives JSON.
+  expect(JSON.parse(JSON.stringify(row))).toEqual(row);
 });

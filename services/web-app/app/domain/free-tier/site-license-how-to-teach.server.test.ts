@@ -37,8 +37,24 @@ describe('isAssignmentTypeHowToTeachLockedForTeacher', () => {
 
   test('is true for free orgs on a site-license tile type', async () => {
     findFirst.mockResolvedValue({
+      title: 'ACT Writing Section',
+      kind: 'act_writing',
+      systemKey: null,
+      ownerOrgId: null,
+      ownerMembershipId: null,
+    });
+    expect(
+      await isAssignmentTypeHowToTeachLockedForTeacher({
+        organizationPlan: 'FREE_CLASSROOM',
+        assignmentTypeId: 'act',
+      })
+    ).toBe(true);
+  });
+
+  test('is false for the Thesis-Driven Essay, open on the free tier (Brian, Dec 2)', async () => {
+    findFirst.mockResolvedValue({
       title: 'The Thesis-Driven Essay',
-      kind: null,
+      kind: 'thesis_driven_essay',
       systemKey: null,
       ownerOrgId: null,
       ownerMembershipId: null,
@@ -48,7 +64,7 @@ describe('isAssignmentTypeHowToTeachLockedForTeacher', () => {
         organizationPlan: 'FREE_CLASSROOM',
         assignmentTypeId: 'tde',
       })
-    ).toBe(true);
+    ).toBe(false);
   });
 });
 
@@ -87,14 +103,14 @@ describe('shouldBlockSiteLicenseCourseAsset', () => {
     }
   });
 
-  test('keeps the other course files site-license only for free teachers', async () => {
+  test('lets approved free teachers fetch every Thesis-Driven Essay course file (Brian, Dec 2)', async () => {
     signedInAs('FREE_CLASSROOM');
     for (const path of [
       '01-introduction-to-yawp.pptx',
       '04-introduction-paragraph.pptx',
       'tutorials/05-body-paragraphs.mp4',
     ]) {
-      expect(await shouldBlockSiteLicenseCourseAsset(courseFile(path))).toBe(true);
+      expect(await shouldBlockSiteLicenseCourseAsset(courseFile(path))).toBe(false);
     }
   });
 

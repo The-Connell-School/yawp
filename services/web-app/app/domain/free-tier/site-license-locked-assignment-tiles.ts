@@ -1,4 +1,3 @@
-import { isThesisDrivenEssayTitle } from '~/domain/assignment-types/thesis-driven-essay';
 import {
   FREE_CLASSROOM_ASSIGNMENT_KINDS,
   type FreeClassroomAssignmentQuotaKind,
@@ -34,7 +33,6 @@ export type SiteLicenseLockedAssignmentTile = {
 
 /** User-facing labels for locked tiles (never sourced from assignment type titles). */
 export const SITE_LICENSE_LOCKED_TILE_LABELS = {
-  thesis_driven_essay: 'Thesis-Driven Essay',
   daily_pages: 'Short Response',
   act_writing: 'ACT Writing Practice',
   ap_history: 'AP History',
@@ -90,13 +88,12 @@ type LockedSpec = {
   allowOrgOwned?: boolean;
 };
 
-/** Brian 2026-10-18: premium types surfaced as locked tiles on the free dashboard. */
+/**
+ * Brian 2026-10-18: premium types surfaced as locked tiles on the free
+ * dashboard. The Thesis-Driven Essay left the list on Dec 2, 2026, when it
+ * opened on the free tier.
+ */
 const LOCKED_ASSIGNMENT_SPECS: LockedSpec[] = [
-  {
-    key: 'thesis_driven_essay',
-    matches: (type) =>
-      isPlatformOwned(type) && isThesisDrivenEssayTitle(type.title),
-  },
   {
     key: 'daily_pages',
     matches: (type) => isPlatformOwned(type) && type.kind === 'daily_pages',
@@ -151,12 +148,6 @@ export function siteLicenseLockedAssignmentTypesWhere() {
     ...PLATFORM_ACT_WRITING_TITLES.map((title) => ({
       title: { equals: title, mode: 'insensitive' as const },
     })),
-    {
-      title: {
-        equals: 'The Thesis-Driven Essay',
-        mode: 'insensitive' as const,
-      },
-    },
     ...PLATFORM_AP_ENGLISH_TITLES.map((title) => ({
       title: { equals: title, mode: 'insensitive' as const },
     })),

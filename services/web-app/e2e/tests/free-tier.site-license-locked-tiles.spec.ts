@@ -41,7 +41,7 @@ test.afterAll(async () => {
   await db.$disconnect();
 });
 
-test('free-tier flag on shows six dashboard tiles and locked tiles in picker', async ({
+test('free-tier flag on shows seven dashboard tiles and locked tiles in picker', async ({
   page,
 }) => {
   await flag('free_tier', true);
@@ -50,7 +50,7 @@ test('free-tier flag on shows six dashboard tiles and locked tiles in picker', a
   await loginFreeTeacher(page);
   await page.goto('/app');
   const tiles = page.getByTestId('teacher-assignments-grid');
-  await expect(tiles.getByTestId('dashboard-assignment-tile')).toHaveCount(6);
+  await expect(tiles.getByTestId('dashboard-assignment-tile')).toHaveCount(7);
   await expect(tiles.getByTestId('site-license-locked-assignment-tile')).toHaveCount(
     0
   );

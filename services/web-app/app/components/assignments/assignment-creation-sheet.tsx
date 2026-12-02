@@ -736,6 +736,7 @@ export function AssignmentCreationSheet({
                   disabled={
                     !type ||
                     (!usage.unlimitedFreeAssignmentTiles &&
+                      !row.unlimited &&
                       row.remaining === 0) ||
                     Boolean(type?.unavailableReason)
                   }
@@ -758,7 +759,9 @@ export function AssignmentCreationSheet({
                       <span
                         className={cn(
                           'text-xs text-muted-foreground',
-                          row.remaining === 0 && 'text-amber-800'
+                          !row.unlimited &&
+                            row.remaining === 0 &&
+                            'text-amber-800'
                         )}
                       >
                         {usageMeta}
@@ -766,6 +769,7 @@ export function AssignmentCreationSheet({
                     ) : null}
                   </span>
                   {!usage.unlimitedFreeAssignmentTiles &&
+                    !row.unlimited &&
                     row.remaining === 0 && <Lock size={14} />}
                 </button>
               );
