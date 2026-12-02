@@ -204,7 +204,7 @@ describe("Brian's pages, word for word", () => {
     expect(page('prewriting').description).toEqual([
       {
         type: 'paragraph',
-        text: "**Step one of the Thesis-driven Essay writing process.** Start here, before students write a word of their essay. Note: This is a standalone pre-writing step for higher level essays. If you're teaching the 5-paragraph essay, the first module of that assignment type offers pre-writing specifically for that essay.",
+        text: "**Step one of the Thesis-driven Essay.** This is the first module of that assignment, offered on its own. Use it when you want students to explore ideas and find their big idea, without the pressure of drafting a full essay. (Teaching the 5-paragraph essay? Its first module has its own pre-writing.)",
       },
       {
         type: 'paragraph',
@@ -253,8 +253,8 @@ describe("Brian's pages, word for word", () => {
 
   test('Thesis Statement', () => {
     expect(paragraphs(page('thesis-statement').description)).toEqual([
-      '**Step 2 of the Thesis-driven Essay process.** Note: Before you ask students to write a thesis statement, we highly recommend letting them pre-write on your prompt (Step 1).',
-      "You're familiar with the simpler three-part thesis of the five-paragraph essay. What we’re teaching here takes it to a higher level: a more complex thesis for a more complex essay. In one class period, students turn an observation and an analysis into one clear, arguable sentence. It's the heart of Yawp!'s Thesis-driven Essay as a standalone assignment, so students can practice it with any text or topic.",
+      '**Step two of the Thesis-driven Essay.** This is the second module of that assignment, offered on its own. Use it when you want students to practice writing one clear, arguable thesis with any text or topic. It works best after students pre-write on your prompt (Step one). (Teaching the 5-paragraph essay? Its thesis is simpler and built into that assignment.)',
+      "You're familiar with the simpler three-part thesis of the five-paragraph essay. What we’re teaching here takes it to a higher level: a more complex thesis for a more complex essay. In one class period, students turn an observation and an analysis into one clear, arguable sentence.",
     ]);
     expect(paragraphs(section('thesis-statement', 'when-to-use-it').blocks)).toEqual([
       'After students pre-write on a prompt and have found a specific focus for their essays, students use this assignment to develop complex, beautiful thesis statements that will drive their essays.',

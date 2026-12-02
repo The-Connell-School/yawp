@@ -97,7 +97,7 @@ describe('LandingDescription', () => {
     }
     const root = render(<LandingDescription page={LANDING_PAGES.prewriting} />);
     expect(root.querySelector('p strong')?.textContent).toBe(
-      'Step one of the Thesis-driven Essay writing process.'
+      'Step one of the Thesis-driven Essay.'
     );
     expect(root.textContent).toContain('big, hot, rambling mess');
     expect(root.querySelector('h2')).toBeNull();

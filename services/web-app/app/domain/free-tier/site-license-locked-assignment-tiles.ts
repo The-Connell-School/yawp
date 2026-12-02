@@ -4,6 +4,7 @@ import {
   type FreeClassroomAssignmentQuotaKind,
 } from '~/domain/free-tier/free-classroom-assignment-kinds';
 import type { OrganizationPlan } from '@app/prisma';
+import { AP_HISTORY_ASSIGNMENT_TYPE_KEY } from '~/domain/ap-history/schema';
 
 function isEntitledFreeAssignmentKind(kind: string | null | undefined) {
   return Boolean(
@@ -36,9 +37,24 @@ export const SITE_LICENSE_LOCKED_TILE_LABELS = {
   thesis_driven_essay: 'Thesis-Driven Essay',
   daily_pages: 'Short Response',
   act_writing: 'ACT Writing Practice',
-  ap_english_language: 'AP English Language',
-  ap_english_literature: 'AP English Literature',
+  ap_history: 'AP History',
+  ap_english: 'AP English Lang/Lit',
 } as const;
+
+/**
+ * Platform titles that make the one AP English Lang/Lit tile (Brian, Dec 2
+ * 2026: one card for both courses). The first title listed that exists wins.
+ */
+export const PLATFORM_AP_ENGLISH_TITLES = [
+  'AP English Lang/Lit',
+  'AP English Language and Literature',
+  'AP English Language',
+  'AP English Literature',
+] as const;
+
+const PLATFORM_AP_ENGLISH_TITLES_NORMALIZED = PLATFORM_AP_ENGLISH_TITLES.map(
+  (title) => title.toLowerCase()
+);
 
 /** Canonical platform ACT assignment type titles (prod-fidelity + migration). */
 export const PLATFORM_ACT_WRITING_TITLES = [
@@ -69,6 +85,8 @@ function isPlatformActWritingType(type: AssignmentTypeCatalogRow) {
 type LockedSpec = {
   key: keyof typeof SITE_LICENSE_LOCKED_TILE_LABELS;
   matches: (type: AssignmentTypeCatalogRow) => boolean;
+  /** Lower wins when several types match; catalog order breaks ties. */
+  rank?: (type: AssignmentTypeCatalogRow) => number;
   allowOrgOwned?: boolean;
 };
 
@@ -88,16 +106,22 @@ const LOCKED_ASSIGNMENT_SPECS: LockedSpec[] = [
     matches: (type) => isPlatformActWritingType(type),
   },
   {
-    key: 'ap_english_language',
+    // One AP History Essay type carries AP U.S., European and World History.
+    key: 'ap_history',
     matches: (type) =>
-      isPlatformOwned(type) &&
-      normalizedAssignmentTypeTitle(type.title) === 'ap english language',
+      isPlatformOwned(type) && type.systemKey === AP_HISTORY_ASSIGNMENT_TYPE_KEY,
   },
   {
-    key: 'ap_english_literature',
+    key: 'ap_english',
     matches: (type) =>
       isPlatformOwned(type) &&
-      normalizedAssignmentTypeTitle(type.title) === 'ap english literature',
+      PLATFORM_AP_ENGLISH_TITLES_NORMALIZED.includes(
+        normalizedAssignmentTypeTitle(type.title)
+      ),
+    rank: (type) =>
+      PLATFORM_AP_ENGLISH_TITLES_NORMALIZED.indexOf(
+        normalizedAssignmentTypeTitle(type.title)
+      ),
   },
 ];
 
@@ -105,10 +129,16 @@ function findLockedAssignmentTypeForSpec(
   catalogTypes: AssignmentTypeCatalogRow[],
   spec: LockedSpec
 ) {
-  return catalogTypes.find((type) => {
+  const matches = catalogTypes.filter((type) => {
     if (!spec.allowOrgOwned && !isPlatformOwned(type)) return false;
     return spec.matches(type);
   });
+  const rank = spec.rank;
+  if (!rank) return matches[0];
+  return matches.reduce<AssignmentTypeCatalogRow | undefined>(
+    (best, type) => (best && rank(best) <= rank(type) ? best : type),
+    undefined
+  );
 }
 
 /** Rows loaded for locked-tile resolution (platform identities + AP History systemKey). */
@@ -125,15 +155,10 @@ export function siteLicenseLockedAssignmentTypesWhere() {
         mode: 'insensitive' as const,
       },
     },
-    {
-      title: { equals: 'AP English Language', mode: 'insensitive' as const },
-    },
-    {
-      title: {
-        equals: 'AP English Literature',
-        mode: 'insensitive' as const,
-      },
-    },
+    { systemKey: AP_HISTORY_ASSIGNMENT_TYPE_KEY },
+    ...PLATFORM_AP_ENGLISH_TITLES.map((title) => ({
+      title: { equals: title, mode: 'insensitive' as const },
+    })),
   ];
 
   return {
