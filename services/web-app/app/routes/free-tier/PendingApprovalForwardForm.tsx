@@ -14,6 +14,12 @@ import {
 const TITLE_PLACEHOLDER =
   'Principal, Assistant Principal, Director of Curriculum and Instruction';
 
+export type PendingForwardInitialValues = {
+  adminRole?: string;
+  adminName?: string;
+  adminEmail?: string;
+};
+
 type FieldErrors = {
   adminRole?: string;
   adminName?: string;
@@ -68,6 +74,8 @@ export function PendingApprovalForwardForm({
   focusNameOnMount,
   fetcher,
   formAction,
+  initialValues,
+  allowSameEmail = false,
 }: {
   approvalId?: string;
   forwarding: boolean;
@@ -80,11 +88,15 @@ export function PendingApprovalForwardForm({
   focusNameOnMount?: boolean;
   fetcher?: FetcherWithComponents<unknown>;
   formAction?: string;
+  /** Prefill for fixing an undeliverable address. */
+  initialValues?: PendingForwardInitialValues;
+  /** Our own send failed, so retrying the same address is allowed. */
+  allowSameEmail?: boolean;
 }) {
   const [clientErrors, setClientErrors] = useState<FieldErrors>({});
-  const [adminRole, setAdminRole] = useState('');
-  const [adminName, setAdminName] = useState('');
-  const [adminEmail, setAdminEmail] = useState('');
+  const [adminRole, setAdminRole] = useState(initialValues?.adminRole ?? '');
+  const [adminName, setAdminName] = useState(initialValues?.adminName ?? '');
+  const [adminEmail, setAdminEmail] = useState(initialValues?.adminEmail ?? '');
   const summaryRef = useRef<HTMLDivElement>(null);
   const roleRef = useRef<HTMLInputElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -135,6 +147,7 @@ export function PendingApprovalForwardForm({
         else if (!EMAIL_PATTERN.test(trimmedEmail)) {
           next.adminEmail = BAD_EMAIL_HINT;
         } else if (
+          !allowSameEmail &&
           normalizeEmail(trimmedEmail) === normalizeEmail(currentAdminEmail)
         ) {
           next.adminEmail = teacherPendingForwardError({

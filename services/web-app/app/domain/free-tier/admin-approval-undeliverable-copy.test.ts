@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test';
 import {
+  ADMIN_EMAIL_CORRECTED_STOP,
   isAdminEmailUndeliverableStop,
+  teacherAdminEmailCorrectionCapBody,
   suppressionMatchesSend,
   teacherAdminEmailUndeliverableBody,
   teacherPendingUndeliverableBody,
@@ -35,9 +37,16 @@ test('teacher and team copy name the next step without a signed link', () => {
   expect(team).not.toContain('?t=');
 });
 
+test('teacher correction cap copy points to support', () => {
+  expect(teacherAdminEmailCorrectionCapBody()).toBe(
+    "We still couldn't reach your administrator. Email support@yawp.school and we'll help you finish."
+  );
+});
+
 test('only bounce and failure stops count as undeliverable', () => {
   expect(isAdminEmailUndeliverableStop('admin_email_bounced')).toBe(true);
   expect(isAdminEmailUndeliverableStop('admin_email_failed')).toBe(true);
+  expect(isAdminEmailUndeliverableStop(ADMIN_EMAIL_CORRECTED_STOP)).toBe(false);
   expect(isAdminEmailUndeliverableStop('manual')).toBe(false);
   expect(isAdminEmailUndeliverableStop(null)).toBe(false);
 });

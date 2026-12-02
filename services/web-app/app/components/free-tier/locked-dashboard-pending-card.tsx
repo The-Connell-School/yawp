@@ -16,6 +16,8 @@ const FORWARD_ERROR_REASONS = new Set([
   'superseded',
   'rate_limited',
   'unavailable',
+  'correction_cap',
+  'bounced_address',
 ]);
 
 type ForwardActionData =
@@ -43,6 +45,8 @@ function pendingForwardAlertMessage(
     case 'same_administrator':
     case 'chain_cap':
     case 'email_failed':
+    case 'correction_cap':
+    case 'bounced_address':
       return teacherPendingForwardError({
         reason,
         schoolName: ctx.schoolName,

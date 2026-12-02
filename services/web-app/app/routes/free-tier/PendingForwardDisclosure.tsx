@@ -7,7 +7,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '~/components/ui/dialog';
-import { PendingApprovalForwardForm } from './PendingApprovalForwardForm';
+import {
+  PendingApprovalForwardForm,
+  type PendingForwardInitialValues,
+} from './PendingApprovalForwardForm';
 
 export function PendingForwardDisclosure({
   currentAdminName,
@@ -22,6 +25,8 @@ export function PendingForwardDisclosure({
   triggerVariant = 'pending-page',
   fetcher,
   formAction,
+  initialValues,
+  allowSameEmail,
 }: {
   currentAdminName: string;
   currentAdminEmail: string;
@@ -35,6 +40,8 @@ export function PendingForwardDisclosure({
   triggerVariant?: 'pending-page' | 'dashboard-rail' | 'timeline';
   fetcher?: FetcherWithComponents<unknown>;
   formAction?: string;
+  initialValues?: PendingForwardInitialValues;
+  allowSameEmail?: boolean;
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -89,6 +96,8 @@ export function PendingForwardDisclosure({
             formAction={formAction}
             onCancel={() => onOpenChange(false)}
             focusNameOnMount={open}
+            initialValues={initialValues}
+            allowSameEmail={allowSameEmail}
           />
         </DialogContent>
       </Dialog>

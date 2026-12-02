@@ -26,6 +26,7 @@ import {
   teacherDeniedStatusTitle,
 } from '~/domain/free-tier/admin-deny-copy';
 import {
+  ADMIN_EMAIL_FAILED_STOP,
   isAdminEmailUndeliverableStop,
   teacherPendingUndeliverableBody,
 } from '~/domain/free-tier/admin-approval-undeliverable-copy';
@@ -66,7 +67,18 @@ const FORWARD_ERROR_REASONS = new Set([
   'superseded',
   'rate_limited',
   'unavailable',
+  'correction_cap',
+  'bounced_address',
 ]);
+
+/** Drop `ask` after the dialog it opened is done, so a reload doesn't reopen it. */
+function clearAskParam() {
+  if (typeof window === 'undefined') return;
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has('ask')) return;
+  url.searchParams.delete('ask');
+  window.history.replaceState(window.history.state, '', url);
+}
 
 type PendingActionData = Awaited<ReturnType<typeof action>>;
 
@@ -79,6 +91,8 @@ function pendingForwardAlertMessage(
     case 'same_administrator':
     case 'chain_cap':
     case 'email_failed':
+    case 'bounced_address':
+    case 'correction_cap':
       return teacherPendingForwardError({
         reason,
         schoolName: ctx.schoolName,
@@ -333,13 +347,27 @@ export default function FreeTierPendingRoute() {
   const adminEmailUndeliverable = isAdminEmailUndeliverableStop(
     approvalV2?.approval?.stopReason
   );
+  // Same condition that renders the change-administrator dialog below.
+  const canChangeAdmin =
+    app?.status === 'SENT' && Boolean(approvalV2?.approval);
   const [askAnotherOpen, setAskAnotherOpen] = useState(askOpen);
-  const [forwardOpen, setForwardOpen] = useState(false);
+  // ask=1 comes from the bounce email; the deny email and the forward form's
+  // own post also carry it, so only auto-open while the email didn't go through.
+  const autoOpenForward = askOpen && canChangeAdmin && adminEmailUndeliverable;
+  const [forwardOpen, setForwardOpen] = useState(autoOpenForward);
   const forwarding = forwardFetcher.state !== 'idle';
+  const changeForwardOpen = (open: boolean) => {
+    setForwardOpen(open);
+    if (!open) clearAskParam();
+  };
 
   useEffect(() => {
     if (askOpen) setAskAnotherOpen(true);
   }, [askOpen]);
+
+  useEffect(() => {
+    if (autoOpenForward) setForwardOpen(true);
+  }, [autoOpenForward]);
 
   useEffect(() => {
     if (isForwardActionError(forwardActionData)) setForwardOpen(true);
@@ -348,6 +376,7 @@ export default function FreeTierPendingRoute() {
   useEffect(() => {
     if (forwardActionData?.ok && 'queued' in forwardActionData) {
       setForwardOpen(false);
+      clearAskParam();
       revalidator.revalidate();
     }
   }, [forwardActionData, revalidator]);
@@ -487,6 +516,15 @@ export default function FreeTierPendingRoute() {
                 {teacherPendingUndeliverableBody(current.adminName)}
               </p>
             ) : null}
+            {adminEmailUndeliverable && current && canChangeAdmin ? (
+              <FreeTierButton
+                type="button"
+                data-testid="pending-undeliverable-update"
+                onClick={() => setForwardOpen(true)}
+              >
+                Update administrator email
+              </FreeTierButton>
+            ) : null}
             {app?.status === 'SENT' && current && !adminEmailUndeliverable ? (
               <p className="text-sm text-muted-foreground">
                 You’re almost there! It may be a good idea to give{' '}
@@ -513,8 +551,18 @@ export default function FreeTierPendingRoute() {
                     currentAdminEmail={current.adminEmail}
                     approvalId={current.id}
                     open={forwardOpen}
-                    onOpenChange={setForwardOpen}
+                    onOpenChange={changeForwardOpen}
                     forwarding={forwarding}
+                    initialValues={
+                      adminEmailUndeliverable
+                        ? {
+                            adminRole: current.adminRole ?? '',
+                            adminName: current.adminName,
+                            adminEmail: current.adminEmail,
+                          }
+                        : undefined
+                    }
+                    allowSameEmail={current.stopReason === ADMIN_EMAIL_FAILED_STOP}
                     schoolName={app?.schoolName ?? 'your school'}
                     fetcher={forwardFetcher}
                     serverAlert={
