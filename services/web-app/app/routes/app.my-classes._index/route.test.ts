@@ -23,6 +23,7 @@ mock.module('~/utils/assignment-quota.server', () => ({
 const requireUserId = mock();
 const requireMembership = mock();
 const getTeacherClassCardStats = mock();
+const getTeacherClassCardStatsByClassIds = mock(async () => new Map());
 const getStudentEnrolledClasses = mock();
 const pickClassArtKeyForOrganization = mock();
 
@@ -33,6 +34,7 @@ mock.module('~/utils/auth.server.js', () => ({
 }));
 mock.module('~/utils/teacher-class-card-stats.server', () => ({
   getTeacherClassCardStats,
+  getTeacherClassCardStatsByClassIds,
 }));
 mock.module('~/utils/student-classes.server', () => ({
   getStudentEnrolledClasses,
@@ -54,6 +56,8 @@ describe('my classes route (student branch)', () => {
     requireUserId.mockReset();
     requireMembership.mockReset();
     getTeacherClassCardStats.mockReset();
+    getTeacherClassCardStatsByClassIds.mockReset();
+    getTeacherClassCardStatsByClassIds.mockImplementation(async () => new Map());
     getStudentEnrolledClasses.mockReset();
     pickClassArtKeyForOrganization.mockReset();
     prisma.class.create.mockReset();

@@ -24,6 +24,7 @@ const requireUserId = mock();
 const requireMembership = mock();
 const requireMutableRequest = mock();
 const getTeacherClassCardStats = mock();
+const getTeacherClassCardStatsByClassIds = mock();
 const getTeacherRecentActiveClassIds = mock();
 const getAvailableAssignmentTypesForScopes = mock();
 const getStudentPreviewState = mock();
@@ -55,6 +56,7 @@ mock.module('~/utils/auth.server.js', () => ({
 }));
 mock.module('~/utils/teacher-class-card-stats.server', () => ({
   getTeacherClassCardStats,
+  getTeacherClassCardStatsByClassIds,
 }));
 mock.module('~/utils/teacher-dashboard-recent-classes.server', () => ({
   getTeacherRecentActiveClassIds,
@@ -98,6 +100,7 @@ describe('app index loader assignments', () => {
     requireMutableRequest.mockReset();
     requireMutableRequest.mockResolvedValue(undefined);
     getTeacherClassCardStats.mockReset();
+    getTeacherClassCardStatsByClassIds.mockReset();
     getTeacherRecentActiveClassIds.mockReset();
     getAvailableAssignmentTypesForScopes.mockReset();
     shouldHideFreeTierTeachingSecrets.mockReset();
@@ -116,6 +119,24 @@ describe('app index loader assignments', () => {
       ungradedCount: 0,
       gradedUnreleasedCount: 0,
       documentCount: 0,
+    });
+    getTeacherClassCardStatsByClassIds.mockImplementation(async (ids: string[]) => {
+      const stats = new Map<
+        string,
+        {
+          ungradedCount: number;
+          gradedUnreleasedCount: number;
+          documentCount: number;
+        }
+      >();
+      for (const id of ids) {
+        stats.set(id, {
+          ungradedCount: 0,
+          gradedUnreleasedCount: 0,
+          documentCount: 0,
+        });
+      }
+      return stats;
     });
     getTeacherRecentActiveClassIds.mockResolvedValue([]);
 
@@ -441,7 +462,8 @@ describe('app index loader assignments', () => {
       classArtKey: 'af-klint-ten-largest-youth::center-10pct',
       legacyClassArtIndex: 3,
     });
-    expect(getTeacherClassCardStats).toHaveBeenCalledTimes(2);
+    expect(getTeacherClassCardStatsByClassIds).toHaveBeenCalledTimes(1);
+    expect(getTeacherClassCardStats).not.toHaveBeenCalled();
   });
 
   test('sorts recently active classes first on the dashboard preview', async () => {
