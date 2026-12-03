@@ -41,6 +41,7 @@ import {
 } from '~/components/free-tier/free-tier-teacher-page-chrome';
 import { TeachingAccessLessonPlannerSkeleton } from '~/components/free-tier/teaching-access-lesson-planner-skeleton';
 import {
+  ArrowUp,
   BookmarkCheck,
   BookmarkPlus,
   CornerDownRight,
@@ -2232,6 +2233,7 @@ function MessageBubble({
               <div
                 key={chunkIndex}
                 data-testid="plan-segment"
+                data-step-key={step.key}
                 // Each step its own section, easy to find at a glance (Kevin's
                 // notes): a number, a title that reads as a heading, the time.
                 className="lp-plan-segment flex"
@@ -2550,9 +2552,34 @@ function MessageBubble({
                       </span>
                     ) : null}
                     {choice ? (
-                      <span data-testid="plan-step-choice" className="shrink-0 text-xs text-muted-foreground">
-                        Pick an option below
-                      </span>
+                      // This list sits under the whole lesson, so the options
+                      // are above it: the button goes to them (Kevin, Dec 3).
+                      [...addedMaterials].some((token) =>
+                        optionKeysUnder(step.key).some((key) => token === `${message.id}:${key}`)
+                      ) ? (
+                        <span
+                          data-testid="plan-step-choice"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
+                        >
+                          <BookmarkCheck size={12} />
+                          In your lesson
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          data-testid="plan-step-choice"
+                          onClick={() => {
+                            document
+                              .getElementById(`lp-message-${message.id}`)
+                              ?.querySelector(`[data-step-key="${CSS.escape(step.key)}"]`)
+                              ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                          }}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-primary/40 px-2 py-0.5 text-xs font-medium text-primary transition hover:bg-primary/5"
+                        >
+                          <ArrowUp size={12} />
+                          Choose one above
+                        </button>
+                      )
                     ) : (
                       <button
                         type="button"
