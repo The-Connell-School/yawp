@@ -7,6 +7,7 @@
  * takes the unit map's own days (a sketch of 14 days once stood over a unit of
  * 10). A reply whose steps cannot be read keeps the sketch.
  */
+import { cleanLessonTitle } from './lesson-title';
 import { readPlanSteps } from './plan-steps';
 import { readUnitPlan } from './unit-plan';
 
@@ -23,7 +24,9 @@ const MAX_DAYS = 20;
 function lessonTitle(reply: string): string | null {
   const masked = reply.replace(/```[\s\S]*?```/g, '');
   const heading = /^\s{0,3}#\s+(.+)$/m.exec(masked)?.[1];
-  const title = heading?.replace(/\*\*|__|[*_`]/g, '').replace(/\s+/g, ' ').trim();
+  // The planner's `{type: …}` tag and the period are for the app, never the
+  // teacher (Kevin, Dec 3: "{type: context}" read as a typo).
+  const title = heading ? cleanLessonTitle(heading.replace(/\*\*|__|[*_`]/g, '').replace(/\s+/g, ' ')) : '';
   return title ? title.slice(0, 90) : null;
 }
 
@@ -33,7 +36,7 @@ export function outlineFromLesson<T extends OutlineSteps>(sketch: T, reply: stri
     return {
       ...sketch,
       unit: true,
-      title: unit.unit.title,
+      title: cleanLessonTitle(unit.unit.title),
       steps: unit.unit.days.slice(0, MAX_DAYS).map((day) => ({ title: day.title })),
     };
   }

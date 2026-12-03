@@ -11,6 +11,7 @@
  */
 import { z } from 'zod';
 import { readLenientJson } from './lenient-json';
+import { cleanLessonTitle } from './lesson-title';
 
 export type AskOutline = (system: string, prompt: string) => Promise<string>;
 
@@ -68,7 +69,7 @@ export function readOutline(answer: string): LessonOutline | null {
   if (!read) return null;
   const unit = Boolean(read.unit);
   return {
-    title: cut(read.title, 70),
+    title: cut(cleanLessonTitle(read.title), 70),
     ...(read.summary?.trim() ? { summary: cut(read.summary, 160) } : {}),
     unit,
     steps: read.steps.slice(0, unit ? 20 : 10).map((step) => ({

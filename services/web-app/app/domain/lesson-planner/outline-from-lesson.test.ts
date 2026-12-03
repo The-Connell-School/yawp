@@ -39,4 +39,18 @@ describe('outlineFromLesson', () => {
     expect(outlineFromLesson({ ...sketch, unit: true }, 'Which class is this for?')).toEqual({ ...sketch, unit: true });
     expect(outlineFromLesson(sketch, 'Which class is this for?')).toEqual(sketch);
   });
+
+  test('the title never shows the planner’s tags or the period (Kevin, Dec 3)', () => {
+    const reply = [
+      '# "Prayer Before Birth" — Who Is Speaking? (50 min) {type: context}',
+      '',
+      '## Opening question (5 min) {type: class_starter}',
+      'What would an unborn child fear?',
+      '',
+      '## Close read — annotated (15 min) {type: activity}',
+      'Read it twice.',
+    ].join('\n');
+    const outline = outlineFromLesson(sketch, reply);
+    expect(outline.title).toBe('"Prayer Before Birth" — Who Is Speaking?');
+  });
 });
