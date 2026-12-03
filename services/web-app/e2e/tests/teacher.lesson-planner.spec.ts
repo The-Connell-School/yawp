@@ -2785,6 +2785,31 @@ test.describe('Yawp! Lesson Planner', () => {
     await expect(page.getByTestId('daily-pages-card')).toBeVisible();
   });
 
+  test('a warm-up made in the builder comes back to the lesson as made (Kevin, Dec 3)', async ({
+    page,
+    signIn,
+    e2eContext,
+  }) => {
+    const { conversationId } = await seedWrittenWarmUp(e2eContext);
+    await signIn(e2eContext.teacherEmail, TEACHER_PASSWORD);
+    await page.goto(`/app/lesson-planner?c=${conversationId}`);
+    const card = page.getByTestId('daily-pages-card');
+    await card.getByTestId('daily-pages-create').click();
+    await expectPlannerPromptOnFullPageBuilder(
+      page,
+      /Think of the last time you tried to convince someone/,
+      'Think of the last time you tried to convince someone'
+    );
+    await page.locator('#abv3-title').fill(`Planner warm-up ${Date.now()}`);
+    await page.getByRole('button', { name: 'Create assignment' }).click();
+    // Back on the type page, the lesson piece is recorded as made (the trip on
+    // to the lesson itself is behind the teach-notes review flag).
+    await expect(page).toHaveURL(/\/app\/assignment-types\/.+fromLesson=/, { timeout: 20_000 });
+    await expect(page).not.toHaveURL(/lessonMade=/);
+    await page.goto(`/app/lesson-planner?c=${conversationId}`);
+    await expect(page.getByTestId('daily-pages-card').getByTestId('created-in-yawp')).toBeVisible();
+  });
+
   test('offers three warm-ups, each assignable on its own', async ({
     page,
     signIn,
