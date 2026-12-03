@@ -41,7 +41,7 @@ import { getAvailableAssignmentTypesForScopes } from '~/utils/assignment-type-ac
 import { AP_HISTORY_ASSIGNMENT_TYPE_KEY } from '~/domain/ap-history/schema';
 import type { TeacherClassCardData } from '~/components/teacher-class-card';
 import { StudentClassCard } from '~/components/student-class-card';
-import { getTeacherClassCardStats } from '~/utils/teacher-class-card-stats.server';
+import { getTeacherClassCardStatsByClassIds } from '~/utils/teacher-class-card-stats.server';
 import { getTeacherRecentActiveClassIds } from '~/utils/teacher-dashboard-recent-classes.server';
 import { getStudentEnrolledClasses } from '~/utils/student-classes.server';
 import { loadRecentlyGradedForStudent } from '~/utils/student-recently-graded.server';
@@ -249,25 +249,15 @@ export async function loader({ request }: LoaderFunctionArgs) {
   }
 
   const teacherClassStatsById = !useStudentExperience
-    ? new Map(
-        await Promise.all(
-          teacherClasses.map(
-            async (klass) =>
-              [
-                klass.id,
-                {
-                  stats: await getTeacherClassCardStats(klass.id),
-                  assignments: klass._count.classAssignments,
-                },
-              ] as const
-          )
-        )
+    ? await getTeacherClassCardStatsByClassIds(
+        teacherClasses.map((klass) => klass.id)
       )
     : new Map<
         string,
         {
-          stats: Awaited<ReturnType<typeof getTeacherClassCardStats>>;
-          assignments: number;
+          ungradedCount: number;
+          gradedUnreleasedCount: number;
+          documentCount: number;
         }
       >();
 
@@ -279,7 +269,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const teacherClassCards: TeacherClassCardData[] = !useStudentExperience
     ? teacherClassesOrdered
         .map((klass) => {
-          const classStats = teacherClassStatsById.get(klass.id);
           return {
             id: klass.id,
             code: hideTeachingSecrets ? null : klass.code,
@@ -294,7 +283,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
               students: klass._count.students,
               assignments: klass._count.classAssignments,
             },
-            stats: classStats?.stats,
+            stats: teacherClassStatsById.get(klass.id),
           };
         })
         .slice(0, DASHBOARD_MAX_TEACHER_CLASSES)
@@ -304,9 +293,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
     ? teacherClasses.map((klass) => {
         const classStats = teacherClassStatsById.get(klass.id);
         return {
-          assignments: classStats?.assignments ?? 0,
-          ungradedCount: classStats?.stats.ungradedCount ?? 0,
-          gradedUnreleasedCount: classStats?.stats.gradedUnreleasedCount ?? 0,
+          assignments: klass._count.classAssignments,
+          ungradedCount: classStats?.ungradedCount ?? 0,
+          gradedUnreleasedCount: classStats?.gradedUnreleasedCount ?? 0,
         };
       })
     : [];
