@@ -43,11 +43,30 @@ describe('readPreviewPicture', () => {
 });
 
 describe('LivePictureFinder', () => {
-  test('asks once per subject, for at most twelve, and hands on what it finds', async () => {
-    const asked: string[] = [];
+  const answer = (titles: string[]) => ({
+    query: {
+      normalized: titles.filter((t) => t !== t.trim()).map((t) => ({ from: t, to: t.trim() })),
+      pages: Object.fromEntries(
+        titles.map((title, i) => [
+          String(i + 1),
+          { title, description: 'Greek mythological figure', pageimage: `${title}.jpg`, thumbnail: { source: `https://upload.wikimedia.org/${title}.jpg`, width: 480, height: 600 } },
+        ])
+      ),
+    },
+  });
+
+  test('asks in batches, one request at a time, once per subject, for at most twelve (Wikimedia refuses bursts)', async () => {
+    const batches: string[][] = [];
+    let inFlight = 0;
+    let most = 0;
     const fetcher = (async (url: string) => {
-      asked.push(new URL(url).searchParams.get('titles')!);
-      return new Response(JSON.stringify(page()));
+      inFlight += 1;
+      most = Math.max(most, inFlight);
+      const titles = new URL(url).searchParams.get('titles')!.split('|');
+      batches.push(titles);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      inFlight -= 1;
+      return new Response(JSON.stringify(answer(titles)));
     }) as unknown as typeof fetch;
     const got: Array<{ key: string; url: string }> = [];
     const finder = new LivePictureFinder({ fetcher, onPicture: (key, picture) => got.push({ key, url: picture.url }) });
@@ -56,9 +75,30 @@ describe('LivePictureFinder', () => {
     finder.slide(slide);
     for (let i = 0; i < 20; i += 1) finder.slide({ layout: 'notes', title: `S${i}`, wants: { subject: `Subject ${i}` } } as never);
     await finder.settled();
+    const asked = batches.flat();
+    expect(most).toBe(1);
+    expect(batches.length).toBeLessThanOrEqual(3);
     expect(asked.filter((title) => title === 'Prometheus')).toHaveLength(1);
     expect(asked).toHaveLength(12);
-    expect(got[0]).toEqual({ key: 'prometheus', url: 'https://upload.wikimedia.org/p.jpg' });
+    expect(got).toContainEqual({ key: 'prometheus', url: 'https://upload.wikimedia.org/Prometheus.jpg' });
+    expect(got).toHaveLength(12);
+  });
+
+  test('a subject reached through a redirect is still matched to its slide', async () => {
+    const fetcher = (async () =>
+      new Response(
+        JSON.stringify({
+          query: {
+            redirects: [{ from: 'Icarus and Daedalus', to: 'Icarus' }],
+            pages: { '1': { title: 'Icarus', description: 'Greek mythological figure', pageimage: 'Mosaic.jpg', thumbnail: { source: 'https://upload.wikimedia.org/m.jpg', width: 480, height: 400 } } },
+          },
+        })
+      )) as unknown as typeof fetch;
+    const got: string[] = [];
+    const finder = new LivePictureFinder({ fetcher, onPicture: (key) => got.push(key) });
+    finder.slide({ layout: 'notes', title: 'Fall', wants: { subject: 'Icarus and Daedalus' } } as never);
+    await finder.settled();
+    expect(got).toEqual(['icarus and daedalus']);
   });
 
   test('a lookup that fails is quietly skipped', async () => {
