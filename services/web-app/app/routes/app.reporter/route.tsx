@@ -4,7 +4,8 @@ import {
   useFreeAccountUsage,
   MonthlyUsageNotice,
 } from '~/components/free-account-usage';
-import { isFreeTierInappV2Enabled } from '~/domain/free-tier/inapp-feature-gate.server';
+import { getReporterPreviewState } from '~/utils/reporter/reporter-preview.server';
+import { teacherHasReleasedGrades } from '~/domain/reporter/released-grades.server';
 import { useEffect, useRef, useState } from 'react';
 import {
   redirect,
@@ -55,19 +56,18 @@ export const meta: MetaFunction = () => [
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const access = await getReporterAccess(request);
-  if (
-    !access.allowed &&
-    access.isTeacher &&
-    (await isFreeTierInappV2Enabled(access.membership))
-  ) {
+  const preview = await getReporterPreviewState(access);
+  if (preview.kind === 'locked') {
     return {
       freeLocked: true,
+      lockVariant: preview.variant,
+      hasReleasedGrades: false,
       conversations: [],
       selectedConversation: null,
       recommendedPrompts: [],
     };
   }
-  if (!access.allowed) {
+  if (preview.kind === 'hidden') {
     // Keep the feature invisible for orgs without it / non-teachers.
     throw redirect('/app');
   }
@@ -106,6 +106,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
   return {
     freeLocked: false,
+    lockVariant: null,
+    hasReleasedGrades: await teacherHasReleasedGrades({
+      organizationId: access.membership.organization.id,
+      teacherMembershipId: access.membership.id,
+    }),
     conversations: conversations.map((conversation) => ({
       id: conversation.id,
       title: conversation.title,
@@ -150,6 +155,8 @@ export default function ReporterRoute() {
   const exhausted = monthlyUsage?.remaining === 0;
   const {
     freeLocked,
+    lockVariant,
+    hasReleasedGrades,
     conversations,
     selectedConversation,
     recommendedPrompts,
@@ -299,7 +306,8 @@ export default function ReporterRoute() {
     return <TeachingAccessReporterSkeleton />;
   }
 
-  if (freeLocked) return <FreeReporterLocked variant="pending" />;
+  if (freeLocked)
+    return <FreeReporterLocked variant={lockVariant ?? 'pending'} />;
 
   if (usage?.monthly && usage.reporter?.remaining === 0) {
     return <FreeReporterMonthlyLimit usage={usage} />;
@@ -477,6 +485,7 @@ export default function ReporterRoute() {
             )}
             {!hasMessages ? (
               <ReporterEmptyState
+                hasReleasedGrades={hasReleasedGrades}
                 prompts={recommendedPrompts}
                 onPick={send}
                 disabled={isSending || exhausted}
@@ -568,10 +577,12 @@ export default function ReporterRoute() {
 }
 
 function ReporterEmptyState({
+  hasReleasedGrades,
   prompts,
   onPick,
   disabled,
 }: {
+  hasReleasedGrades: boolean;
   prompts: Array<{ id: string; label: string; prompt: string }>;
   onPick: (prompt: string) => void;
   disabled: boolean;
@@ -588,6 +599,16 @@ function ReporterEmptyState({
           answer questions and build reports. Try one of these, or just ask.
         </p>
       </div>
+      {hasReleasedGrades ? null : (
+        <p
+          data-testid="reporter-grade-first"
+          className="max-w-md rounded-xl border bg-secondary/60 px-4 py-3 text-sm text-foreground"
+        >
+          Reports start with your first graded assignment. Grade one and
+          release the grades, and Reporter can report on your class and on
+          each student. The more you grade, the more reports you can run.
+        </p>
+      )}
       <ReporterSuggestionChips
         prompts={prompts}
         onPick={onPick}
