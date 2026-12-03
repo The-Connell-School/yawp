@@ -10,11 +10,11 @@ test('free classroom bundle lists seven kinds in Brian’s order', () => {
   expect(FREE_CLASSROOM_BUNDLE_KIND_ORDER).toEqual([
     'class_starter',
     'exit_ticket',
+    'claim_evidence_reasoning',
     'five_paragraph_essay',
     'thesis_driven_essay',
     'prewriting',
     'thesis_statement',
-    'claim_evidence_reasoning',
   ]);
   expect(FREE_CLASSROOM_ASSIGNMENT_KINDS).toEqual([
     ...FREE_CLASSROOM_BUNDLE_KIND_ORDER,
