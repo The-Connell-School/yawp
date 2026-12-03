@@ -1167,6 +1167,33 @@ jobs:
             app/domain/lesson-planner/load-shared-lesson.server.test.ts \
             app/domain/lesson-planner/student-exit-ticket.test.ts \
             app/domain/lesson-planner/pptx-embed-font.server.test.ts \
+            app/domain/lesson-planner/care-notes.test.ts \
+            app/domain/lesson-planner/companion-lesson-checks.test.ts \
+            app/domain/lesson-planner/exit-ticket-handoff.test.ts \
+            app/domain/lesson-planner/exit-tickets.server.test.ts \
+            app/domain/lesson-planner/fiction-cleanups.test.ts \
+            app/domain/lesson-planner/genre-rules.test.ts \
+            app/domain/lesson-planner/known-lines.test.ts \
+            app/domain/lesson-planner/lesson-outline.server.test.ts \
+            app/domain/lesson-planner/live-pictures.server.test.ts \
+            app/domain/lesson-planner/live-pictures.test.ts \
+            app/domain/lesson-planner/map-pins.test.ts \
+            app/domain/lesson-planner/meaning-check.server.test.ts \
+            app/domain/lesson-planner/memory-quotes.test.ts \
+            app/domain/lesson-planner/outline-from-lesson.test.ts \
+            app/domain/lesson-planner/passage-glosses.test.ts \
+            app/domain/lesson-planner/passage-in-hand.test.ts \
+            app/domain/lesson-planner/plan-fit.test.ts \
+            app/domain/lesson-planner/planning-found.test.ts \
+            app/domain/lesson-planner/reply-shape-unit-tail.test.ts \
+            app/domain/lesson-planner/shape-checks.test.ts \
+            app/domain/lesson-planner/short-quotes.test.ts \
+            app/domain/lesson-planner/slide-stream.test.ts \
+            app/domain/lesson-planner/starter-questions.server.test.ts \
+            app/domain/lesson-planner/unit-rubric.server.test.ts \
+            app/domain/lesson-planner/unit-shape.test.ts \
+            app/domain/lesson-planner/world-slide.server.test.ts \
+            app/routes/api.domain.lesson-planner/myth-pictures.test.ts \
             'app/routes/present.$conversationId.$messageId/kit-v4-slide-canvas.test.tsx' \
             app/routes/api.domain.grade-essay-ai/route.test.ts \
             app/domain/assignment-insights/class-insight-generation.server.test.ts \
