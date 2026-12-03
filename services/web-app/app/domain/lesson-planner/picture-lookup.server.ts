@@ -63,7 +63,7 @@ const MAX_PICTURES = 12;
  */
 const MIN_WIDTH = 320;
 /** A lead "image" that is not a picture of the thing: a map of where it is, a flag, a logo, a chart. */
-const NOT_A_PICTURE =
+export const NOT_A_PICTURE =
   /\.svg$|(^|[\s_\-(])(map|maps|locator|location|flag|logo|seal|icon|diagram|chart|coat[\s_]of[\s_]arms|incorporated[\s_]and[\s_]unincorporated)([\s_\-).]|$)/i;
 
 /** Wikipedia's own one-line description of an article says when it is a place people live. */
@@ -204,7 +204,7 @@ type Miss =
  * Auschwitz selection ramp reached a slide when the second look ran out of
  * time).
  */
-const FOR_THE_TEACHER =
+export const FOR_THE_TEACHER =
   /\b(holocaust|shoah|auschwitz|birkenau|treblinka|sobibor|majdanek|dachau|buchenwald|bergen[-\s_]?belsen|concentration[\s_]camps?|extermination|death[\s_]camps?|death[\s_]march|genocide|massacre|lynch(ed|ing|ings)?|pogrom|atrocit(y|ies)|corpses?|mass[\s_]graves?|execution[\s_]of)\b/i;
 
 const sleep = (ms: number) =>

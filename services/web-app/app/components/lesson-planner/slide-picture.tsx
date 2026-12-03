@@ -46,7 +46,7 @@ export function SlidePicture({ id, className, tone = 'light' }: { id: string | u
         style={picture.width && picture.height ? { aspectRatio: `${picture.width} / ${picture.height}`, height: '100%' } : { height: '100%', width: '100%' }}
       >
         <img
-          src={pictureSrc(picture.id)}
+          src={picture.src ?? pictureSrc(picture.id)}
           alt={picture.altText}
           width={picture.width ?? undefined}
           height={picture.height ?? undefined}

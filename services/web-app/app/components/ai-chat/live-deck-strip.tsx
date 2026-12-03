@@ -9,9 +9,16 @@
 import { useEffect, useRef } from 'react';
 import { GallerySlideThumbnail } from '~/routes/present.$conversationId.$messageId/gallery-slide-canvas';
 import { withDeckKit } from '~/domain/lesson-planner/deck-kit-v4';
+import { DeckPicturesProvider } from '~/components/lesson-planner/slide-picture';
+import { withLivePictures, type LivePicture } from '~/domain/lesson-planner/live-pictures';
 import type { Slide, SlideDeck } from '~/domain/lesson-planner/slide-deck';
 
-export type LiveDeck = { deck: Record<string, unknown> & { title: string }; slides: Array<Slide | null> };
+export type LiveDeck = {
+  deck: Record<string, unknown> & { title: string };
+  slides: Array<Slide | null>;
+  /** Each subject's picture, found while the deck is written (Dec 3), by its picture key. */
+  pictures?: Record<string, LivePicture>;
+};
 
 const THUMB_WIDTH = 112;
 
@@ -20,7 +27,14 @@ export function withLiveSlide(current: LiveDeck | null, event: { index: number; 
   const slides = (current?.slides ?? []).slice(0, event.index);
   while (slides.length < event.index) slides.push(null);
   slides[event.index] = event.slide;
-  return { deck: event.deck, slides };
+  return { deck: event.deck, slides, ...(current?.pictures ? { pictures: current.pictures } : {}) };
+}
+
+/** A picture found for a subject: every slide that asks for it shows it (Dec 3). */
+export function withLivePicture(current: LiveDeck | null, event: { key: string; picture: LivePicture }): LiveDeck | null {
+  // Always after its slide; with no deck (a new turn began) it belongs to none.
+  if (!current) return current;
+  return { ...current, pictures: { ...(current.pictures ?? {}), [event.key]: event.picture } };
 }
 
 export function LiveDeckStrip({
@@ -43,11 +57,18 @@ export function LiveDeckStrip({
   }, [written]);
 
   if (!written) return null;
-  const deck = withDeckKit({ ...live.deck, slides: live.slides.filter((s): s is Slide => Boolean(s)) } as SlideDeck, { deckKitV4, deckKitV41 });
+  // The deck's own pictures as they are found, on the slides that asked for
+  // them (Kevin, Dec 3: "I want teachers to feel like they recognize things").
+  const pictured = withLivePictures(
+    { ...live.deck, slides: live.slides.filter((s): s is Slide => Boolean(s)) } as SlideDeck,
+    live.pictures ?? {}
+  );
+  const deck = withDeckKit(pictured.deck, { deckKitV4, deckKitV41 });
   // Indexes into the deck drawn, which holds only the slides that were written.
   let drawn = -1;
 
   return (
+    <DeckPicturesProvider pictures={pictured.pictures}>
     <div data-testid="live-deck" className="w-full max-w-[640px]">
       <p className="mb-1.5 text-xs font-medium text-muted-foreground">
         Slides so far · {written}
@@ -79,5 +100,6 @@ export function LiveDeckStrip({
         })}
       </ol>
     </div>
+    </DeckPicturesProvider>
   );
 }

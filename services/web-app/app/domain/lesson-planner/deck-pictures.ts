@@ -15,6 +15,8 @@ export type DeckPicture = {
   height: number | null;
   /** A found picture's credit and license (Nov 21), shown with it; none for the teacher's own. */
   credit?: string | null;
+  /** Where to draw it from, when not this app's own picture route: a preview's thumbnail (Dec 3). */
+  src?: string;
 };
 
 /** The pictures a screen may show, by id. Missing: draw the placeholder. */

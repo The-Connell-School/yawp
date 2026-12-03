@@ -27,6 +27,7 @@ import { DEFAULT_ANTHROPIC_MODEL } from '~/config/default-anthropic-model';
 import { prisma } from '~/utils/db.server';
 import { AgentType, getLLMCompletion } from '~/utils/getLLMCompletion';
 import { SlideStream } from '~/domain/lesson-planner/slide-stream';
+import { LivePictureFinder } from '~/domain/lesson-planner/live-pictures.server';
 import { requireMutableRequest } from '~/utils/auth.server';
 import { requireLessonPlannerAccess } from '~/utils/lesson-planner/lesson-planner-access.server';
 import {
@@ -914,6 +915,13 @@ async function turnAction({ request }: ActionFunctionArgs) {
       // closes, goes to the loading screen to be drawn small. A preview only:
       // the deck the teacher gets is read whole from the finished reply.
       const slideStream = progressive ? new SlideStream() : null;
+      // And each slide's picture, asked for as the slide is written, so the
+      // miniatures show the deck's own pictures (Kevin, Dec 3). Never waited
+      // on: one that comes after the lesson is simply not drawn.
+      // Only where the finished deck is pictured too.
+      const livePictures = slideStream && foundPictures
+        ? new LivePictureFinder({ onPicture: (key, picture) => emit({ type: 'slide-picture', key, picture }) })
+        : null;
       const ask = () => getLLMCompletion({
           model: (process.env.AI_MODEL as any) ?? DEFAULT_ANTHROPIC_MODEL,
           system,
@@ -924,6 +932,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
                 onText: (textSoFar: string) => {
                   for (const { index, slide, deck } of slideStream.read(textSoFar)) {
                     emit({ type: 'slide', index, slide, deck });
+                    livePictures?.slide(slide);
                   }
                 },
               }

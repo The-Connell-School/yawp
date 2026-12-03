@@ -142,7 +142,8 @@ import {
   type PlanningProgressState,
 } from '~/components/ai-chat/planning-progress-bar';
 import { LessonOutlineCard, type LessonOutlineView } from '~/components/ai-chat/lesson-outline-card';
-import { LiveDeckStrip, withLiveSlide, type LiveDeck } from '~/components/ai-chat/live-deck-strip';
+import type { LivePicture } from '~/domain/lesson-planner/live-pictures';
+import { LiveDeckStrip, withLivePicture, withLiveSlide, type LiveDeck } from '~/components/ai-chat/live-deck-strip';
 import { PlanningFoundTicker } from '~/components/ai-chat/planning-found-ticker';
 import { PLANNING_PROGRESS_START } from '~/domain/lesson-planner/planning-progress';
 import { SHORT_TURN_GRACE_MS, showLoadingScreen } from '~/domain/lesson-planner/loading-screen';
@@ -1177,6 +1178,9 @@ export default function LessonPlannerRoute() {
           } else if (event.type === 'slide' && typeof event.index === 'number' && event.slide && event.deck) {
             const next = event as { index: number; slide: Slide; deck: LiveDeck['deck'] };
             setLiveDeck((current) => withLiveSlide(current, next));
+          } else if (event.type === 'slide-picture' && typeof event.key === 'string' && typeof event.picture?.url === 'string') {
+            const found = { key: event.key as string, picture: event.picture as LivePicture };
+            setLiveDeck((current) => withLivePicture(current, found));
           } else if (event.type === 'expect' && typeof event.long === 'boolean') {
             setExpectLong(event.long);
           } else if (event.type === 'done') {
