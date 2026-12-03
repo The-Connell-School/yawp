@@ -44,7 +44,7 @@ bun test app/utils/class-assignment-scope.server.test.ts \
   app/utils/teacher-class-card-stats.server.test.ts \
   app/routes/app._index/route.test.ts \
   app/routes/app.my-classes._index/route.test.ts
-→ 41 pass, 0 fail
+→ 42 pass, 0 fail
 ```
 
 `./bin/project verify --profile prepush --json` on the product commit → exit 0 (web-app `tsc`, 59s).
