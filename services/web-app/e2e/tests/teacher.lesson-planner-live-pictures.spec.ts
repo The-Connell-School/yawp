@@ -47,7 +47,7 @@ test.describe('Lesson Planner — the deck’s own pictures while it is written'
     // The planner's stream, held open and fed from the test.
     await page.addInitScript(() => {
       const original = window.fetch.bind(window);
-      window.fetch = async (input, init) => {
+      window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
         if (new URL(url, location.href).pathname === '/api/domain/lesson-planner' && init?.method?.toUpperCase() === 'POST') {
           const stream = new ReadableStream<Uint8Array>({
@@ -59,7 +59,7 @@ test.describe('Lesson Planner — the deck’s own pictures while it is written'
           return new Response(stream, { status: 200, headers: { 'content-type': 'application/x-ndjson' } });
         }
         return original(input, init);
-      };
+      }) as typeof window.fetch;
     });
     const say = (event: unknown) => page.evaluate((e) => (window as any).__plannerSay(e), event);
 
