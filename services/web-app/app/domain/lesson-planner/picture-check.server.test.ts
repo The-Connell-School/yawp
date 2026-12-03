@@ -180,3 +180,11 @@ describe('a picture agrees with its caption (A1; Nov 29–30 novels: Migrant Mot
     expect(WORLD_SLIDE_SYSTEM).not.toContain('"Dorothea Lange"');
   });
 });
+
+describe('myths are seen through their art (Kevin, Dec 3: a Prometheus deck with no Prometheus)', () => {
+  test('the second look keeps a painting or sculpture of a figure of myth', async () => {
+    const { SECOND_LOOK_SYSTEM } = await import('./picture-check.server');
+    expect(SECOND_LOOK_SYSTEM).toContain('A figure of myth, legend or scripture has no photograph');
+    expect(SECOND_LOOK_SYSTEM).toContain("is the figure's picture and is kept");
+  });
+});

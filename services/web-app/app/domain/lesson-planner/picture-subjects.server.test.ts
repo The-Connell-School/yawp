@@ -348,3 +348,11 @@ describe('a world slide’s pictures are named like timeline events (Kevin, Nov 
     expect(deck.slides[1]!.scenes!.map((scene) => scene.wants?.subject)).toEqual(['Acropolis of Athens', 'Theatre of Dionysus', 'Pericles']);
   });
 });
+
+describe('myths are seen through their art (Kevin, Dec 3: a Prometheus deck with no Prometheus)', () => {
+  test('the editor names the figure, or a famous artwork of the moment, never a landscape in its place', async () => {
+    const { PICTURE_EDITOR_SYSTEM } = await import('./picture-subjects.server');
+    expect(PICTURE_EDITOR_SYSTEM).toContain('Myth, legend and scripture are seen through their art');
+    expect(PICTURE_EDITOR_SYSTEM).toContain('"Prometheus Bound (Rubens)"');
+  });
+});
