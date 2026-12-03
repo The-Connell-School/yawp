@@ -141,6 +141,11 @@ describe('work-visuals: the kits', () => {
       ['Oedipus Rex', 'sophocles'],
       ['The Diary of a Young Girl', 'anne-frank'],
       ['Chronicle of a Death Foretold', 'chronicle-death-foretold'],
+      ['the myth of Prometheus', 'prometheus-myth'],
+      ['Anthem by Ayn Rand', 'anthem'],
+      ['The Myth of Sisyphus', 'myth-of-sisyphus'],
+      ['A Portrait of the Artist as a Young Man', 'portrait-of-the-artist'],
+      ['Daedalus and Icarus', 'icarus-and-daedalus'],
     ];
     for (const [request, id] of requests) {
       expect({ request, kit: visualKitFor(`Teach a lesson on ${request} for 10th grade`)?.id }).toEqual({ request, kit: id });
@@ -224,5 +229,23 @@ describe('work-visuals: kitMenu', () => {
   test('the author comes first in the menu', () => {
     const hamlet = visualKitFor('Hamlet')!;
     expect(kitMenu(hamlet).split('\n')[0]).toMatch(/^- William Shakespeare — .+ \(author\)$/);
+  });
+});
+
+describe('myths and the works that reach for them (Kevin, Dec 3)', () => {
+  test.each([
+    ['Build a lesson on the Prometheus myth with a slide deck', 'prometheus-myth', 'Prometheus Bound (Rubens)'],
+    ['Anthem by Ayn Rand: the Prometheus myth', 'anthem', 'Prometheus Bound (Rubens)'],
+    ['A lesson on Camus and Sisyphus, with slides', 'myth-of-sisyphus', 'Sisyphus (Titian)'],
+    [
+      'Icarus and Daedalus as it relates to James Joyce’s A Portrait of the Artist as a Young Man',
+      'portrait-of-the-artist',
+      'Landscape with the Fall of Icarus',
+    ],
+    ['The myth of Icarus and Daedalus', 'icarus-and-daedalus', 'The Lament for Icarus'],
+  ])('%s', (request, id, painting) => {
+    const kit = visualKitFor(request);
+    expect(kit?.id).toBe(id);
+    expect(kit?.visuals.map((visual) => visual.subject)).toContain(painting);
   });
 });
