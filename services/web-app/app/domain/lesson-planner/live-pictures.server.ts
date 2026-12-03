@@ -11,7 +11,7 @@
  */
 import { wikimediaHeaders } from './found-pictures.server';
 import type { LivePicture } from './live-pictures';
-import { FOR_THE_TEACHER, NOT_A_PICTURE } from './picture-lookup.server';
+import { FOR_THE_TEACHER, NOT_A_PICTURE } from './picture-filters';
 import { pictureKey, wantedPictures } from './picture-wants';
 import type { Slide } from './slide-deck';
 
