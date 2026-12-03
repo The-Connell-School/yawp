@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import { lessonBackHref, lessonMadeHref, stackCreateLink, type WritingTypeIds } from './stack-create-link';
+import {
+  builderExitToFromTypePage,
+  LESSON_MADE_PARAM,
+  lessonBackHref,
+  lessonMadeHref,
+  stackCreateLink,
+  type WritingTypeIds,
+} from './stack-create-link';
 
 const typeIds = { dailyPages: 'dp-type', classStarter: 'cs-type', exitTicket: 'et-type' };
 
@@ -259,3 +266,30 @@ describe("the teacher's say on the type (Kevin, Nov 6): a smart default, and eve
   });
 });
 
+
+describe('builderExitToFromTypePage (Kevin, Dec 3: the prompt never reached the builder)', () => {
+  test('drops the handed-off prompt so coming back does not open the builder again', () => {
+    expect(builderExitToFromTypePage('/app/assignment-types/t1', '?newPrompt=Who+speaks%3F')).toBe(
+      '/app/assignment-types/t1'
+    );
+  });
+
+  test('a piece made from a lesson comes back saying so, with the way back kept', () => {
+    const exitTo = builderExitToFromTypePage(
+      '/app/assignment-types/t1',
+      '?newPrompt=Who+speaks%3F&fromLesson=plan-1&back=stack&fromPiece=b%3Amsg-1%3Adp'
+    );
+    const url = new URL(exitTo, 'http://local');
+    expect(url.pathname).toBe('/app/assignment-types/t1');
+    expect(url.searchParams.get('newPrompt')).toBeNull();
+    expect(url.searchParams.get('fromLesson')).toBe('plan-1');
+    expect(url.searchParams.get('back')).toBe('stack');
+    expect(url.searchParams.get('fromPiece')).toBe('b:msg-1:dp');
+    expect(url.searchParams.get(LESSON_MADE_PARAM)).toBe('1');
+  });
+
+  test('without a lesson piece there is nothing to record', () => {
+    const exitTo = builderExitToFromTypePage('/app/assignment-types/t1', '?newPrompt=x&fromLesson=plan-1');
+    expect(new URL(exitTo, 'http://local').searchParams.get(LESSON_MADE_PARAM)).toBeNull();
+  });
+});
