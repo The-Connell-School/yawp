@@ -33,7 +33,7 @@ describe('pictureModelCalls', () => {
         effort: 'low',
         format: {
           type: 'json_schema',
-          schema: { required: ['author', 'slides', 'events'] },
+          schema: { required: ['author', 'world', 'slides', 'events'] },
         },
       },
       allowFallbackProvider: false,
