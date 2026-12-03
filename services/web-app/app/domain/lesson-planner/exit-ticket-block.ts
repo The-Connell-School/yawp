@@ -38,6 +38,15 @@ import {
   type ExitTicketReflectionPrompt,
 } from '~/domain/assignment-types/exit-ticket';
 import { FROM_LESSON_PARAM } from './daily-pages-block';
+import { plannedTicketForBuilder } from './exit-ticket-handoff';
+
+/**
+ * What students read, worded as the live builder (Brian, Nov 30) will create
+ * it, so the ticket in the lesson is the ticket the class gets (Dec 2).
+ */
+function studentPrompt(config: ExitTicketConfig, graded: boolean): string {
+  return composeExitTicketPrompt(plannedTicketForBuilder(config, graded) ?? config);
+}
 
 export const EXIT_TICKET_FENCE = 'yawp-exit-ticket';
 
@@ -205,7 +214,7 @@ function readBlock(raw: string): PlannedExitTicket | null {
   if (graded?.success) {
     return {
       config: graded.config,
-      prompt: composeExitTicketPrompt(graded.config),
+      prompt: studentPrompt(graded.config, true),
       graded: true,
       pointValue: blockPoints(fields.points) ?? EXIT_TICKET_DEFAULT_POINT_VALUE,
       ...named,
@@ -217,7 +226,7 @@ function readBlock(raw: string): PlannedExitTicket | null {
 
   return {
     config: parsed.config,
-    prompt: composeExitTicketPrompt(parsed.config),
+    prompt: studentPrompt(parsed.config, false),
     graded: false,
     pointValue: null,
     ...named,
@@ -264,7 +273,7 @@ function readV3Block(fields: BlockFields): PlannedExitTicket | null {
   if (!parsed.success) return null;
   return {
     config: parsed.config,
-    prompt: composeExitTicketPrompt(parsed.config),
+    prompt: studentPrompt(parsed.config, false),
     graded: false,
     pointValue: null,
     ...namedFields(fields),
