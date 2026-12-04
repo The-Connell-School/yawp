@@ -452,6 +452,65 @@ test.describe.serial('Document Editor E2E Tests', () => {
     }
   });
 
+  test('posts paste-alert for an outside paste even after an unrelated copy in the app', async ({
+    page,
+    signIn,
+    e2eContext,
+    helpers,
+  }) => {
+    // Regression (Dec 2026): any earlier in-app copy used to hide the next
+    // outside paste, so a whole essay pasted from an AI chat was missed.
+    const prisma = createE2EPrismaClient();
+    try {
+      await signIn('jdoe@brock.software', 'johndoe');
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+
+      await helpers.openDocument(e2eContext.editedDocumentId, { retry: true });
+      const editor = helpers.getEditor();
+      await prisma.pasteAlert.deleteMany({ where: { documentId: e2eContext.editedDocumentId } });
+
+      // A real copy of a few words of app content (a class code, say).
+      const copied = await page.evaluate(() => {
+        const source = document.createElement('span');
+        source.textContent = 'ABC123';
+        document.body.appendChild(source);
+        const range = document.createRange();
+        range.selectNodeContents(source);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        const ok = document.execCommand('copy');
+        selection?.removeAllRanges();
+        source.remove();
+        return ok;
+      });
+      expect(copied).toBe(true);
+
+      // Then the clipboard is replaced from outside the app (no copy event here).
+      const outsideText = 'an essay copied from another site '.repeat(8);
+      await page.evaluate(async (text) => {
+        await navigator.clipboard.writeText(text);
+      }, outsideText);
+
+      await editor.click();
+      const pasteAlertResponse = page.waitForResponse(
+        (res) => res.url().includes('/api/paste-alert') && res.request().method() === 'POST',
+        { timeout: 15000 }
+      );
+      await page.keyboard.press(PASTE_SHORTCUT);
+      await pasteAlertResponse;
+
+      const alert = await prisma.pasteAlert.findFirst({
+        where: { documentId: e2eContext.editedDocumentId },
+        orderBy: { createdAt: 'desc' },
+      });
+      expect(alert).not.toBeNull();
+      expect(alert!.textLength).toBe(outsideText.length);
+    } finally {
+      await prisma.$disconnect();
+    }
+  });
+
   test('does not post paste-alert when pasting large text copied from same editor', async ({
     page,
     signIn,
