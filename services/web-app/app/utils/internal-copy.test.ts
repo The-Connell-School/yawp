@@ -47,32 +47,35 @@ describe('internal copy provenance', () => {
     expect(wasCopiedInsideApp('first line\nsecond line  ')).toBe(true);
   });
 
-  it('falls back to suppressing one paste when the copied text could not be read', () => {
-    // Some surfaces (inputs, textareas) do not expose the copied text to a
-    // document-level copy listener. Suppressing one paste matches the older
-    // behavior; being stricter here would risk a false alarm.
+  it('does not suppress a paste when the copied text could not be read', () => {
+    // An unreadable copy can't be matched to anything. Treating it as a
+    // wildcard silently swallowed the next real outside paste (Dec 2026).
     markInternalCopy('');
 
-    expect(wasCopiedInsideApp('anything at all')).toBe(true);
-    expect(wasCopiedInsideApp('anything at all')).toBe(false);
+    expect(wasCopiedInsideApp('an essay pasted from outside')).toBe(false);
   });
 
-  it('suppresses one paste when the stored value predates content matching', () => {
-    // A tab that was open across the deploy can still hold the old boolean.
+  it('does not suppress a paste when the stored value predates content matching', () => {
+    // A tab that was open across an older deploy can still hold a boolean.
     localStorage.setItem(APP_INTERNAL_COPY_KEY, 'true');
 
-    expect(wasCopiedInsideApp('anything at all')).toBe(true);
-    expect(wasCopiedInsideApp('anything at all')).toBe(false);
+    expect(wasCopiedInsideApp('an essay pasted from outside')).toBe(false);
   });
 
-  it('still suppresses a paste that does not match the last in-app copy, but only once', () => {
-    // The mismatch may be a browser normalizing the clipboard differently
-    // from the DOM selection, so this stays as permissive as it was before
-    // content matching existed.
-    markInternalCopy('what was copied');
+  it('flags a paste that does not match the last in-app copy', () => {
+    // Copying a few words in the app must not hide the next outside paste.
+    markInternalCopy('a class code');
 
-    expect(wasCopiedInsideApp('something completely different')).toBe(true);
-    expect(wasCopiedInsideApp('something completely different')).toBe(false);
+    expect(wasCopiedInsideApp('a whole essay copied from another site')).toBe(
+      false
+    );
+  });
+
+  it('keeps the in-app record after a non-matching paste', () => {
+    markInternalCopy('a paragraph the student copied');
+
+    expect(wasCopiedInsideApp('something from outside')).toBe(false);
+    expect(wasCopiedInsideApp('a paragraph the student copied')).toBe(true);
   });
 
   it('replaces the record when a newer in-app copy happens', () => {
