@@ -80,4 +80,11 @@ describe('the Reporter guide, restyled (Brian, Nov 5)', () => {
     );
     expect(text).not.toContain('Scores over time, what your feedback keeps saying, and suggested next steps. Print');
   });
+
+  it('tells a new teacher that reports start once they grade', () => {
+    const root = render();
+    const note = root.querySelector('[data-testid="guide-grade-first"]');
+    expect(note?.textContent).toContain('Reports start once you grade');
+    expect(note?.textContent).toContain('The more you grade, the more reports you can run');
+  });
 });

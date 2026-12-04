@@ -50,6 +50,7 @@ import {
   useFreeTierAssignmentCarousel,
 } from '~/components/free-tier/free-tier-assignment-carousel';
 import { LockedTeachingControl } from '~/components/free-tier/locked-teaching-control';
+import { SeeHowItWorksLink } from '~/components/how-it-works/guide';
 import { FreeTierAnnouncements } from '~/components/free-tier/free-tier-announcements';
 import { FreeTierGettingStartedTimeline } from '~/components/free-tier/free-tier-getting-started-timeline';
 import {
@@ -885,6 +886,10 @@ export function FreeAccountChecklist({
     </>
   );
 }
+/** Shown under every Reporter lock so a new teacher knows what it will do. */
+export const REPORTER_GRADE_FIRST_COPY =
+  'Reporter builds class reports and student growth reports from the work you grade. It starts with your first graded assignment, and the more you grade, the more reports you can run.';
+
 export function FreeReporterLocked({
   variant = 'pending',
 }: {
@@ -895,7 +900,10 @@ export function FreeReporterLocked({
       data-testid="free-reporter-locked"
       className={freeTierLockedPageOuterClassName()}
     >
-      <FreeTierLockedPageHeader title="Reporter" />
+      <FreeTierLockedPageHeader
+        title="Reporter"
+        actions={<SeeHowItWorksLink to="/app/reporter/how-it-works" />}
+      />
       <div className={freeTierLockedPageBodyClassName('pb-12 pt-2')}>
         <section
           data-testid="free-reporter-card"
@@ -937,14 +945,14 @@ export function FreeReporterLocked({
               </li>
             </ul>
           )}
+          <p
+            data-testid="reporter-grade-first"
+            className="text-[15px] text-muted-foreground"
+          >
+            {REPORTER_GRADE_FIRST_COPY}
+          </p>
           <Button asChild>
-            <Link
-              to={
-                variant === 'pending' ? '/app/free-tier/status' : '/app/free-tier/status'
-              }
-            >
-              Talk to us
-            </Link>
+            <Link to="/app/free-tier/status">Talk to us</Link>
           </Button>
         </section>
       </div>
