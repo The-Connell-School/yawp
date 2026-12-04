@@ -160,17 +160,11 @@ test('monthly dashboard guidance, classes, advocate pack and keyboard/mobile dia
     await shot(page, `type-picker-${label}`);
     await page.goto('/app/assignments');
     await page.goto('/app/lesson-planner');
-    await expect(page.getByTestId('free-lesson-remaining')).toContainText(
-      /Your free classroom includes \d+ lesson plans and \d+ reports each month\. Renews/
-    );
+    // Monthly limits live in the sidebar usage meter, not a page banner.
+    await expect(page.getByTestId('free-lesson-remaining')).toHaveCount(0);
     await shot(page, `lesson-planner-${label}`);
     await page.goto('/app/reporter');
-    await expect(page.getByTestId('reporter-monthly-remaining')).toContainText(
-      'Unlimited with a site license'
-    );
-    await expect(page.getByTestId('reporter-monthly-remaining')).toContainText(
-      /Renews [A-Z][a-z]+ 1/
-    );
+    await expect(page.getByTestId('reporter-monthly-remaining')).toHaveCount(0);
     await expect(page.getByTestId('free-reporter-locked')).toHaveCount(0);
     await shot(page, `reporter-${label}`);
   }

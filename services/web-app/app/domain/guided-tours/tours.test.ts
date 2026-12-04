@@ -373,3 +373,34 @@ describe('grading assistant tour', () => {
     }
   });
 });
+
+describe('Reporter tour', () => {
+  test('runs on the Reporter page only', () => {
+    expect(tourForPathname('/app/reporter')?.id).toBe('reporter');
+    expect(tourForPathname('/app/reporter/')?.id).toBe('reporter');
+    expect(tourForPathname('/app/reporter/how-it-works')).toBeNull();
+  });
+
+  test('says reports come from graded work and get more detailed with more grading', () => {
+    const tour = getTour('reporter');
+    expect(tour.welcome.body).toContain('graded assignments');
+    expect(tour.welcome.body).toContain('the more you grade, the more detailed');
+  });
+
+  test('gives practical uses: parent meetings, the principal, and marking periods', () => {
+    const text = getTour('reporter').steps.map((step) => step.body).join(' ');
+    expect(text).toContain('parent meeting');
+    expect(text).toContain('principal');
+    expect(text).toContain('marking period');
+  });
+
+  test('copy is short and plain', () => {
+    const tour = getTour('reporter');
+    expect(tour.steps.length).toBeLessThanOrEqual(4);
+    for (const step of tour.steps) {
+      expect(step.title.split(' ').length).toBeLessThanOrEqual(4);
+      expect(step.body.length).toBeLessThanOrEqual(170);
+      expect(step.body).not.toMatch(/\b[A-Z]{2,}\b/);
+    }
+  });
+});

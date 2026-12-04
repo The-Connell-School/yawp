@@ -2,7 +2,6 @@ import {
   FreeReporterLocked,
   FreeReporterMonthlyLimit,
   useFreeAccountUsage,
-  MonthlyUsageNotice,
 } from '~/components/free-account-usage';
 import { getReporterPreviewState } from '~/utils/reporter/reporter-preview.server';
 import { teacherHasReleasedGrades } from '~/domain/reporter/released-grades.server';
@@ -316,7 +315,10 @@ export default function ReporterRoute() {
   return (
     <section className="flex h-full w-full">
       {/* Conversation history */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r bg-secondary/40 md:flex">
+      <aside
+        data-tour="reporter-rail"
+        className="hidden w-64 shrink-0 flex-col border-r bg-secondary/40 md:flex"
+      >
         <div className="p-3">
           <Button
             variant="outline"
@@ -375,7 +377,7 @@ export default function ReporterRoute() {
               title="Reporter"
               actions={
                 <>
-                  <SeeHowItWorksLink to="/app/reporter/how-it-works" />
+                  <SeeHowItWorksLink to="/app/reporter/how-it-works" data-tour="reporter-guide" />
                   <div className="flex shrink-0 items-center gap-2 md:hidden">
                     <label className="sr-only" htmlFor="reporter-mobile-history">
                       Past reports
@@ -431,7 +433,7 @@ export default function ReporterRoute() {
                 Ask about your classes and students in plain language.
               </p>
             </div>
-            <SeeHowItWorksLink to="/app/reporter/how-it-works" />
+            <SeeHowItWorksLink to="/app/reporter/how-it-works" data-tour="reporter-guide" />
             <div className="flex shrink-0 items-center gap-2 md:hidden">
               <label className="sr-only" htmlFor="reporter-mobile-history">
                 Past reports
@@ -480,9 +482,6 @@ export default function ReporterRoute() {
           className="no-scrollbar flex-1 overflow-y-auto px-4 py-6"
         >
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-            {monthlyUsage && usage && (
-              <MonthlyUsageNotice usage={usage} feature="reporter" />
-            )}
             {!hasMessages ? (
               <ReporterEmptyState
                 hasReleasedGrades={hasReleasedGrades}
@@ -540,6 +539,7 @@ export default function ReporterRoute() {
 
         <div className="border-t bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
           <form
+            data-tour="reporter-composer"
             className="mx-auto flex w-full max-w-3xl items-end gap-2 pr-12"
             onSubmit={(event) => {
               event.preventDefault();
@@ -604,16 +604,18 @@ function ReporterEmptyState({
           data-testid="reporter-grade-first"
           className="max-w-md rounded-xl border bg-secondary/60 px-4 py-3 text-sm text-foreground"
         >
-          Reports start with your first graded assignment. Grade one and
-          release the grades, and Reporter can report on your class and on
-          each student. The more you grade, the more reports you can run.
+          Reporter works from your graded assignments, so it starts once you
+          grade one and release the grades. The more you grade, the more
+          detailed your class and student reports get.
         </p>
       )}
+      <div data-tour="reporter-starters" className="w-full">
       <ReporterSuggestionChips
         prompts={prompts}
         onPick={onPick}
         disabled={disabled}
       />
+      </div>
     </div>
   );
 }

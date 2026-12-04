@@ -126,10 +126,11 @@ export function ReporterGuide() {
         >
           <GuideH3>Reports start once you grade</GuideH3>
           <GuideCopy>
-            Reporter reads only grades you’ve released. Grade your first
-            assignment and release the grades, and you can run reports on your
-            class and on each student. The more you grade, the more reports you
-            can run, and the more growth reports can show over time.
+            Reporter works from your graded assignments, and it reads only
+            grades you’ve released. Grade your first assignment and release the
+            grades, and you can run reports on your class and on each student.
+            The more you grade, the more detailed your reports get, and the
+            more growth reports can show over time.
           </GuideCopy>
         </div>
       </GuideSection>

@@ -22,6 +22,7 @@ export const TOUR_IDS = [
   'writing-practice',
   'teachers-lounge',
   'lesson-planner',
+  'reporter',
   'organization',
   'type-class-starter',
   'type-prewriting',
@@ -54,6 +55,7 @@ export type TourIcon =
   | 'practice'
   | 'lounge'
   | 'planner'
+  | 'reporter'
   | 'organization'
   | 'assignment-type'
   | 'document'
@@ -375,6 +377,37 @@ const TOURS: Record<TourId, PageTour> = {
         target: 'planner-guide',
         title: 'See how it works',
         body: 'A short walkthrough of the planner, with clips, whenever you want a refresher.',
+      },
+    ],
+  },
+  reporter: {
+    id: 'reporter',
+    welcome: {
+      title: 'Welcome to Reporter',
+      body: 'Run reports on your whole class or on one student. Reporter works from your graded assignments, so the more you grade, the more detailed your reports get.',
+      icon: 'reporter',
+    },
+    steps: [
+      {
+        target: 'reporter-starters',
+        title: 'Pick a report',
+        body: 'Start with a class report or a growth report for one student. Each one is built from the assignments you have graded and released.',
+      },
+      {
+        target: 'reporter-composer',
+        title: 'Or ask your own',
+        body: 'Try a growth report on a student before a parent meeting, or a class report that shows your principal how much your class has written this year.',
+      },
+      {
+        target: 'reporter-rail',
+        title: 'Your saved reports',
+        body: 'Every report is saved here. At the end of a marking period, print each student their own growth report so they can see how far they have come.',
+        side: 'right',
+      },
+      {
+        target: 'reporter-guide',
+        title: 'See how it works',
+        body: 'A short walkthrough of Reporter, whenever you want a refresher.',
       },
     ],
   },
@@ -800,6 +833,7 @@ export function tourForPathname(pathname: string): PageTour | null {
   if (path === '/app/writing-lessons') return TOURS['writing-practice'];
   if (path === '/app/teacher-trainings') return TOURS['teachers-lounge'];
   if (path === '/app/lesson-planner') return TOURS['lesson-planner'];
+  if (path === '/app/reporter') return TOURS.reporter;
   if (/^\/app\/organization(\/[^/]+)?$/.test(path)) return TOURS.organization;
   if (/^\/app\/documents\/[^/]+$/.test(path)) return TOURS.document;
   // `/app/assignments/new` is the creation form, not an assignment. Offering

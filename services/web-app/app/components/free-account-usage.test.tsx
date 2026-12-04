@@ -221,7 +221,7 @@ test('Reporter lock explains grading and links to the tour', () => {
     const html = render(<FreeReporterLocked variant={variant} />);
     expect(html).toContain('data-testid="reporter-grade-first"');
     expect(html).toContain('starts with your first graded assignment');
-    expect(html).toContain('the more you grade, the more reports you can run');
+    expect(html).toContain('the more you grade, the more detailed your reports get');
     expect(html).toContain('href="/app/reporter/how-it-works"');
   }
 });
