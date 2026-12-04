@@ -79,6 +79,23 @@ function firePaste(text: string, target: HTMLElement = editorDom()) {
   });
 }
 
+const IN_APP_PASSAGE = 'a passage copied somewhere inside the app '.repeat(5);
+
+/** Puts text in the page, selects it, and copies/cuts it from there. */
+function copyInApp(type: 'copy' | 'cut', text: string = IN_APP_PASSAGE) {
+  const node = document.createElement('div');
+  node.textContent = text;
+  document.body.appendChild(node);
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  const selection = window.getSelection()!;
+  selection.removeAllRanges();
+  selection.addRange(range);
+  fireCopyOrCut(type, node);
+  selection.removeAllRanges();
+  node.remove();
+}
+
 function fireCopyOrCut(type: 'copy' | 'cut', target: EventTarget = document) {
   const event = new Event(type, { bubbles: true, cancelable: true });
   act(() => {
@@ -150,44 +167,37 @@ describe('usePasteAlert', () => {
     });
   });
 
-  it('does not post when a copy happened anywhere in the app first', () => {
+  it('does not post when the pasted text was copied in the app', () => {
+    copyInApp('copy');
+    firePaste(IN_APP_PASSAGE);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('does not post when the pasted text was cut in the app (reorder a paragraph)', () => {
+    copyInApp('cut');
+    firePaste(IN_APP_PASSAGE);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('posts an alert when an unrelated in-app copy came first', () => {
+    // Regression (Dec 2026): copying a few words in the app used to hide the
+    // next outside paste, so a whole essay pasted from an AI chat was missed.
+    copyInApp('copy', 'ABC123');
+    firePaste('an essay copied from another site '.repeat(10));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('posts an alert when an in-app copy could not be read', () => {
     fireCopyOrCut('copy');
     firePaste('x'.repeat(200));
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('does not post when a cut happened anywhere in the app first (reorder a paragraph)', () => {
-    fireCopyOrCut('cut');
-    firePaste('x'.repeat(200));
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('does not require the copy/cut selection to be inside this editor — any app surface counts', () => {
-    const outside = document.createElement('div');
-    outside.textContent = 'a prompt panel elsewhere in the app';
-    document.body.appendChild(outside);
-
-    fireCopyOrCut('copy', outside);
-    firePaste('x'.repeat(200));
-
-    expect(fetchMock).not.toHaveBeenCalled();
-    outside.remove();
-  });
-
-  it('consumes the internal-copy flag after one paste — a second unrelated paste posts an alert', () => {
-    fireCopyOrCut('copy');
-    firePaste('x'.repeat(200));
-    expect(fetchMock).not.toHaveBeenCalled();
-
-    firePaste('y'.repeat(200));
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('recognizes an in-app copy across two editor instances sharing the browser (cross-tab, no time limit)', async () => {
-    fireCopyOrCut('copy');
+    copyInApp('copy');
 
     // Simulate a large delay before the paste — the old 5s window would
-    // have expired this; the new rule has no expiry.
+    // have expired this; the rule has no expiry.
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     // Simulate tab B for a *different* document: a fresh hook instance
@@ -199,7 +209,7 @@ describe('usePasteAlert', () => {
     });
     const mountedB = mountPasteAlert('doc-2', editorB);
 
-    firePaste('x'.repeat(200), editorB.view.dom as HTMLElement);
+    firePaste(IN_APP_PASSAGE, editorB.view.dom as HTMLElement);
 
     expect(fetchMock).not.toHaveBeenCalled();
 
@@ -216,11 +226,7 @@ describe('usePasteAlert', () => {
     root = null;
     container = null;
 
-    const classPageText = document.createElement('div');
-    classPageText.textContent = 'assignment prompt text on a non-editor page';
-    document.body.appendChild(classPageText);
-    fireCopyOrCut('copy', classPageText);
-    classPageText.remove();
+    copyInApp('copy');
 
     // Now navigate to a document and paste what was copied.
     const editorAfterNavigation = new Editor({
@@ -231,10 +237,7 @@ describe('usePasteAlert', () => {
     root = mounted.root;
     container = mounted.container;
 
-    firePaste(
-      'x'.repeat(200),
-      editorAfterNavigation.view.dom as HTMLElement
-    );
+    firePaste(IN_APP_PASSAGE, editorAfterNavigation.view.dom as HTMLElement);
 
     expect(fetchMock).not.toHaveBeenCalled();
     editorAfterNavigation.destroy();

@@ -20,18 +20,18 @@
 // lets a student paste the same in-app passage into several places without
 // the second paste looking external, and keeps the record small.
 //
-// What this still can't catch: a student who copies from YAWP, then copies
-// something *else* from outside YAWP before pasting, gets one suppressed
-// paste (see the fallback in wasCopiedInsideApp) before alerts resume. And
-// it doesn't cross browser profiles or devices — a copy in one
-// profile/incognito window and paste in another looks external. Both are
-// accepted misses: a false alarm here wrongly implies a student did
-// something they didn't, which is worse than an occasional miss.
+// Only a paste whose text matches the last in-app copy is suppressed.
+// An earlier version also suppressed one paste after ANY in-app copy that
+// didn't match (or couldn't be read). Copying a class code or a few words
+// in the editor then silently hid the next real outside paste, so a whole
+// essay pasted from an AI chat raised no alert (Dec 2026). What this still
+// can't catch: a copy in one browser profile/device and a paste in another
+// looks external, and a browser that rewrites the copied text beyond
+// whitespace can turn an in-app round trip into an alert.
 export const APP_INTERNAL_COPY_KEY = 'yawp-internal-clipboard-copy';
 
-// Written when a copy happened but the copied text could not be read (an
-// input or textarea selection, say). Also how any older stored value is
-// treated, so a tab open across a deploy degrades gracefully.
+// Written when a copy happened but the copied text could not be read. It
+// matches no paste. Older stored values (a bare boolean) behave the same.
 const UNREADABLE_COPY = '*';
 const HASH_PREFIX = 'h:';
 
@@ -63,23 +63,13 @@ export function markInternalCopy(copiedText?: string | null) {
 }
 
 /**
- * True when this paste should be treated as a same-app round trip.
- *
- * An exact match against the last in-app copy leaves the record in place,
- * so the same passage can be pasted repeatedly. Anything else — an
- * unreadable copy, a value from before content matching, or a mismatch —
- * still suppresses one paste and then clears, which is exactly what this
- * did before content matching existed. Nothing here can raise an alert
- * that the old rule would have suppressed.
+ * True when this paste should be treated as a same-app round trip: its text
+ * matches the last in-app copy. The record is left in place either way, so
+ * the same passage can be pasted repeatedly, and an outside paste in between
+ * doesn't erase it.
  */
 export function wasCopiedInsideApp(pastedText: string): boolean {
   const stored = localStorage.getItem(APP_INTERNAL_COPY_KEY);
-  if (!stored) return false;
-
-  if (stored.startsWith(HASH_PREFIX) && stored === fingerprint(pastedText)) {
-    return true;
-  }
-
-  localStorage.removeItem(APP_INTERNAL_COPY_KEY);
-  return true;
+  if (!stored || !stored.startsWith(HASH_PREFIX)) return false;
+  return stored === fingerprint(pastedText);
 }
