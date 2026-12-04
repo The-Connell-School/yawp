@@ -23,6 +23,7 @@ import {
   School,
   Users,
   X,
+  Microscope,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -50,6 +51,7 @@ const ICONS: Record<TourIcon, typeof House> = {
   practice: BookOpen,
   lounge: MonitorPlay,
   planner: Lightbulb,
+  reporter: Microscope,
   organization: CogIcon,
   'assignment-type': NotebookPen,
   document: FileText,

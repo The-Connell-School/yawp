@@ -85,6 +85,6 @@ describe('the Reporter guide, restyled (Brian, Nov 5)', () => {
     const root = render();
     const note = root.querySelector('[data-testid="guide-grade-first"]');
     expect(note?.textContent).toContain('Reports start once you grade');
-    expect(note?.textContent).toContain('The more you grade, the more reports you can run');
+    expect(note?.textContent).toContain('The more you grade, the more detailed your reports get');
   });
 });

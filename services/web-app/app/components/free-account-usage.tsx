@@ -888,7 +888,7 @@ export function FreeAccountChecklist({
 }
 /** Shown under every Reporter lock so a new teacher knows what it will do. */
 export const REPORTER_GRADE_FIRST_COPY =
-  'Reporter builds class reports and student growth reports from the work you grade. It starts with your first graded assignment, and the more you grade, the more reports you can run.';
+  'Reporter builds class reports and student growth reports from your graded assignments. It starts with your first graded assignment, and the more you grade, the more detailed your reports get.';
 
 export function FreeReporterLocked({
   variant = 'pending',

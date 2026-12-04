@@ -7,7 +7,6 @@ import { picturedDecks, viewerDeckPictures } from '~/domain/lesson-planner/deck-
 import {
   LessonPlannerMonthlyLimitNotice,
   lessonPlannerPausedPlaceholder,
-  MonthlyUsageNotice,
   useFreeAccountUsage,
 } from '~/components/free-account-usage';
 import { previewLine } from '~/domain/lesson-planner/plain-preview';
@@ -1307,9 +1306,6 @@ export default function LessonPlannerRoute() {
               !hasMessages && 'max-w-4xl py-6 sm:py-10'
             )}
           >
-            {freeUsage?.monthly && freeUsage.reporter ? (
-              <MonthlyUsageNotice usage={freeUsage} feature="lesson-planner" />
-            ) : null}
             {!hasMessages ? (
               <LessonPlannerEmptyState
                 prompts={recommendedPrompts}
