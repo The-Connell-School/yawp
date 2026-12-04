@@ -1,6 +1,9 @@
 import { prisma } from '~/utils/db.server';
 import { hasMeaningfulGrade } from '~/utils/teacher-document-status';
-import { buildClassTeacherAssignmentTestDocumentBranch } from './class-assignment-scope';
+import {
+  buildClassListedDocumentsWhere,
+  classIdsForListedDocument,
+} from './class-assignment-scope';
 
 type ClassCardStats = {
   ungradedCount: number;
@@ -52,37 +55,30 @@ function statsFromDocuments(
   };
 }
 
-function classIdForCardStatsDocument(document: {
-  classAssignment: { classId: string } | null;
-  teacherPreviewClassAssignment: { classId: string } | null;
-}): string | undefined {
-  return (
-    document.classAssignment?.classId ??
-    document.teacherPreviewClassAssignment?.classId
-  );
-}
+const emptyStats = (): ClassCardStats => ({
+  ungradedCount: 0,
+  gradedUnreleasedCount: 0,
+  documentCount: 0,
+});
+
+const listedDocumentSelect = {
+  id: true,
+  membershipId: true,
+  createdAt: true,
+  classAssignment: { select: { classId: true } },
+  teacherPreviewClassAssignment: { select: { classId: true } },
+  submissions: {
+    orderBy: { submittedAt: 'desc' as const },
+    take: 1,
+    select: submissionSelect,
+  },
+};
 
 export async function getTeacherClassCardStats(
   classId: string
 ): Promise<ClassCardStats> {
-  const documents = await prisma.document.findMany({
-    where: {
-      deletedAt: null,
-      OR: [
-        { classAssignment: { classId } },
-        buildClassTeacherAssignmentTestDocumentBranch(classId),
-      ],
-    },
-    select: {
-      submissions: {
-        orderBy: { submittedAt: 'desc' },
-        take: 1,
-        select: submissionSelect,
-      },
-    },
-  });
-
-  return statsFromDocuments(documents);
+  const stats = await getTeacherClassCardStatsByClassIds([classId]);
+  return stats.get(classId) ?? emptyStats();
 }
 
 export async function getTeacherClassCardStatsByClassIds(
@@ -95,43 +91,63 @@ export async function getTeacherClassCardStatsByClassIds(
     return stats;
   }
 
-  const empty: ClassCardStats = {
-    ungradedCount: 0,
-    gradedUnreleasedCount: 0,
-    documentCount: 0,
-  };
   for (const classId of uniqueClassIds) {
-    stats.set(classId, { ...empty });
+    stats.set(classId, emptyStats());
   }
+
+  const [classes, forensicRows] = await Promise.all([
+    prisma.class.findMany({
+      where: { id: { in: uniqueClassIds } },
+      select: {
+        id: true,
+        schoolYear: true,
+        students: { select: { id: true } },
+      },
+    }),
+    prisma.documentClassForensic.findMany({
+      where: { oldClassId: { in: uniqueClassIds } },
+      select: { documentId: true, oldClassId: true },
+    }),
+  ]);
+
+  const legacyByClass = new Map<string, string[]>();
+  for (const row of forensicRows) {
+    const list = legacyByClass.get(row.oldClassId) ?? [];
+    list.push(row.documentId);
+    legacyByClass.set(row.oldClassId, list);
+  }
+
+  const contexts = classes.map((klass) => ({
+    id: klass.id,
+    schoolYear: klass.schoolYear,
+    enrolledMembershipIds: klass.students.map((student) => student.id),
+    legacyDocumentIds: legacyByClass.get(klass.id) ?? [],
+  }));
+
+  if (contexts.length === 0) return stats;
 
   const documents = await prisma.document.findMany({
     where: {
-      deletedAt: null,
-      OR: [
-        { classAssignment: { classId: { in: uniqueClassIds } } },
-        ...uniqueClassIds.map((id) =>
-          buildClassTeacherAssignmentTestDocumentBranch(id)
-        ),
-      ],
+      OR: contexts.map((klass) =>
+        buildClassListedDocumentsWhere({
+          classId: klass.id,
+          schoolYear: klass.schoolYear,
+          enrolledMembershipIds: klass.enrolledMembershipIds,
+          legacyDocumentIds: klass.legacyDocumentIds,
+        })
+      ),
     },
-    select: {
-      classAssignment: { select: { classId: true } },
-      teacherPreviewClassAssignment: { select: { classId: true } },
-      submissions: {
-        orderBy: { submittedAt: 'desc' },
-        take: 1,
-        select: submissionSelect,
-      },
-    },
+    select: listedDocumentSelect,
   });
 
   const byClass = new Map<string, typeof documents>();
   for (const document of documents) {
-    const classId = classIdForCardStatsDocument(document);
-    if (!classId) continue;
-    const list = byClass.get(classId) ?? [];
-    list.push(document);
-    byClass.set(classId, list);
+    for (const classId of classIdsForListedDocument(document, contexts)) {
+      if (!stats.has(classId)) continue;
+      const list = byClass.get(classId) ?? [];
+      list.push(document);
+      byClass.set(classId, list);
+    }
   }
 
   for (const [classId, classDocuments] of byClass) {

@@ -84,43 +84,9 @@ import {
 import { ALL_SCHOOL_YEARS } from '~/utils/school-year';
 import { SchoolYearScopeSwitcher } from './school-year-scope';
 import type { Route as RootRoute } from '../../+types/root';
-import {
-  FLAT_SIDEBAR_SECTIONS,
-  SidebarNavLinks,
-  type SidebarNavLink,
-} from './sidebar-nav';
+import { FLAT_SIDEBAR_SECTIONS, SidebarNavLinks } from './sidebar-nav';
+import { freeTierSidebarSections } from './free-tier-sidebar-nav';
 
-const FREE_TIER_NAV_PATHS = new Set([
-  '/app',
-  '/app/my-classes',
-  '/app/assignments',
-  '/app/documents',
-  '/app/lesson-planner',
-]);
-
-function withFreeTierNavLabel(link: SidebarNavLink): SidebarNavLink {
-  return link.to === '/app' ? { ...link, label: 'Home' } : link;
-}
-
-function freeTierSidebarSections(): typeof FLAT_SIDEBAR_SECTIONS {
-  const reporterLink = FLAT_SIDEBAR_SECTIONS[0].links.find(
-    (link) => link.to === '/app/reporter'
-  );
-  if (!reporterLink) {
-    throw new Error('Reporter nav link missing from FLAT_SIDEBAR_SECTIONS');
-  }
-
-  return [
-    {
-      links: [
-        ...FLAT_SIDEBAR_SECTIONS[0].links
-          .filter((link) => FREE_TIER_NAV_PATHS.has(link.to))
-          .map(withFreeTierNavLabel),
-        withFreeTierNavLabel(reporterLink),
-      ],
-    },
-  ];
-}
 import { prisma } from '~/utils/db.server';
 import { shouldRedirectClasslessStudent } from '~/utils/classless-student-gate';
 import { formatUserContactLabel } from '~/utils/user-display';

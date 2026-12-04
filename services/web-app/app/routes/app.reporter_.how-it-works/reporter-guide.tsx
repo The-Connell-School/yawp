@@ -119,6 +119,19 @@ export function ReporterGuide() {
             ]}
           />
         </GuideRow>
+
+        <div
+          data-testid="guide-grade-first"
+          className="flex flex-col gap-3 rounded-xl border bg-background p-5 md:p-6"
+        >
+          <GuideH3>Reports start once you grade</GuideH3>
+          <GuideCopy>
+            Reporter reads only grades you’ve released. Grade your first
+            assignment and release the grades, and you can run reports on your
+            class and on each student. The more you grade, the more reports you
+            can run, and the more growth reports can show over time.
+          </GuideCopy>
+        </div>
       </GuideSection>
 
       <GuideSection

@@ -216,6 +216,15 @@ test('Reporter pending lock copy matches approval gate', () => {
   expect(html).toContain('Unlocks after approval');
   expect(html).not.toContain('paid plan');
 });
+test('Reporter lock explains grading and links to the tour', () => {
+  for (const variant of ['pending', 'site-license'] as const) {
+    const html = render(<FreeReporterLocked variant={variant} />);
+    expect(html).toContain('data-testid="reporter-grade-first"');
+    expect(html).toContain('starts with your first graded assignment');
+    expect(html).toContain('the more you grade, the more reports you can run');
+    expect(html).toContain('href="/app/reporter/how-it-works"');
+  }
+});
 test('Reporter site-license variant keeps upgrade language', () => {
   const html = render(<FreeReporterLocked variant="site-license" />);
   expect(html).toContain('Reporter comes with a Yawp! site license');

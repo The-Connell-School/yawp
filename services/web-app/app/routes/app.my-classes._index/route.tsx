@@ -40,7 +40,7 @@ import { prisma } from '~/utils/db.server.js';
 import { generateClassCode } from '~/utils/class';
 import { studentJoinTokenForClassCreate } from '~/utils/class-student-join-token.server';
 import { generateClassCardGradientKey } from '~/utils/class-card-gradient';
-import { getTeacherClassCardStats } from '~/utils/teacher-class-card-stats.server';
+import { getTeacherClassCardStatsByClassIds } from '~/utils/teacher-class-card-stats.server';
 import { shouldHideFreeTierTeachingSecrets } from '~/domain/free-tier/locked-preview.server';
 import {
   loadTeacherClassArtKeys,
@@ -129,12 +129,17 @@ export async function loader({ request }: LoaderFunctionArgs) {
     }),
   ]);
 
-  const classStats = await Promise.all(
-    classes.map(async (klass) => ({
-      classId: klass.id,
-      ...(await getTeacherClassCardStats(klass.id)),
-    }))
+  const statsByClass = await getTeacherClassCardStatsByClassIds(
+    classes.map((klass) => klass.id)
   );
+  const classStats = classes.map((klass) => ({
+    classId: klass.id,
+    ...(statsByClass.get(klass.id) ?? {
+      ungradedCount: 0,
+      gradedUnreleasedCount: 0,
+      documentCount: 0,
+    }),
+  }));
 
   const schools = Array.from(
     new Map(

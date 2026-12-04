@@ -1118,6 +1118,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const enrolledStudent = studentProfileIdFilter
     ? klass.students.find((student) => student.id === studentProfileIdFilter)
     : null;
+  // Unfiltered, the header document count is this scope plus the two queries
+  // below (in-progress drafts, and documents with an active submission).
+  // Dashboard and My Classes cards use buildClassListedDocumentsWhere for
+  // that same set. A student filter narrows this page only.
   const classDocumentScope = buildClassDocumentScope(
     classId,
     legacyClassDocumentIds,

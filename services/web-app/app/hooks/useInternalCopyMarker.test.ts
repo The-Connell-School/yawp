@@ -34,6 +34,14 @@ function mountMarker() {
   return { root: localRoot, container: localContainer };
 }
 
+function selectText(node: Node) {
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  const selection = window.getSelection()!;
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
 function fireCopyOrCut(type: 'copy' | 'cut', target: EventTarget = document) {
   const event = new Event(type, { bubbles: true, cancelable: true });
   act(() => {
@@ -63,6 +71,7 @@ describe('useInternalCopyMarker', () => {
     classPageCell.textContent = 'an assignment prompt on the class page';
     document.body.appendChild(classPageCell);
 
+    selectText(classPageCell);
     fireCopyOrCut('copy', classPageCell);
 
     expect(localStorage.getItem(APP_INTERNAL_COPY_KEY)).not.toBeNull();
@@ -82,10 +91,39 @@ describe('useInternalCopyMarker', () => {
   });
 
   it('keeps the record across a route change (the hook stays mounted in the layout)', () => {
+    const prompt = document.createElement('p');
+    prompt.textContent = 'a prompt copied on another page';
+    document.body.appendChild(prompt);
+    selectText(prompt);
     fireCopyOrCut('copy');
     // No unmount here — the root layout does not remount between routes,
     // which is the whole point of hoisting the listeners out of the editor.
-    expect(wasCopiedInsideApp('whatever was on the clipboard')).toBe(true);
+    expect(wasCopiedInsideApp('a prompt copied on another page')).toBe(true);
+  });
+
+  it('reads the copied text from a focused textarea', () => {
+    // Inputs and textareas keep their selection out of window.getSelection().
+    const box = document.createElement('textarea');
+    box.value = 'my own sentence from the tutor box';
+    document.body.appendChild(box);
+    box.focus();
+    box.setSelectionRange(0, box.value.length);
+
+    fireCopyOrCut('copy', box);
+
+    expect(wasCopiedInsideApp('my own sentence from the tutor box')).toBe(true);
+  });
+
+  it('does not hide an outside paste after an unrelated in-app copy', () => {
+    const code = document.createElement('span');
+    code.textContent = 'ABC123';
+    document.body.appendChild(code);
+    selectText(code);
+    fireCopyOrCut('copy');
+
+    expect(wasCopiedInsideApp('a full essay copied from another site')).toBe(
+      false
+    );
   });
 
   it('survives an editor mounting and unmounting underneath it', () => {

@@ -3,6 +3,7 @@ import { HIDE_AP_HISTORY_DOCUMENT_WHERE } from '~/utils/assignment-type-access.s
 import {
   createdAtInSchoolYear,
   isSchoolYear,
+  schoolYearDateRange,
 } from '~/utils/school-year';
 
 export type ClassScopedDocumentWhere = {
@@ -171,6 +172,99 @@ export function buildEnrolledClassDocumentsScope(
   }
 
   return { OR: scope };
+}
+
+/**
+ * Documents the class page header counts: the Documents tab list.
+ *
+ * That list is the union of in-progress drafts (not archived, no active
+ * submission) and documents with an active submission, including an archived
+ * student paper that still has one. Same-year unlinked documents for students
+ * enrolled in the class are part of the list. The dashboard class card uses
+ * this same filter so its document count matches the class page.
+ */
+export function classPageDocumentVisibilityWhere(): Prisma.DocumentWhereInput {
+  return {
+    OR: [
+      {
+        archivedAt: null,
+        submissions: { none: { unsubmittedAt: null } },
+      },
+      {
+        submissions: { some: { unsubmittedAt: null } },
+        OR: [
+          { archivedAt: null },
+          { artifactKind: { not: 'TEACHER_ASSIGNMENT_PREVIEW' } },
+        ],
+      },
+    ],
+  };
+}
+
+export function buildClassListedDocumentsWhere(params: {
+  classId: string;
+  schoolYear: string;
+  enrolledMembershipIds: string[];
+  legacyDocumentIds?: string[];
+}): Prisma.DocumentWhereInput {
+  const enrolled = buildEnrolledClassDocumentsScope(
+    params.classId,
+    params.enrolledMembershipIds,
+    params.schoolYear
+  );
+  const legacy = params.legacyDocumentIds ?? [];
+  return {
+    deletedAt: null,
+    AND: [
+      {
+        OR: [
+          ...enrolled.OR,
+          ...(legacy.length > 0 ? [{ id: { in: legacy } }] : []),
+        ],
+      },
+      HIDE_AP_HISTORY_DOCUMENT_WHERE,
+      classPageDocumentVisibilityWhere(),
+    ],
+  };
+}
+
+function createdInSchoolYear(createdAt: Date, schoolYear: string) {
+  if (!isSchoolYear(schoolYear)) return false;
+  const range = schoolYearDateRange(schoolYear);
+  return createdAt >= range.gte && createdAt < range.lt;
+}
+
+/** Which of these classes would list this document on the class page. */
+export function classIdsForListedDocument(
+  document: {
+    id: string;
+    membershipId: string | null;
+    createdAt: Date;
+    classAssignment: { classId: string } | null;
+    teacherPreviewClassAssignment: { classId: string } | null;
+  },
+  classes: Array<{
+    id: string;
+    schoolYear: string;
+    enrolledMembershipIds: readonly string[];
+    legacyDocumentIds?: readonly string[];
+  }>
+): string[] {
+  const ids: string[] = [];
+  for (const klass of classes) {
+    const linked =
+      document.classAssignment?.classId === klass.id ||
+      document.teacherPreviewClassAssignment?.classId === klass.id;
+    const assignmentless =
+      document.classAssignment == null &&
+      document.teacherPreviewClassAssignment == null &&
+      document.membershipId != null &&
+      klass.enrolledMembershipIds.includes(document.membershipId) &&
+      createdInSchoolYear(document.createdAt, klass.schoolYear);
+    const legacy = (klass.legacyDocumentIds ?? []).includes(document.id);
+    if (linked || assignmentless || legacy) ids.push(klass.id);
+  }
+  return ids;
 }
 
 /** Documents for one student in a class view (assignment work + same-year practice). */
