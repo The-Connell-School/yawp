@@ -802,8 +802,11 @@ function SubmissionDetail({
     isEditingGrade,
     submissionActivityEnabled,
   });
+  // A teacher grading their own "Try it" essay owns the document but is the
+  // grader, not a student waiting on a release.
+  const isStudentOwner = isOwner && !isTeacherPreviewSelfGrading;
   // Students viewing a submission whose grade hasn't been released yet
-  const isPending = isOwner && !effectiveReleasedAt;
+  const isPending = isStudentOwner && !effectiveReleasedAt;
 
   const canEditTitle = isOwner || isTeacher;
   const submissionTitleDisplay =
@@ -1486,7 +1489,7 @@ function SubmissionDetail({
               </Link>
             </Button>
           ) : null}
-          {isOwner && !isPending && persistedGrammarIssues.length > 0 ? (
+          {isStudentOwner && !isPending && persistedGrammarIssues.length > 0 ? (
             <Button
               type="button"
               size="sm"
