@@ -165,6 +165,15 @@ export const DEMO_FEEDBACK_FLAG = 'demo-feedback-widget' as const;
 export const GUIDED_TOURS_FLAG = 'guided-tours' as const;
 
 /**
+ * Brian's welcome video for free classroom teachers (Dec 2): it opens once,
+ * the first time a teacher reaches the app, and stays in the Help menu as
+ * "Welcome message from Brian Connell". Off: no pop-up and no menu item.
+ * Free tier must also be on. Default off everywhere, including demo and PR
+ * previews, so no other browser test meets the pop-up. See docs/free-tier/welcome-video.md.
+ */
+export const FREE_TIER_WELCOME_VIDEO_FLAG = 'free-tier-welcome-video' as const;
+
+/**
  * LLM "Generate a prompt" for Class Starter, Daily Pages, Exit Ticket, and
  * Thesis-Driven Essay. Off: the menu item and generator APIs are hidden.
  * Default off on production; on by default on demo and PR previews.
@@ -407,6 +416,11 @@ export const FEATURE_FLAGS = {
     label: 'Free classroom page tours',
     description:
       'Welcome cards, page replay and tour progress for free classroom teachers. Default off on demo and production; free tier must also be enabled.',
+  },
+  [FREE_TIER_WELCOME_VIDEO_FLAG]: {
+    label: 'Free tier: welcome video from Brian',
+    description:
+      "Free classroom teachers see Brian's welcome video once, the first time they reach the app (before any page tour), and can replay it from Help as \"Welcome message from Brian Connell\". Off: no pop-up and no menu item; who has seen it is kept. Free tier must also be on. Default off everywhere until a row turns it on.",
   },
   [TEACHER_PROMPT_GENERATOR_FLAG]: {
     label: 'Teacher prompt generator',

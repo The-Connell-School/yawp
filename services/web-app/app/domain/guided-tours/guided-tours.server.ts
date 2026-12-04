@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { authSessionStorage } from '~/cookie-session-storages/authentication.server';
 import { isFeatureFlagEnabled, isFreeTierEnabled } from '~/domain/feature-flags/feature-flags.server';
 import { GUIDED_TOURS_FLAG } from '~/domain/feature-flags/feature-flags';
+import { WELCOME_VIDEO_SEEN_ROW_ID } from '~/domain/free-tier/welcome-video';
 import { prisma } from '~/utils/db.server';
 import {
   AUTO_WELCOME_SUPPRESSED_TOUR_ID,
@@ -68,9 +69,14 @@ export async function recordTourOutcome(
   });
 }
 
-/** Forget every tour the user finished or skipped, so each page greets them again. */
+/**
+ * Forget every tour the user finished or skipped, so each page greets them
+ * again. The welcome video's row stays: it opens on its own only once.
+ */
 export async function resetTours(userId: string) {
-  await prisma.userTour.deleteMany({ where: { userId } });
+  await prisma.userTour.deleteMany({
+    where: { userId, tourId: { not: WELCOME_VIDEO_SEEN_ROW_ID } },
+  });
 }
 
 /**

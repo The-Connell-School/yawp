@@ -98,6 +98,7 @@ import {
 import { loadGuidedTours } from '~/domain/guided-tours/guided-tours.server';
 import { TeachingAccessProvider } from '~/components/free-tier/teaching-access-context';
 import { AssignmentCreatedYawp } from '~/components/free-tier/assignment-created-yawp';
+import { WelcomeVideoDialog } from '~/components/free-tier/welcome-video-dialog';
 import type { TeachingAccessShellState } from '~/domain/free-tier/teaching-access-shell.server';
 import { getMembershipId } from '~/cookies/membership-id.server';
 import {
@@ -239,6 +240,18 @@ export async function loader({ request }: LoaderFunctionArgs) {
         organizationId: profile.organization.id,
       })
     : ({ variant: 'none' } satisfies TeachingAccessShellState);
+  // Brian's welcome video: opens once for a free classroom teacher, then
+  // stays in Help. Waiting teachers have a free tier application to check.
+  const { loadWelcomeVideo } =
+    await import('~/domain/free-tier/welcome-video.server');
+  const welcomeVideo = freeTierRouteOpen
+    ? await loadWelcomeVideo({
+        userId,
+        membershipId: await getMembershipId(request),
+        membership: profile,
+        checkWaiting: freeTierApplication != null,
+      })
+    : null;
   // The sidebar hides Teacher's Lounge unless told to show it: the Lounge is
   // on for this teacher's school, or they are on its access list.
   const { isTeacherLoungeNavVisibleForMember } =
@@ -267,6 +280,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     guidedTours,
     teachingAccess,
     teacherLoungeNavVisible,
+    welcomeVideo,
   });
 }
 
@@ -315,6 +329,25 @@ export default function Route() {
   const rootData =
     useRouteLoaderData<RootRoute.ComponentProps['loaderData']>('root');
   const isReadOnlyImpersonation = rootData?.impersonation?.isReadOnly ?? false;
+  const welcomeVideo =
+    'welcomeVideo' in shellData ? shellData.welcomeVideo : null;
+  const welcomeVideoAutoOpen =
+    Boolean(welcomeVideo?.autoOpen) && !isReadOnlyImpersonation;
+  const [isWelcomeVideoOpen, setIsWelcomeVideoOpen] =
+    useState(welcomeVideoAutoOpen);
+  // Page tours wait until the welcome video that opened on its own is closed,
+  // so the two never show at once; the tour's welcome card comes next.
+  const [holdToursForWelcomeVideo, setHoldToursForWelcomeVideo] =
+    useState(welcomeVideoAutoOpen);
+  const welcomeVideoRecorded = useRef(false);
+  useEffect(() => {
+    if (!welcomeVideoAutoOpen || welcomeVideoRecorded.current) return;
+    welcomeVideoRecorded.current = true;
+    void fetch('/api/free-tier/welcome-video', {
+      method: 'POST',
+      body: new FormData(),
+    }).catch(() => {});
+  }, [welcomeVideoAutoOpen]);
   const mobileNavTrigger = useRef<HTMLButtonElement>(null);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -540,6 +573,14 @@ export default function Route() {
           <AppNavNeedHelp
             navExpanded={navExpanded}
             isStudent={schoolYearScope.isStudent}
+            onOpenWelcomeVideo={
+              welcomeVideo
+                ? () => {
+                    setIsMobileNavOpen(false);
+                    setIsWelcomeVideoOpen(true);
+                  }
+                : undefined
+            }
           />
           <Popover open={isSettingsMenuOpen} onOpenChange={setIsSettingsMenuOpen}>
             <PopoverTrigger asChild>
@@ -746,13 +787,22 @@ export default function Route() {
             </div>
           </NavExpandedContext.Provider>
         </TeachingAccessProvider>
-        {guidedTours && !isReadOnlyImpersonation ? (
+        {guidedTours && !isReadOnlyImpersonation && !holdToursForWelcomeVideo ? (
           <GuidedTour {...guidedTours} />
         ) : null}
         {yawpOnAssignmentCreate && !isReadOnlyImpersonation ? (
           <AssignmentCreatedYawp />
         ) : null}
       </div>
+      {welcomeVideo ? (
+        <WelcomeVideoDialog
+          open={isWelcomeVideoOpen}
+          onOpenChange={(open) => {
+            setIsWelcomeVideoOpen(open);
+            if (!open) setHoldToursForWelcomeVideo(false);
+          }}
+        />
+      ) : null}
       <UserSettingsDialog
         open={isSettingsOpen}
         onOpenChange={setIsSettingsOpen}

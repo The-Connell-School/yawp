@@ -151,6 +151,34 @@ describe('AppNavNeedHelp', () => {
     ).toContain('Copied!');
   });
 
+  test('free classroom teachers get Brian’s welcome message first in the menu', () => {
+    const onOpenWelcomeVideo = mock(() => {});
+    const container = renderTree(
+      <AppNavNeedHelpMenu
+        copied={false}
+        onCopy={() => {}}
+        onOpenWelcomeVideo={onOpenWelcomeVideo}
+      />
+    );
+    const item = container.querySelector<HTMLButtonElement>(
+      '[data-testid="app-nav-welcome-video"]'
+    )!;
+    expect(item.textContent).toBe('Welcome message from Brian Connell');
+    const buttons = [...container.querySelectorAll('a, button')];
+    expect(buttons[0]).toBe(item);
+    act(() => item.click());
+    expect(onOpenWelcomeVideo).toHaveBeenCalledTimes(1);
+  });
+
+  test('without a welcome video the menu has no video item', () => {
+    const container = renderTree(
+      <AppNavNeedHelpMenu copied={false} onCopy={() => {}} />
+    );
+    expect(
+      container.querySelector('[data-testid="app-nav-welcome-video"]')
+    ).toBeNull();
+  });
+
   test('renders above Settings as one of the two footer rows', () => {
     const container = renderTree(<AppShellFooter navExpanded />);
     const ids = [...container.querySelectorAll('[data-testid]')].map((el) =>
