@@ -92,9 +92,19 @@ for (const view of ['document', 'submission'] as const) {
     await page.screenshot({ path: `test-results/paste-report-${view}.png` });
     await expect(
       page.getByTestId(`paste-event-${deletedEventId}`)
-    ).toContainText('No linked text remains');
-    await expect(page.getByTestId('paste-report')).toContainText(
-      'Earlier event; position unavailable'
+    ).toContainText(
+      `No longer in this ${view === 'document' ? 'draft' : 'submission'}`
+    );
+    // Every pasting event can be opened, even when its text is gone.
+    await page.getByTestId(`paste-event-${deletedEventId}`).click();
+    await expect(
+      page.getByTestId(`paste-event-gone-${deletedEventId}`)
+    ).toBeVisible();
+    // One button shows every pasted passage, recorded event or not.
+    await page.getByTestId('paste-highlight-all').click();
+    await expect(page.getByTestId('paste-highlight').first()).toBeVisible();
+    await expect(page.getByTestId('paste-highlight-all')).toContainText(
+      'Hide highlights'
     );
     await page.getByRole('button', { name: 'Comments', exact: true }).click();
     await expect(page.getByTestId('paste-report')).toBeHidden();
