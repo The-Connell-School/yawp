@@ -604,20 +604,12 @@ function ReporterEmptyState({
           data-testid="reporter-grade-first"
           className="max-w-md rounded-xl border bg-secondary/60 px-4 py-3 text-sm text-foreground"
         >
-<<<<<<< HEAD
           Reporter works from your graded assignments, so it starts once you
           grade one and release the grades. The more you grade, the more
           detailed your class and student reports get.
         </p>
       )}
       <div data-tour="reporter-starters" className="w-full">
-=======
-          Reports start with your first graded assignment. Grade one and
-          release the grades, and Reporter can report on your class and on
-          each student. The more you grade, the more reports you can run.
-        </p>
-      )}
->>>>>>> 40684a7343375598367e2cfb63ffe8acbed3316f
       <ReporterSuggestionChips
         prompts={prompts}
         onPick={onPick}
