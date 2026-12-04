@@ -69,13 +69,6 @@ export function WelcomeVideoDialog({
             onPlay={() => setStarted(true)}
           >
             <source src={WELCOME_VIDEO.src} type="video/mp4" />
-            <track
-              kind="captions"
-              src={WELCOME_VIDEO.captions}
-              srcLang="en"
-              label="English"
-              default
-            />
           </video>
           {started ? null : (
             <button
@@ -83,10 +76,10 @@ export function WelcomeVideoDialog({
               onClick={play}
               data-testid="welcome-video-play"
               aria-label="Play the welcome video"
-              className="group absolute inset-0 flex items-end justify-center bg-black/15 pb-[6%] transition-colors hover:bg-black/5 focus-visible:outline-none"
+              className="group absolute inset-0 flex items-end justify-start bg-black/15 p-[4%] transition-colors hover:bg-black/5 focus-visible:outline-none"
             >
-              <span className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-base font-semibold text-primary-foreground shadow-lg transition-transform group-hover:scale-105 group-focus-visible:ring-4 group-focus-visible:ring-white/70">
-                <Play className="size-5 fill-current" aria-hidden />
+              <span className="inline-flex items-center gap-2 rounded-full bg-primary px-3.5 py-1.5 text-sm sm:px-6 sm:py-3 sm:text-base font-semibold text-primary-foreground shadow-lg transition-transform group-hover:scale-105 group-focus-visible:ring-4 group-focus-visible:ring-white/70">
+                <Play className="size-4 fill-current sm:size-5" aria-hidden />
                 Play
               </span>
             </button>

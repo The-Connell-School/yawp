@@ -53,7 +53,7 @@ teacher, like the tour POST.
 - Video and poster: `services/web-app/public/welcome-video/` (served like
   Brian's course tutorials). The MP4 was compressed from his 33 MB upload to
   about 14 MB (720p H.264, mono AAC, fast start). To replace it, overwrite
-  `brian-connell-welcome.mp4`, `.jpg` and `.vtt`, and update `minutes` in
+  `brian-connell-welcome.mp4` and `.jpg`, and update `minutes` in
   `app/domain/free-tier/welcome-video.ts` if the length changes.
 - Who sees it and the seen row: `app/domain/free-tier/welcome-video.server.ts`.
 - Pop-up: `app/components/free-tier/welcome-video-dialog.tsx`.
@@ -61,9 +61,10 @@ teacher, like the tour POST.
 - Wiring: `app/routes/app/route.tsx` (loader `welcomeVideo`, the pop-up, and
   holding tours until it closes).
 
-Captions: `brian-connell-welcome.vtt`, converted from Loom's `.srt` and
-corrected by hand (Loom heard "Yawp!" as "Yop"). They show by default, like
-the tutorials' captions; the player's CC button turns them off.
+Captions are burned into the video itself (Brian's final cut, Dec 4, with
+the Yawp! logo in the corner), so the player has no `<track>`: a second set
+of captions would show on top of the first. The corrected `.srt` lives in
+the project files if a caption track is ever wanted instead.
 
 ## Tests
 
