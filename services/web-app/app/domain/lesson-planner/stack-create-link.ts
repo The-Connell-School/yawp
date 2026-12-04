@@ -4,7 +4,7 @@
  * A writing piece in the stack should become a real assignment from right
  * there, the same choice the chat offers, rather than only a handout.
  */
-import { dailyPagesCreateHref } from './daily-pages-block';
+import { dailyPagesCreateHref, FROM_LESSON_PARAM } from './daily-pages-block';
 import { exitTicketCreateHref, readPlannedExitTickets } from './exit-ticket-block';
 import { EXIT_TICKET_BLOCK_KEY } from './lesson-material';
 import { createdWhere, materialRef, type CreatedFrom } from './assignment-links';
@@ -102,6 +102,29 @@ export function withPiece(href: string, pieceRef?: string | null): string {
   const url = new URL(href, 'http://local');
   url.searchParams.set(FROM_PIECE_PARAM, pieceRef);
   return `${url.pathname}?${url.searchParams}`;
+}
+
+/**
+ * Set on the way back from the full-page builder when the assignment was made
+ * from a lesson piece, so the type page can record it and return to the lesson.
+ */
+export const LESSON_MADE_PARAM = 'lessonMade';
+
+/**
+ * Where the full-page builder returns to once a planner prompt handed to the
+ * type page is made (Kevin, Dec 3): the same type page, without the prompt
+ * (or it would open the builder again), and marked as made when it came from
+ * a lesson piece.
+ */
+export function builderExitToFromTypePage(pathname: string, search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete('newPrompt');
+  params.delete(LESSON_MADE_PARAM);
+  if (params.get(FROM_LESSON_PARAM) && params.get(FROM_PIECE_PARAM)) {
+    params.set(LESSON_MADE_PARAM, '1');
+  }
+  const query = params.toString();
+  return query ? `${pathname}?${query}` : pathname;
 }
 
 /** What students write in a step written as prose: the one rule in step-types (Brian, Nov 4). */

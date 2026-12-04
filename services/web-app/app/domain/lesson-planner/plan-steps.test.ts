@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { planStepKey, planStepIndexForKey, readPlanSteps, readStepHeading, splitAtStepHeadings } from './plan-steps';
+import { planStepKey, planStepIndexForKey, readPlanSteps, readStepHeading, splitAtStepHeadings, splitStepMoves } from './plan-steps';
 
 const PLAN = [
   '# The Things They Carried — Day 1 (50 min)',
@@ -188,5 +188,26 @@ describe("steps written as a table or a list keep their minutes (Brian's run 5, 
   test('a table with no time column, or a list without minutes, is not a plan', () => {
     expect(readPlanSteps('| Word | Meaning |\n| --- | --- |\n| conch | shell |\n| littlun | small boy |')).toEqual([]);
     expect(readPlanSteps('1. Read.\n2. Talk.')).toEqual([]);
+  });
+});
+
+describe('a step folded into teacher moves (Kevin, Dec 2)', () => {
+  test('the step\'s text is the teacher moves, without the rules between steps', () => {
+    const { moves, rest } = splitStepMoves('\n**Teacher move — model first (2 min):** Think aloud on two lines.\n\nStudents write for 3 minutes.\n\n---\n');
+    expect(moves).toBe('**Teacher move — model first (2 min):** Think aloud on two lines.\n\nStudents write for 3 minutes.');
+    expect(rest.trim()).toBe('');
+  });
+
+  test('what is not the step stays shown: a heading of its own, or the check notes', () => {
+    const handout = splitStepMoves('Collect the tickets.\n\n---\n\n## "Ozymandias"\n\nI met a traveller from an antique land');
+    expect(handout.moves).toBe('Collect the tickets.');
+    expect(handout.rest.startsWith('## "Ozymandias"')).toBe(true);
+    const check = splitStepMoves('Two minutes to write.\n\n**Check before class:**\n- Ozymandias (1818): checked.');
+    expect(check.moves).toBe('Two minutes to write.');
+    expect(check.rest.startsWith('**Check before class:**')).toBe(true);
+  });
+
+  test('nothing to fold when the text is only something else', () => {
+    expect(splitStepMoves('## Handout\nRead twice.').moves).toBe('');
   });
 });

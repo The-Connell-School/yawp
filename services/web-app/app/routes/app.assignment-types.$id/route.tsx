@@ -9,7 +9,7 @@ import {
   type ActionFunctionArgs,
   Form,
 } from 'react-router';
-import { Link, useFetcher, useLoaderData, useNavigate, useNavigation, useSearchParams } from 'react-router';
+import { Link, useFetcher, useLoaderData, useLocation, useNavigate, useNavigation, useSearchParams } from 'react-router';
 import { ChevronDownIcon } from 'lucide-react';
 import { DocumentLink } from '~/components/document-link.js';
 import { GeneralErrorBoundary } from '~/components/error-boundary';
@@ -129,7 +129,14 @@ import {
 } from './prompts-library/data';
 import promptsRaw from './prompts-library/prompts.json';
 import { FROM_LESSON_PARAM } from '~/domain/lesson-planner/daily-pages-block';
-import { BACK_PARAM, FROM_PIECE_PARAM, lessonBackHref, lessonMadeHref } from '~/domain/lesson-planner/stack-create-link';
+import {
+  BACK_PARAM,
+  builderExitToFromTypePage,
+  FROM_PIECE_PARAM,
+  LESSON_MADE_PARAM,
+  lessonBackHref,
+  lessonMadeHref,
+} from '~/domain/lesson-planner/stack-create-link';
 import {
   EXIT_TICKET_PARAMS,
   readExitTicketPrefill,
@@ -1075,18 +1082,51 @@ export default function AppAssignmentTypesIdRoute() {
     navigate(lessonMadeHref(fromLesson, searchParams.get(BACK_PARAM)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lessonFetcher.state, lessonFetcher.data]);
+  const location = useLocation();
   useEffect(() => {
     if (!incomingPrompt || creationLocked) return;
-    beginAssignmentCreation({ prompt: incomingPrompt });
+    if (isExitTicketType) {
+      beginAssignmentCreation({ prompt: incomingPrompt });
+      setSearchParams(
+        (previous) => {
+          const next = new URLSearchParams(previous);
+          next.delete(NEW_PROMPT_PARAM);
+          return next;
+        },
+        { replace: true, preventScrollReset: true }
+      );
+      return;
+    }
+    // Every other type is made in the full-page builder. One navigation only:
+    // clearing the param here as well started a second navigation that
+    // cancelled this one, so the planner's prompt never reached the builder
+    // (Kevin, Dec 3). Replacing this entry keeps Back from reopening it.
+    navigateToNewAssignmentPage({
+      assignmentTypeId: data.assignmentType.id,
+      classId: defaultCreationClassId(),
+      prompt: incomingPrompt,
+      exitTo: builderExitToFromTypePage(location.pathname, location.search),
+      replace: true,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incomingPrompt, creationLocked]);
+
+  // Back from the builder with the piece made: record it on the lesson and
+  // return there, as the old sheet did (Kevin's note 6b).
+  const lessonMade = searchParams.get(LESSON_MADE_PARAM) === '1';
+  useEffect(() => {
+    if (!lessonMade) return;
+    tellLessonCreated({ nextStep: false });
     setSearchParams(
       (previous) => {
         const next = new URLSearchParams(previous);
-        next.delete(NEW_PROMPT_PARAM);
+        next.delete(LESSON_MADE_PARAM);
         return next;
       },
       { replace: true, preventScrollReset: true }
     );
-  }, [incomingPrompt, setSearchParams, creationLocked]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lessonMade]);
 
   // `?new=1` opens the creation sheet once: how the new-assignment page and
   // the dashboard's + hand an exit ticket to its builder (Brian, Nov 25).
@@ -1417,7 +1457,9 @@ export default function AppAssignmentTypesIdRoute() {
                   initialPrompt={exitTicketInitialPrompt}
                   titleRequired={showThesisLibrary}
                   teachingLocked={creationLocked}
-                  {...exitTicketSheetPropsFromPrefill(plannedExitTicket)}
+                  {...exitTicketSheetPropsFromPrefill(plannedExitTicket, {
+                    revisedBuilder: data.exitTicketRevisedBuilderEnabled,
+                  })}
                 />
               ) : null}
               {showThesisPromptGenerator ? (
