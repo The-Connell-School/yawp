@@ -32,6 +32,11 @@ teachers and not others. A muted autoplay would show Brian talking with no
 sound, and a voice that starts by itself on a classroom projector is a
 surprise. Once Play is pressed, the player's own controls appear.
 
+The pop-up is a modest window in the middle of the screen (about 576px wide
+on a laptop), not a near-full-screen takeover. A **Full screen** button next
+to Close plays it full screen for a teacher who wants it bigger, and the
+player's own controls offer full screen too.
+
 ## Only once, and never on top of a tour
 
 When the pop-up opens on its own, the page posts to
