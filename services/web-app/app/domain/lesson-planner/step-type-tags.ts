@@ -3,6 +3,7 @@
  * can read step kinds. Teachers never see those tags in the chat or in Print.
  * Tags stay in stored message.content for parsing (same idea as hidePromptIds).
  */
+import { formatCareNote } from './care-note-format';
 import { hidePromptIds } from './prompt-ids';
 
 const TYPE_TAG = /\{\s*type\s*:\s*[a-z _-]{2,24}\s*\}/gi;
@@ -36,9 +37,12 @@ function scrub(text: string): string {
     .trimEnd();
 }
 
-/** Chat and print copy of a planner reply — prompt ids and step tags hidden. */
+/**
+ * Chat and print copy of a planner reply — prompt ids and step tags hidden,
+ * and a care note set apart with what the teacher says in bold italics (Dec 6).
+ */
 export function teacherFacingMarkdown(text: string): string {
-  return hideStepTypeTags(hidePromptIds(text));
+  return formatCareNote(hideStepTypeTags(hidePromptIds(text)));
 }
 
 /** Teacher-facing text with planner step-type tags removed; minutes stay visible. */
