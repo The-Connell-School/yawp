@@ -38,6 +38,7 @@ let sent: Record<string, string>[] = [];
 const realFetch = globalThis.fetch;
 
 beforeEach(() => {
+  localStorage.clear();
   replies = [];
   sent = [];
   globalThis.fetch = mock(async (_url: unknown, init?: { body?: URLSearchParams }) => {
@@ -56,30 +57,42 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-function render(props: Partial<Parameters<typeof DeckChat>[0]> = {}) {
+type Props = Parameters<typeof DeckChat>[0];
+let current: Props | null = null;
+
+function render(props: Partial<Props> = {}) {
   const onApply = mock((_deck: SlideDeck) => {});
+  const onRestore = mock((_deck: SlideDeck) => {});
   const onShowSlide = mock((_slide: number) => {});
   const container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
-  act(() =>
-    root!.render(
-      <DeckChat
-        conversationId="c1"
-        deckId="d1"
-        deck={DECK}
-        periodMinutes={40}
-        pointing={null}
-        onStopPointing={() => {}}
-        onApply={onApply}
-        onRestore={() => {}}
-        onShowSlide={onShowSlide}
-        {...props}
-      />
-    )
-  );
-  return { container, onApply, onShowSlide };
+  current = {
+    conversationId: 'c1',
+    deckId: 'd1',
+    deck: DECK,
+    periodMinutes: 40,
+    pointing: null,
+    onStopPointing: () => {},
+    onApply,
+    onRestore,
+    onShowSlide,
+    ...props,
+  };
+  act(() => root!.render(<DeckChat {...current!} />));
+  return { container, onApply, onRestore, onShowSlide };
 }
+
+/** The studio drawing the panel again, with the deck as it is now. */
+function rerender(props: Partial<Props>) {
+  current = { ...current!, ...props };
+  act(() => root!.render(<DeckChat {...current!} />));
+}
+
+const withTitle = (deck: SlideDeck, index: number, title: string): SlideDeck => ({
+  ...deck,
+  slides: deck.slides.map((slide, i) => (i === index ? { ...slide, title } : slide)),
+});
 
 const byId = (id: string) => document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
 const allById = (id: string) => [...document.querySelectorAll(`[data-testid="${id}"]`)] as HTMLElement[];
@@ -181,5 +194,79 @@ describe('DeckChat: Ask Yawp!, revamped (Kevin, Dec 6)', () => {
     expect(sent.map((body) => body.line)).toEqual(['add a quiz', 'add a quiz']);
     expect(byId('deck-chat-error')).toBeNull();
     expect(byId('deck-chat')!.textContent!.match(/add a quiz/g)).toHaveLength(1);
+  });
+});
+
+describe('DeckChat: Undo keeps what the teacher typed since (Kevin, Dec 6)', () => {
+  const AFTER = withTitle(DECK, 0, 'Fahrenheit 451: memory and fire');
+
+  async function changeTitleSlide() {
+    replies = [{ body: { reply: 'Retitled the opener.', applied: true, deck: AFTER, changes: [{ slide: 1, kind: 'changed', title: 'Fahrenheit 451: memory and fire' }] } }];
+    const rendered = render();
+    await say('a more thematic title');
+    return rendered;
+  }
+
+  test('a hand edit on another slide since stays when Yawp!’s change is undone', async () => {
+    const { onRestore } = await changeTitleSlide();
+    rerender({ deck: withTitle(AFTER, 2, 'MY OWN EDIT') });
+    act(() => button('Undo these changes')!.click());
+    const restored = onRestore.mock.calls[0]![0];
+    expect(restored.slides.map((slide) => slide.title)).toEqual(['Fahrenheit 451', 'Why burn books?', 'MY OWN EDIT']);
+    expect(byId('deck-chat')!.textContent).toContain('Put back as it was.');
+  });
+
+  test('a hand edit on the same slide asks first; Keep leaves the deck alone', async () => {
+    const { onRestore } = await changeTitleSlide();
+    rerender({ deck: withTitle(AFTER, 0, 'Retyped by me') });
+    act(() => button('Undo these changes')!.click());
+    expect(onRestore).not.toHaveBeenCalled();
+    expect(byId('deck-chat-undo-conflict')!.textContent).toContain('You’ve changed');
+    act(() => button('Keep my edits')!.click());
+    expect(byId('deck-chat-undo-conflict')).toBeNull();
+    expect(onRestore).not.toHaveBeenCalled();
+    act(() => button('Undo these changes')!.click());
+    act(() => button('Undo anyway')!.click());
+    expect(onRestore.mock.calls[0]![0].slides[0]!.title).toBe('Fahrenheit 451');
+  });
+});
+
+describe('DeckChat: the conversation survives a reload (Kevin, Dec 6)', () => {
+  test('the lines come back for the same deck, marked as earlier, without an Undo that no longer fits', async () => {
+    replies = [{ body: { reply: 'Trimmed it.', applied: true, deck: DECK, changes: [{ slide: 2, kind: 'changed', title: 'Why burn books?' }] } }];
+    render();
+    await say('fewer words');
+    act(() => root!.unmount());
+    root = null;
+    render();
+    await settle();
+    const chat = byId('deck-chat')!;
+    expect(chat.textContent).toContain('fewer words');
+    expect(chat.textContent).toContain('Trimmed it.');
+    expect(byId('deck-chat-earlier')).not.toBeNull();
+    expect(button('Undo these changes')).toBeUndefined();
+    // What it sends next carries the conversation from before the reload.
+    await say('and the next one');
+    expect(JSON.parse(sent[1]!.history!).map((turn: { from: string }) => turn.from)).toEqual(['teacher', 'yawp']);
+  });
+
+  test('another deck has its own conversation, and Start over forgets this one', async () => {
+    render();
+    await say('fewer words');
+    act(() => root!.unmount());
+    root = null;
+    render({ deckId: 'd2' });
+    await settle();
+    expect(byId('deck-chat')!.textContent).not.toContain('fewer words');
+    act(() => root!.unmount());
+    root = null;
+    render();
+    await settle();
+    act(() => button('Start over')!.click());
+    act(() => root!.unmount());
+    root = null;
+    render();
+    await settle();
+    expect(byId('deck-chat')!.textContent).not.toContain('fewer words');
   });
 });

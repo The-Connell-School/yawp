@@ -13,11 +13,15 @@
  * question comes with answers to tap; the line shows at once with Yawp! at work
  * under it; each change jumps to its slide; a failure keeps the line and offers
  * Try again; and the box to type in is the width of the panel and grows.
+ * Undo takes back only what Yawp! changed, keeping what the teacher typed
+ * since (and asks when it can't tell them apart), and the conversation is kept
+ * for the deck in this browser, so a reload does not lose it.
  */
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowUp, CornerDownLeft, Loader2, RotateCcw, Sparkles, X } from 'lucide-react';
 import { Button } from '~/components/ui/button';
 import type { DeckChange, DeckHistoryTurn } from '~/domain/lesson-planner/deck-command';
+import { undoDeckChange } from '~/domain/lesson-planner/deck-history';
 import { deckDurationMinutes, type SlideDeck } from '~/domain/lesson-planner/slide-deck';
 import { cn } from '~/utils/misc';
 
@@ -35,8 +39,77 @@ export type DeckPointing = {
 };
 
 type Line =
-  | { id: number; from: 'teacher'; text: string; pointing?: string; status: 'sending' | 'sent' | 'failed'; error?: string; about?: DeckPointing | null }
-  | { id: number; from: 'yawp'; text: string; changes?: DeckChange[]; before?: SlideDeck; undone?: boolean; choices?: string[] };
+  | {
+      id: number;
+      from: 'teacher';
+      text: string;
+      pointing?: string;
+      status: 'sending' | 'sent' | 'failed';
+      error?: string;
+      about?: DeckPointing | null;
+      /** From before the page was loaded. */
+      earlier?: boolean;
+    }
+  | {
+      id: number;
+      from: 'yawp';
+      text: string;
+      changes?: DeckChange[];
+      /** The deck before and after this change, for Undo; never kept past a reload. */
+      before?: SlideDeck;
+      after?: SlideDeck;
+      undone?: boolean;
+      choices?: string[];
+      earlier?: boolean;
+    };
+
+/** Kept in this browser, per deck: the words, never the decks. */
+const STORED_LINES = 30;
+const storageKey = (deckId: string) => `yawp.deck-chat.v1.${deckId}`;
+
+function readStoredLines(deckId: string): Line[] {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(storageKey(deckId)) ?? '[]') as unknown;
+    if (!Array.isArray(raw)) return [];
+    const lines: Line[] = [];
+    for (const item of raw.slice(-STORED_LINES)) {
+      if (!item || typeof item !== 'object' || typeof item.text !== 'string') continue;
+      if (item.from === 'teacher') {
+        lines.push({ id: 0, from: 'teacher', text: item.text, status: 'sent', earlier: true, ...(typeof item.pointing === 'string' ? { pointing: item.pointing } : {}) });
+      } else if (item.from === 'yawp') {
+        lines.push({
+          id: 0,
+          from: 'yawp',
+          text: item.text,
+          earlier: true,
+          ...(Array.isArray(item.changes) ? { changes: item.changes as DeckChange[] } : {}),
+          ...(item.undone ? { undone: true } : {}),
+          ...(Array.isArray(item.choices) ? { choices: (item.choices as unknown[]).filter((c): c is string => typeof c === 'string') } : {}),
+        });
+      }
+    }
+    return lines.map((line, index) => ({ ...line, id: -(lines.length - index) }));
+  } catch {
+    return [];
+  }
+}
+
+function storeLines(deckId: string, lines: Line[]) {
+  const kept = lines
+    .filter((line) => line.from === 'yawp' || line.status === 'sent')
+    .slice(-STORED_LINES)
+    .map((line) =>
+      line.from === 'teacher'
+        ? { from: 'teacher', text: line.text, ...(line.pointing ? { pointing: line.pointing } : {}) }
+        : { from: 'yawp', text: line.text, ...(line.changes ? { changes: line.changes } : {}), ...(line.undone ? { undone: true } : {}), ...(line.choices ? { choices: line.choices } : {}) }
+    );
+  try {
+    if (kept.length) window.localStorage.setItem(storageKey(deckId), JSON.stringify(kept));
+    else window.localStorage.removeItem(storageKey(deckId));
+  } catch {
+    // A browser that keeps nothing (private mode, full storage) still has the chat for now.
+  }
+}
 
 /** What Yawp! is told of the conversation: the last few lines, each change named. */
 const HISTORY_TURNS = 8;
@@ -148,6 +221,9 @@ export function DeckChat({
   onShowSlide?: (slide: number) => void;
 }) {
   const [lines, setLines] = useState<Line[]>([]);
+  // Only once the stored lines are read is anything written back.
+  const [restored, setRestored] = useState(false);
+  const [conflict, setConflict] = useState<number | null>(null);
   const [draft, setDraft] = useState('');
   const busy = lines.some((line) => line.from === 'teacher' && line.status === 'sending');
   const nextId = useRef(1);
@@ -155,6 +231,16 @@ export function DeckChat({
   const hintId = useId();
   const log = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
+
+  // The conversation so far with this deck, from this browser.
+  useEffect(() => {
+    setLines(readStoredLines(deckId));
+    setRestored(true);
+  }, [deckId]);
+
+  useEffect(() => {
+    if (restored) storeLines(deckId, lines);
+  }, [deckId, lines, restored]);
 
   // The newest line is always in view.
   useEffect(() => {
@@ -204,7 +290,7 @@ export function DeckChat({
           id: nextId.current++,
           from: 'yawp',
           text: body.reply!,
-          ...(changed ? { changes: body.changes ?? [], before } : {}),
+          ...(changed ? { changes: body.changes ?? [], before, after: body.deck! } : {}),
           ...(choices.length >= 2 ? { choices } : {}),
         },
       ]);
@@ -239,8 +325,21 @@ export function DeckChat({
     void ask(id, line.text, line.about ?? null, lines.slice(0, index));
   }
 
-  function undo(id: number, before: SlideDeck) {
-    onRestore(before);
+  function undo(id: number, anyway = false) {
+    const line = lines.find((entry) => entry.id === id);
+    if (!line || line.from !== 'yawp' || !line.before) return;
+    let deckBack = line.before;
+    if (!anyway && line.after) {
+      // Only what Yawp! changed goes back: what was typed since stays.
+      const undone = undoDeckChange({ before: line.before, after: line.after, current: deck });
+      if (!undone.ok) {
+        setConflict(id);
+        return;
+      }
+      deckBack = undone.deck;
+    }
+    setConflict(null);
+    onRestore(deckBack);
     setLines((current) => [
       ...current.map((line) => (line.id === id && line.from === 'yawp' ? { ...line, undone: true } : line)),
       { id: nextId.current++, from: 'yawp', text: 'Put back as it was.' },
@@ -249,6 +348,7 @@ export function DeckChat({
 
   // Only the newest change can be undone: an older one would take the later ones with it.
   const undoable = [...lines].reverse().find((line) => line.from === 'yawp' && line.before && !line.undone)?.id;
+  const lastEarlier = [...lines].reverse().find((line) => line.earlier)?.id;
   const last = lines.at(-1);
   const starters = startersFor(deck, periodMinutes);
 
@@ -256,7 +356,7 @@ export function DeckChat({
     <aside
       data-testid="deck-chat"
       aria-label="Ask Yawp!"
-      className="flex min-h-[28rem] flex-col rounded-xl border bg-card lg:sticky lg:top-4 lg:h-[calc(100vh-7rem)]"
+      className="flex min-h-0 flex-1 flex-col rounded-xl border bg-card min-[1400px]:sticky min-[1400px]:top-4 min-[1400px]:h-[calc(100vh-7rem)] min-[1400px]:min-h-[28rem]"
     >
       <div className="flex items-start gap-2 border-b px-4 py-3">
         <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -269,7 +369,10 @@ export function DeckChat({
         {lines.length && !busy ? (
           <button
             type="button"
-            onClick={() => setLines([])}
+            onClick={() => {
+              setLines([]);
+              setConflict(null);
+            }}
             className="shrink-0 rounded px-1.5 py-0.5 text-xs text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
           >
             Start over
@@ -302,9 +405,10 @@ export function DeckChat({
           </div>
         ) : null}
 
-        {lines.map((line) =>
-          line.from === 'teacher' ? (
-            <div key={line.id} className="flex flex-col items-end gap-1.5">
+        {lines.map((line) => (
+          <Fragment key={line.id}>
+          {line.from === 'teacher' ? (
+            <div className="flex flex-col items-end gap-1.5">
               <div className={cn('flex max-w-[90%] flex-col gap-1.5 rounded-2xl rounded-br-md bg-primary/10 px-3 py-2', line.status === 'failed' && 'opacity-70')}>
                 {line.pointing ? (
                   <span className="self-start rounded-full bg-background px-2 py-0.5 text-xs font-semibold text-primary">{line.pointing}</span>
@@ -328,7 +432,7 @@ export function DeckChat({
               ) : null}
             </div>
           ) : (
-            <div key={line.id} className="flex gap-2">
+            <div className="flex gap-2">
               <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary" aria-hidden>
                 Y!
               </span>
@@ -342,12 +446,31 @@ export function DeckChat({
                   </ul>
                 ) : null}
                 {line.before && line.id === undoable ? (
-                  <div>
-                    <Button type="button" variant="outline" size="sm" onClick={() => undo(line.id, line.before!)}>
-                      <RotateCcw size={13} aria-hidden />
-                      Undo these changes
-                    </Button>
-                  </div>
+                  conflict === line.id ? (
+                    <div
+                      role="alertdialog"
+                      aria-label="Undo Yawp!’s changes?"
+                      data-testid="deck-chat-undo-conflict"
+                      className="flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
+                    >
+                      <p>You’ve changed some of these slides since. Undoing Yawp!’s changes would take back your edits too.</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => setConflict(null)}>
+                          Keep my edits
+                        </Button>
+                        <Button type="button" size="sm" variant="ghost" className="h-7" onClick={() => undo(line.id, true)}>
+                          Undo anyway
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <Button type="button" variant="outline" size="sm" onClick={() => undo(line.id)}>
+                        <RotateCcw size={13} aria-hidden />
+                        Undo these changes
+                      </Button>
+                    </div>
+                  )
                 ) : null}
                 {line.choices && line.id === last?.id && !busy ? (
                   <div className="flex flex-wrap gap-1.5">
@@ -369,8 +492,19 @@ export function DeckChat({
                 ) : null}
               </div>
             </div>
-          )
-        )}
+          )}
+          {line.id === lastEarlier && lines.at(-1)?.id !== line.id ? (
+            <p data-testid="deck-chat-earlier" className="border-t pt-2 text-center text-[11px] text-muted-foreground">
+              Above: from before the page was opened again
+            </p>
+          ) : null}
+          </Fragment>
+        ))}
+        {lastEarlier !== undefined && lines.at(-1)?.id === lastEarlier ? (
+          <p data-testid="deck-chat-earlier" className="border-t pt-2 text-center text-[11px] text-muted-foreground">
+            Above: from before the page was opened again. The deck may have changed since.
+          </p>
+        ) : null}
         {busy ? (
           <p data-testid="deck-chat-working" className="flex items-center gap-2 pl-8 text-muted-foreground">
             <Loader2 size={14} className="animate-spin" aria-hidden />
