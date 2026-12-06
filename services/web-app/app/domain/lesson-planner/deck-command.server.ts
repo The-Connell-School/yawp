@@ -15,6 +15,7 @@ import {
   deckCommandUserMessage,
   readDeckCommandResult,
   type DeckChange,
+  type DeckHistoryTurn,
   type DeckSelection,
 } from './deck-command';
 import { plannerComplete, type PlannerAccess } from './planner-completion.server';
@@ -27,6 +28,8 @@ export type DeckCommandOutcome = {
   applied: boolean;
   deck?: SlideDeck;
   changes: DeckChange[];
+  /** With a question back: short answers the teacher can tap. */
+  choices?: string[];
 };
 
 const COULD_NOT = 'I couldn’t make that change. Try saying it another way, or change it on the slide.';
@@ -50,6 +53,7 @@ export async function runDeckCommand({
   line,
   selection,
   periodMinutes,
+  history = [],
   complete = plannerComplete,
 }: {
   request: Request;
@@ -59,6 +63,8 @@ export async function runDeckCommand({
   line: string;
   selection: DeckSelection | null;
   periodMinutes: number | null;
+  /** The conversation in the deck editor so far, oldest first (Kevin, Dec 6). */
+  history?: DeckHistoryTurn[];
   /** The model call; replaceable in tests. */
   complete?: typeof plannerComplete;
 }): Promise<DeckCommandOutcome> {
@@ -70,7 +76,7 @@ export async function runDeckCommand({
     request,
     access,
     system: deckCommandSystem({ kitRules }),
-    user: deckCommandUserMessage({ deck, line, periodMinutes, selection }),
+    user: deckCommandUserMessage({ deck, line, periodMinutes, selection, history }),
     feature: 'lesson-planner-deck-command',
     route: 'routes/api.domain.lesson-planner.deck-command',
     // A change to every slide of a long deck is a long answer.
@@ -82,7 +88,7 @@ export async function runDeckCommand({
   if (!result.ops.length) {
     // It said it would change something, and nothing it wrote could be read.
     if (result.dropped) return couldNot(`none of ${result.dropped} operations could be read`);
-    return { reply: result.reply, applied: false, changes: [] };
+    return { reply: result.reply, applied: false, changes: [], ...(result.choices ? { choices: result.choices } : {}) };
   }
 
   const outcome = applyDeckOps(deck, result.ops);

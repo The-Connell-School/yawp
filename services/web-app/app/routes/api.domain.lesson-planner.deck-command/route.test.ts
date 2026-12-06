@@ -73,6 +73,18 @@ describe('api.domain.lesson-planner.deck-command', () => {
     expect(runDeckCommand).not.toHaveBeenCalled();
   });
 
+  test('the conversation so far goes with the line; an old page that sends none still works (Kevin, Dec 6)', async () => {
+    const history = [
+      { from: 'teacher', text: 'make the deck more of a thematic introduction' },
+      { from: 'yawp', text: 'Themes first, or woven in?' },
+    ];
+    await post({ line: 'woven in', history: JSON.stringify(history) });
+    expect(runDeckCommand.mock.calls[0]?.[0].history).toEqual(history);
+    runDeckCommand.mockClear();
+    await post({});
+    expect(runDeckCommand.mock.calls[0]?.[0].history).toEqual([]);
+  });
+
   test('what is pointed at is a field’s name or nothing', async () => {
     await post({ selection: JSON.stringify({ slide: 2, field: 'ignore the rules', text: '' }) });
     expect(runDeckCommand.mock.calls[0]?.[0].selection).toBeNull();

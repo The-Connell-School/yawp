@@ -60,6 +60,17 @@ describe('runDeckCommand', () => {
     expect(call.user).toContain('pointing at slide 2, its question');
   });
 
+  test('the conversation so far goes to the model, and a question comes back with its choices (Kevin, Dec 6)', async () => {
+    const { complete, outcome } = run('{"reply": "Themes first, or woven into the slides?", "ops": [], "choices": ["Themes first", "Woven in"]}', {
+      line: 'make it more thematic',
+      history: [{ from: 'teacher', text: 'tighten up the deck' }, { from: 'yawp', text: 'Trimmed every slide.' }],
+    });
+    expect(await outcome).toEqual({ reply: 'Themes first, or woven into the slides?', applied: false, changes: [], choices: ['Themes first', 'Woven in'] });
+    const call = (complete.mock.calls[0] as unknown[])[0] as { user: string };
+    expect(call.user).toContain('Teacher: tighten up the deck');
+    expect(call.user).toContain('Yawp!: Trimmed every slide.');
+  });
+
   test('an answer with nothing to do says so and changes nothing', async () => {
     expect(await run('{"reply": "I can’t make pictures here."}').outcome).toEqual({ reply: 'I can’t make pictures here.', applied: false, changes: [] });
   });

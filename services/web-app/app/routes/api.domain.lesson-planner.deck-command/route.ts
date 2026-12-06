@@ -13,7 +13,7 @@ import { requireLessonPlannerAccess } from '~/utils/lesson-planner/lesson-planne
 import { lessonPlannerRateLimitMessage } from '~/utils/lesson-planner/lesson-planner-admission.server';
 import { getLessonPlannerReviewFlags } from '~/domain/feature-flags/feature-flags.server';
 import { withDeckKit } from '~/domain/lesson-planner/deck-kit-v4';
-import { readDeckSelection } from '~/domain/lesson-planner/deck-command';
+import { readDeckHistory, readDeckSelection } from '~/domain/lesson-planner/deck-command';
 import { runDeckCommand } from '~/domain/lesson-planner/deck-command.server';
 import { validateSlideDeck } from '~/domain/lesson-planner/slide-deck';
 import { readBoundedBytes } from '~/utils/bounded-body.server';
@@ -60,6 +60,8 @@ export async function action({ request }: ActionFunctionArgs) {
       line,
       selection: readDeckSelection(form.get('selection') ?? '', deck),
       periodMinutes: conversation.periodMinutes,
+      // What was said before, so an answer to Yawp!'s question is read as one. Optional: an older page sends none.
+      history: readDeckHistory(form.get('history') ?? ''),
     });
     return dataResponse({ ok: true, ...outcome });
   } catch (error) {
