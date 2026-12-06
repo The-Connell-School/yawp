@@ -1,18 +1,27 @@
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 
+// Registered here only if no other file did, and taken down after: happy-dom's
+// Response would otherwise reach the server tests that run later in the process.
+let registeredHere = false;
 try {
   GlobalRegistrator.register();
+  registeredHere = true;
 } catch {
   // Multiple Bun test files can share the same process.
 }
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-import { afterEach, describe, expect, mock, test } from 'bun:test';
+import { afterAll, afterEach, describe, expect, mock, test } from 'bun:test';
+
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { LessonAsk } from '~/domain/lesson-planner/lesson-ask';
 import { LessonIntakeCard } from './lesson-intake-card';
+
+afterAll(async () => {
+  if (registeredHere) await GlobalRegistrator.unregister();
+});
 
 let root: Root | null = null;
 

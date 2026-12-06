@@ -23,7 +23,7 @@ import { groupOptionParts } from '~/domain/lesson-planner/option-groups';
 import type { ReplyPart } from '~/domain/lesson-planner/reply-parts';
 import { OptionRow } from '~/components/ai-chat/option-row';
 import { isLessonPlannerMonthlyExhausted, lessonPlannerMonthlyUsage } from '~/domain/free-tier/inapp-usage';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import {
   Link,
   redirect,
@@ -120,6 +120,16 @@ import { TEMPLATE_DAYS, TEMPLATE_SLOTS, type LessonTemplate } from '~/domain/les
 import { TemplateChip, TemplateList } from './template-picker';
 import { FULL_LESSON_FRAMING, stripPlanPreamble } from '~/domain/lesson-planner/plan-framing';
 import { bulletTeacherMoves } from '~/domain/lesson-planner/teacher-moves-bullets';
+import {
+  isContextStep,
+  needsDeckPicker,
+  stepHandoutRequest,
+  stepSlidesRequest,
+  type DeckPickerStep,
+} from '~/domain/lesson-planner/deck-pieces';
+import { DeckPiecesDialog } from '~/components/lesson-planner/deck-pieces-dialog';
+import { PlanQuickReference } from '~/components/lesson-planner/plan-quick-reference';
+import { StepMakeActions } from '~/components/lesson-planner/step-make-actions';
 import { announceStackChange, useStackChanges } from '~/components/lesson-planner/stack-channel';
 import { DayLessonsCard } from '~/components/lesson-planner/day-lessons-card';
 import { readPlanDays, readWeekFramework } from '~/domain/lesson-planner/plan-days';
@@ -127,6 +137,8 @@ import { keepAllPlan, segmentInStack, stepBlockKeys, stepSegments, stepsOffering
 import {
   asksToSwapStarter,
   BUILD_FROM_STACK_REQUESTS,
+  FOLLOW_ON_SUGGESTIONS,
+  FROM_STACK_SUGGESTIONS,
   lectureSlidesRequest,
   isBuildFromStackRequest,
   isFileActionSuggestion,
@@ -846,6 +858,27 @@ export default function LessonPlannerRoute() {
     );
   }
 
+  // A whole-lesson deck is built from the lesson's parts (Kevin, Dec 6): the
+  // parts the teacher picked go in the stack first, and the deck is asked for
+  // once the stack has them, so the build reads the lesson it is for.
+  const sendAfterFiling = useRef<string | null>(null);
+  function fileThenSend(messageId: string, keys: string[], message: string) {
+    if (!keys.length || !conversationId) {
+      send(message);
+      return;
+    }
+    sendAfterFiling.current = message;
+    keepAll(messageId, keys, true);
+  }
+  useEffect(() => {
+    if (keepAllFetcher.state !== 'idle' || !sendAfterFiling.current) return;
+    const message = sendAfterFiling.current;
+    sendAfterFiling.current = null;
+    send(message);
+    // send is stable enough for a one-shot once the filing has landed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keepAllFetcher.state]);
+
   // One segment that files as several pieces ("Framing" over three notes)
   // goes in or out as one (Brian's run 3, items 1, 2).
   function toggleSegmentPieces(messageId: string, keys: string[], add: boolean) {
@@ -1515,6 +1548,7 @@ export default function LessonPlannerRoute() {
                   onReplaceMaterial={replaceMaterial}
                   onKeepAll={keepAll}
                   onSegment={toggleSegmentPieces}
+                  onFileThenSend={fileThenSend}
                   stackPieces={selectedConversation?.stackPieces ?? {}}
                   teacherClasses={teacherClasses}
                   stackHasPieces={keptCount > 0}
@@ -1899,6 +1933,7 @@ function MessageBubble({
   onReplaceMaterial = null,
   onKeepAll = null,
   onSegment = null,
+  onFileThenSend = null,
   stackPieces = {},
   daysOn = false,
   daysSourceMessageId = null,
@@ -1978,10 +2013,14 @@ function MessageBubble({
   onKeepAll?: ((messageId: string, keys: string[]) => void) | null;
   /** One segment of the plan in or out, however many pieces it files as (run 3). */
   onSegment?: ((messageId: string, keys: string[], add: boolean) => void) | null;
+  /** File these pieces, then send this message once they are in (Dec 6). */
+  onFileThenSend?: ((messageId: string, keys: string[], message: string) => void) | null;
   /** Filed pieces by card token, for "Created in Yawp!" (run 3, item 4). */
   stackPieces?: Record<string, StackPieceRef>;
   disabled: boolean;
 }) {
+  // What a whole-lesson deck is built from, asked when it is not settled (Dec 6).
+  const [deckPickerOpen, setDeckPickerOpen] = useState(false);
   if (message.surface === 'stack') {
     // A change asked for on the stack page (Brian's run 3, item 7): one
     // compact line here, never a full reply.
@@ -2119,6 +2158,66 @@ function MessageBubble({
       for (const key of keys) onMaterial(message.id, key, add);
     } else onSegment(message.id, keys, add);
   };
+  // Every step as the deck picker and the quick reference see it (Kevin, Dec 6).
+  const optionLabels = optionLabelsOf(parts);
+  const deckSteps: DeckPickerStep[] = message.id
+    ? planSteps
+        .filter((step) => segmentKeys(step.key).length > 0)
+        .map((step) => {
+          const options = choiceSteps.has(step.key)
+            ? optionKeysUnder(step.key).map((key) => ({ key, label: optionLabels[key] ?? key }))
+            : null;
+          return {
+            key: step.key,
+            title: step.title,
+            minutes: step.minutes,
+            segmentKeys: segmentKeys(step.key),
+            isIn: segmentInStack(message.id!, segmentKeys(step.key), addedMaterials),
+            options,
+            chosenOption: options?.find((option) => addedMaterials.has(`${message.id}:${option.key}`))?.key ?? null,
+          };
+        })
+    : [];
+  const deckFromStack = lessonHas.deck ? BUILD_FROM_STACK_REQUESTS['rebuild-deck'] : FROM_STACK_SUGGESTIONS.deck;
+  // A whole-lesson deck goes through the lesson's parts: straight to the
+  // build when they are settled, through the picker when they are not.
+  const buildWholeLessonDeck = () => {
+    if (!deckSteps.length) {
+      onSuggestion(FOLLOW_ON_SUGGESTIONS.deck);
+      return;
+    }
+    if (needsDeckPicker(deckSteps)) setDeckPickerOpen(true);
+    else onSuggestion(deckFromStack);
+  };
+  const isWholeDeckChip = (suggestion: string) =>
+    deckSteps.length > 0 && (suggestion === FOLLOW_ON_SUGGESTIONS.deck || suggestion === FROM_STACK_SUGGESTIONS.deck);
+  const jumpToStep = (stepKey: string) =>
+    document
+      .getElementById(`lp-message-${message.id}`)
+      ?.querySelector(`[data-step-key="${CSS.escape(stepKey)}"]`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // A context step's own handout and slides, at the end of what the step
+  // hands over (Kevin, Dec 6). Set at its heading, shown before the next one.
+  let pendingStepActions: number | null = null;
+  const stepActions = (stepIndex: number) => {
+    const step = planSteps[stepIndex]!;
+    return (
+      <StepMakeActions
+        key={`actions:${step.key}`}
+        title={step.title}
+        disabled={disabled}
+        onHandout={() => onSuggestion(stepHandoutRequest(step.title))}
+        onSlidesThisPart={() => onSuggestion(stepSlidesRequest(step.title))}
+        onSlidesWholeLesson={buildWholeLessonDeck}
+      />
+    );
+  };
+  const flushStepActions = () => {
+    if (pendingStepActions === null) return null;
+    const at = pendingStepActions;
+    pendingStepActions = null;
+    return stepActions(at);
+  };
   // Inline buttons go on the plan's own headings, matched in reply order.
   let stepCursor = 0;
   // Inside a step: the text that follows is its teacher moves (Dec 2).
@@ -2235,9 +2334,12 @@ function MessageBubble({
             inStep = true;
             const step = planSteps[chunk.index]!;
             const keys = segmentKeys(step.key);
+            const before = flushStepActions();
+            if (isContextStep(step)) pendingStepActions = chunk.index;
             return (
+              <Fragment key={chunkIndex}>
+              {before}
               <div
-                key={chunkIndex}
                 data-testid="plan-segment"
                 data-step-key={step.key}
                 // Each step its own section, easy to find at a glance (Kevin's
@@ -2264,6 +2366,7 @@ function MessageBubble({
                   </span>
                 ) : null}
               </div>
+              </Fragment>
             );
           })}
         </div>
@@ -2401,6 +2504,18 @@ function MessageBubble({
               {unitCard}
             </>
           ) : null}
+          {framePlan && deckSteps.length ? (
+            // The steps at a glance, folded until wanted (Kevin, Dec 6).
+            <PlanQuickReference
+              steps={deckSteps.map((step) => ({
+                key: step.key,
+                title: step.title,
+                minutes: step.minutes,
+                inLesson: step.options ? step.chosenOption !== null : step.isIn,
+              }))}
+              onJump={jumpToStep}
+            />
+          ) : null}
           {groupOptionParts(parts).map((group) =>
             group.kind === 'single' ? (
               renderPart(parts[group.index]!, group.index)
@@ -2417,6 +2532,7 @@ function MessageBubble({
               </OptionRow>
             )
           )}
+          {flushStepActions()}
           {multiDay && conversationId ? (
             <DayLessonsCard
               conversationId={conversationId}
@@ -2537,7 +2653,7 @@ function MessageBubble({
             className="lp-plan-steps-summary mt-2 rounded-xl border px-3 py-2"
           >
             <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Steps in this plan
+              Quick reference
             </p>
             <ul className="flex flex-col">
               {planSteps.map((step) => {
@@ -2574,12 +2690,7 @@ function MessageBubble({
                         <button
                           type="button"
                           data-testid="plan-step-choice"
-                          onClick={() => {
-                            document
-                              .getElementById(`lp-message-${message.id}`)
-                              ?.querySelector(`[data-step-key="${CSS.escape(step.key)}"]`)
-                              ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                          }}
+                          onClick={() => jumpToStep(step.key)}
                           className="inline-flex shrink-0 items-center gap-1 rounded-md border border-primary/40 px-2 py-0.5 text-xs font-medium text-primary transition hover:bg-primary/5"
                         >
                           <ArrowUp size={12} />
@@ -2743,7 +2854,7 @@ function MessageBubble({
                 variant="outline-primary"
                 className="rounded-full"
                 disabled={disabled}
-                onClick={() => onSuggestion(suggestion)}
+                onClick={() => (isWholeDeckChip(suggestion) ? buildWholeLessonDeck() : onSuggestion(suggestion))}
               >
                 <CornerDownRight size={13} className="opacity-60" />
                 {suggestion}
@@ -2751,9 +2862,37 @@ function MessageBubble({
             ))}
           </div>
         ) : null}
+        {deckSteps.length && message.id ? (
+          <DeckPiecesDialog
+            open={deckPickerOpen}
+            onOpenChange={setDeckPickerOpen}
+            steps={deckSteps}
+            disabled={disabled}
+            onBuild={(keys) => {
+              setDeckPickerOpen(false);
+              if (onFileThenSend) onFileThenSend(message.id!, keys, deckFromStack);
+              else {
+                if (keys.length) toggleSegment(keys, true);
+                onSuggestion(deckFromStack);
+              }
+            }}
+          />
+        ) : null}
       </div>
     </div>
   );
+}
+
+/** What each option under a choice step is called, by its block key. */
+function optionLabelsOf(parts: ReplyPart[]): Record<string, string> {
+  const labels: Record<string, string> = {};
+  for (const part of parts) {
+    if (part.kind === 'daily-pages') labels[part.blockKey] = part.exercise.prompt;
+    else if (part.kind === 'exit-ticket') labels[part.blockKey] = part.ticket.title || part.ticket.prompt;
+    else if (part.kind === 'practice') labels[part.blockKey] = part.practice.title ?? 'Practice';
+    else if (part.kind === 'material') labels[part.material.key] = part.material.title;
+  }
+  return labels;
 }
 
 /** A plan step's heading in the chat: its number, its title and its time. */
