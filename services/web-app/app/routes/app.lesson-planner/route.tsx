@@ -119,6 +119,7 @@ import { SegmentToggle } from '~/components/lesson-planner/segment-toggle';
 import { TEMPLATE_DAYS, TEMPLATE_SLOTS, type LessonTemplate } from '~/domain/lesson-planner/lesson-templates';
 import { TemplateChip, TemplateList } from './template-picker';
 import { FULL_LESSON_FRAMING, stripPlanPreamble } from '~/domain/lesson-planner/plan-framing';
+import { bulletTeacherMoves } from '~/domain/lesson-planner/teacher-moves-bullets';
 import { announceStackChange, useStackChanges } from '~/components/lesson-planner/stack-channel';
 import { DayLessonsCard } from '~/components/lesson-planner/day-lessons-card';
 import { readPlanDays, readWeekFramework } from '~/domain/lesson-planner/plan-days';
@@ -2224,7 +2225,7 @@ function MessageBubble({
                   {moves ? (
                     <details data-testid="step-moves" className="lp-step-moves">
                       <summary className="cursor-pointer select-none text-sm font-medium text-primary">Teacher moves</summary>
-                      {plain(moves, 'moves')}
+                      {plain(bulletTeacherMoves(moves), 'moves')}
                     </details>
                   ) : null}
                   {rest.trim() ? plain(rest, 'rest') : null}
