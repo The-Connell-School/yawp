@@ -790,11 +790,14 @@ import { DocumentEditorV1Page } from './editor-v1/document-editor-v1-page';
 import { DocumentEditorV2Page } from './editor-v2/document-editor-v2-page';
 
 export default function Route() {
-  const { documentEditorV2 } = useLoaderData<typeof loader>();
+  const { documentEditorV2, doc } = useLoaderData<typeof loader>();
+  // Teacher prev/next hops between documents on this route without a reload.
+  // Key the page on the document id so a different student's paper starts with
+  // fresh editor, sync, and panel state, the same as opening it directly.
   if (documentEditorV2) {
-    return <DocumentEditorV2Page />;
+    return <DocumentEditorV2Page key={doc.id} />;
   }
-  return <DocumentEditorV1Page />;
+  return <DocumentEditorV1Page key={doc.id} />;
 }
 
 export function ErrorBoundary() {

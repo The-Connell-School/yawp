@@ -36,6 +36,8 @@ type Props = {
 };
 
 type HydratedContent = {
+  /** The document this content belongs to. */
+  docId: string;
   html: string;
   text: string;
   source: 'server' | 'local';
@@ -55,7 +57,12 @@ export function DocumentEditor({
   onSubmittableContentChange,
   onCommentCreated,
 }: Props) {
-  const [hydrated, setHydrated] = useState<HydratedContent | null>(null);
+  const [hydratedState, setHydrated] = useState<HydratedContent | null>(null);
+  // When a teacher moves to the next student, docId changes before the new
+  // content is hydrated. Never hand the previous student's essay to an editor
+  // that saves under the new student's docId: show the loading state until
+  // content for this exact document is ready.
+  const hydrated = hydratedState?.docId === docId ? hydratedState : null;
 
   // IDB-aware hydration: pick whichever source is newer.
   // Runs once on mount per docId.
@@ -66,14 +73,29 @@ export function DocumentEditor({
       .then((entry) => {
         if (cancelled) return;
         if (entry && entry.updatedAt > new Date(serverUpdatedAt).getTime()) {
-          setHydrated({ html: entry.html, text: entry.text, source: 'local' });
+          setHydrated({
+            docId,
+            html: entry.html,
+            text: entry.text,
+            source: 'local',
+          });
         } else {
-          setHydrated({ html: serverHtml, text: serverText, source: 'server' });
+          setHydrated({
+            docId,
+            html: serverHtml,
+            text: serverText,
+            source: 'server',
+          });
         }
       })
       .catch(() => {
         if (!cancelled) {
-          setHydrated({ html: serverHtml, text: serverText, source: 'server' });
+          setHydrated({
+            docId,
+            html: serverHtml,
+            text: serverText,
+            source: 'server',
+          });
         }
       });
     return () => {
@@ -92,6 +114,9 @@ export function DocumentEditor({
           </div>
         ) : (
           <Editor
+            // A new document always gets a new editor instance. TipTap reads
+            // initialHtml only when it is created.
+            key={docId}
             docId={docId}
             initialHtml={normalizeDocumentEditorHtml(hydrated.html)}
             initialRevision={initialRevision}
@@ -148,7 +173,9 @@ function AssignmentPromptBanner({
           size="icon-sm"
           className="min-w-8"
           aria-label={
-            isCollapsed ? 'Expand assignment prompt' : 'Collapse assignment prompt'
+            isCollapsed
+              ? 'Expand assignment prompt'
+              : 'Collapse assignment prompt'
           }
           onClick={() => setIsCollapsed((value) => !value)}
         >

@@ -4,7 +4,11 @@ import { createE2EPrismaClient } from '../prisma-client';
 import { createDeployedAssignment } from '../db-helpers';
 import type { E2EContext } from '../seed-e2e';
 
-async function fixture(context: E2EContext) {
+async function fixture(
+  context: E2EContext,
+  options: { submitAfterFirst?: boolean } = {}
+) {
+  const submitAfterFirst = options.submitAfterFirst ?? true;
   const prisma = createE2EPrismaClient();
   const suffix = Date.now().toString(36);
   const schoolYear = await prisma.class.findUniqueOrThrow({
@@ -34,7 +38,11 @@ async function fixture(context: E2EContext) {
     submissionId: string | null;
     marker: string;
   }> = [];
-  for (const [index, label] of ['Student Alpha', 'Student Beta', 'Student Gamma'].entries()) {
+  for (const [index, label] of [
+    'Student Alpha',
+    'Student Beta',
+    'Student Gamma',
+  ].entries()) {
     const email = `docnav.${index}.${suffix}@yawp.test`;
     const user = await prisma.user.create({
       data: {
@@ -55,7 +63,7 @@ async function fixture(context: E2EContext) {
     });
     const marker = `Marker ${label} ${suffix}`;
     const body = `<p>${marker}</p>`;
-    const withSubmission = index !== 0;
+    const withSubmission = submitAfterFirst && index !== 0;
     const document = await prisma.document.create({
       data: {
         title: `${label} draft`,
@@ -122,9 +130,9 @@ test('document view student navigator moves through the documents queue', async 
     '2 of 3'
   );
   await expect(page.locator('.ProseMirror')).toContainText(second.marker);
-  await page.getByTestId('document-navigation-select').selectOption(
-    entries[2].documentId
-  );
+  await page
+    .getByTestId('document-navigation-select')
+    .selectOption(entries[2].documentId);
   await expect(page).toHaveURL(
     new RegExp(`/app/documents/${entries[2].documentId}`)
   );
@@ -156,11 +164,74 @@ test('submission view student navigator from the Documents queue', async ({
     new RegExp(`/app/submissions/${submitted[1].submissionId}`)
   );
   await expect(picker).toHaveValue(submitted[1].documentId);
-  await expect(page.locator('.submission-essay, .ProseMirror').first()).toContainText(
-    submitted[1].marker
-  );
+  await expect(
+    page.locator('.submission-essay, .ProseMirror').first()
+  ).toContainText(submitted[1].marker);
   await picker.selectOption(submitted[0].documentId);
   await expect(page).toHaveURL(
     new RegExp(`/app/submissions/${submitted[0].submissionId}`)
   );
+});
+
+test('next student shows that student essay and never saves the previous essay into it', async ({
+  page,
+  e2eContext,
+  signIn,
+}) => {
+  // Unsubmitted drafts open in the live document editor, which is where the
+  // previous student's essay stayed on screen.
+  const { entries, exitTo } = await fixture(e2eContext, {
+    submitAfterFirst: false,
+  });
+  await signIn(e2eContext.teacherEmail, 'teacher-e2e-password');
+  const [first, second] = entries;
+  await page.goto(
+    `/app/documents/${first.documentId}?left=tutor&exitTo=${encodeURIComponent(exitTo)}&queueSort=student%3Aasc`
+  );
+  const editor = page.locator('.ProseMirror');
+  await expect(editor).toContainText(first.marker);
+
+  // Move to another student in place (no full page load), the same way the
+  // next/previous arrows do.
+  await page
+    .getByTestId('document-navigation-select')
+    .selectOption(second.documentId);
+  await expect(page).toHaveURL(
+    new RegExp(`/app/documents/${second.documentId}`)
+  );
+  await expect(editor).toContainText(second.marker);
+  await expect(editor).not.toContainText(first.marker);
+
+  // Starting a comment marks the selected text, and the editor autosaves
+  // that change. It must land on the second student's document with the
+  // second student's essay, never the first student's.
+  await page.waitForFunction(() => {
+    const el = document.querySelector('.ProseMirror') as HTMLElement | null;
+    return el?.dataset.syncReady === 'true';
+  });
+  await editor.getByText(second.marker).selectText();
+  await page.getByTestId('editor-add-comment').click();
+  await page.waitForFunction(() => {
+    const el = document.querySelector('.ProseMirror') as HTMLElement | null;
+    return Number(el?.dataset.saveCount ?? '0') > 0;
+  });
+
+  const prisma = createE2EPrismaClient();
+  try {
+    const [firstDoc, secondDoc] = await Promise.all([
+      prisma.document.findUniqueOrThrow({
+        where: { id: first.documentId },
+        select: { text: true },
+      }),
+      prisma.document.findUniqueOrThrow({
+        where: { id: second.documentId },
+        select: { text: true },
+      }),
+    ]);
+    expect(secondDoc.text).toContain(second.marker);
+    expect(secondDoc.text).not.toContain(first.marker);
+    expect(firstDoc.text).toBe(first.marker);
+  } finally {
+    await prisma.$disconnect();
+  }
 });
