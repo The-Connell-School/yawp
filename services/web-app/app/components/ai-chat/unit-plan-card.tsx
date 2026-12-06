@@ -10,6 +10,7 @@ import {
   ArrowRight,
   BookOpen,
   CalendarRange,
+  ChevronDown,
   ClipboardCheck,
   Clapperboard,
   Flag,
@@ -87,6 +88,8 @@ export function UnitPlanCard({
     setSearchParams(next, { replace: true, preventScrollReset: true });
   };
   const periods = unit.days.length;
+  // On the page the headers fold; in the printed packet there is nothing to click.
+  const folded = Boolean(onBuildDay);
 
   return (
     <div
@@ -112,33 +115,60 @@ export function UnitPlanCard({
       </div>
 
       {unit.builtFor ? (
-        // What the unit is for, said once at the top (I4, Nov 26).
-        <p data-testid="unit-built-for" className="flex items-start gap-2 border-b border-primary/20 bg-primary/[0.03] px-4 py-2 text-xs">
-          <Target size={13} className="mt-0.5 shrink-0 text-primary" aria-hidden />
-          <span>
-            <span className="font-medium">Built for:</span> {unit.builtFor}
-          </span>
+        // What the unit is for, said once at the top (I4, Nov 26), folded to
+        // one line until the teacher opens it (Kevin, Dec 6: "so much information").
+        <div className="flex items-start gap-2 border-b border-primary/20 bg-primary/[0.03] px-4 py-2 text-xs">
+          <details data-testid="unit-built-for" open={folded ? undefined : true} className="group min-w-0 flex-1">
+            <summary className="flex cursor-pointer list-none items-start gap-2 [&::-webkit-details-marker]:hidden">
+              <Target size={13} className="mt-0.5 shrink-0 text-primary" aria-hidden />
+              <span className="min-w-0 flex-1 truncate group-open:hidden">
+                <span className="font-medium">Built for:</span>{' '}
+                <span data-testid="unit-built-for-preview" className="text-muted-foreground">{unit.builtFor}</span>
+              </span>
+              <span className="hidden font-medium group-open:inline">Built for</span>
+              <ChevronDown size={13} aria-hidden className="mt-0.5 shrink-0 text-muted-foreground transition group-open:rotate-180" />
+            </summary>
+            <p className="mt-1 pl-5 leading-relaxed">{unit.builtFor}</p>
+          </details>
           {onBuildDay ? (
             <button
               type="button"
               data-testid="unit-change-purpose"
               onClick={changePurpose}
               disabled={disabled}
-              className="ml-auto shrink-0 font-medium text-link underline underline-offset-2 disabled:opacity-50"
+              className="shrink-0 font-medium text-link underline underline-offset-2 disabled:opacity-50"
             >
               Change
             </button>
           ) : null}
-        </p>
+        </div>
       ) : null}
       {unit.rubric?.length ? (
-        // What it is graded on, at the top as well: below the days it sits under 10 to 15 rows (Nov 30 units).
-        <p data-testid="unit-graded-on" className="flex items-start gap-2 border-b border-primary/20 px-4 py-1.5 text-xs text-muted-foreground">
-          <ListChecks size={13} className="mt-0.5 shrink-0 text-primary" aria-hidden />
-          <span>
-            <span className="font-medium text-foreground">Graded on:</span> {unit.rubric.map((item) => { const head = item.criterion.split(/\s+[—–]\s+|\s+-\s+|\s*\(/)[0]!.trim(); return head.length > 48 ? `${head.slice(0, 47)}…` : head; }).join(' · ')}
-          </span>
-        </p>
+        // What it is graded on, at the top: below the days it sits under 10 to
+        // 15 rows (Nov 30 units). One line until opened (Kevin, Dec 6), and
+        // opened it is the whole rubric, with the day each part is taught (S8).
+        <details data-testid="unit-graded-on" open={folded ? undefined : true} className="group border-b border-primary/20 px-4 py-1.5 text-xs text-muted-foreground">
+          <summary className="flex cursor-pointer list-none items-start gap-2 [&::-webkit-details-marker]:hidden">
+            <ListChecks size={13} className="mt-0.5 shrink-0 text-primary" aria-hidden />
+            <span className="min-w-0 flex-1 truncate">
+              <span className="font-medium text-foreground">Graded on:</span>{' '}
+              {unit.rubric.length} {unit.rubric.length === 1 ? 'criterion' : 'criteria'}
+              <span className="group-open:hidden">
+                {' · '}
+                {unit.rubric.map((item) => { const head = item.criterion.split(/\s+[—–]\s+|\s+-\s+|\s*\(/)[0]!.trim(); return head.length > 48 ? `${head.slice(0, 47)}…` : head; }).join(' · ')}
+              </span>
+            </span>
+            <ChevronDown size={13} aria-hidden className="mt-0.5 shrink-0 transition group-open:rotate-180" />
+          </summary>
+          <ul className="mt-1 space-y-0.5 pl-9">
+            {unit.rubric.map((item) => (
+              <li key={item.criterion} className="list-disc">
+                {item.criterion}
+                {item.taughtOn ? <span className="text-muted-foreground/80"> · taught Day {item.taughtOn}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </details>
       ) : null}
       <ol className="divide-y divide-primary/15">
         {unit.days.map((day) => (
@@ -232,23 +262,6 @@ export function UnitPlanCard({
             {unit.endsWith}
           </span>
         </p>
-      ) : null}
-      {unit.rubric?.length ? (
-        // What the final piece is graded on, and the day each part is taught (S8, Nov 29).
-        <div data-testid="unit-rubric" className="border-t border-primary/20 bg-primary/[0.03] px-4 py-2.5 text-xs text-muted-foreground">
-          <p className="flex items-center gap-2 font-medium text-foreground">
-            <ListChecks size={13} className="shrink-0 text-primary" aria-hidden />
-            Graded on
-          </p>
-          <ul className="mt-1 space-y-0.5 pl-5">
-            {unit.rubric.map((item) => (
-              <li key={item.criterion} className="list-disc">
-                {item.criterion}
-                {item.taughtOn ? <span className="text-muted-foreground/80"> · taught Day {item.taughtOn}</span> : null}
-              </li>
-            ))}
-          </ul>
-        </div>
       ) : null}
     </div>
   );
