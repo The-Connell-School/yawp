@@ -2185,7 +2185,8 @@ function MessageBubble({
     if (part.kind === 'markdown') {
       const raw = teacherFacingMarkdown(linkMaterialTitles(part.text, materials));
       // No "I have everything I need" above a plan (Brian's run 3).
-      const text = framePlan && index === 0 ? stripPlanPreamble(raw) : raw;
+      // Nor what it checked in the Lounge on the way (Kevin, Dec 6).
+      const text = deliveredPlan && index === 0 ? stripPlanPreamble(raw) : raw;
       if (!planSteps.length) {
         return (
           <div key={key} className={index > 0 ? 'mt-3' : undefined}>
