@@ -84,6 +84,12 @@ export function isBuildFromStackRequest(
  */
 export const DONE_FOR_TODAY_SUGGESTION = "I'm done for today";
 
+/** The teacher has said they are done for today, tapped or typed (Dec 6). */
+export function isDoneForToday(message: string | null | undefined): boolean {
+  if (!message) return false;
+  return /^\s*i['’]?m\s+done\s+for\s+today\s*[.!]*\s*$/i.test(message);
+}
+
 /**
  * Stack v2 (Brian's run 2, E1): under a class starter, a one-tap way to see
  * other prompts. The reply to it shows each one as a card with three choices.
@@ -332,6 +338,7 @@ export function withStandardSuggestions(
     stackHasPieces = false,
     /** Stack v2: this reply offered a class starter, so offer to swap it. */
     offerStarterSwap = false,
+    wrappedUp = false,
   }: {
     isOpeningReply: boolean;
     teacherRaisedRoomPersonality?: boolean;
@@ -342,6 +349,11 @@ export function withStandardSuggestions(
     offerDone?: boolean;
     stackHasPieces?: boolean;
     offerStarterSwap?: boolean;
+    /**
+     * This reply answers "I'm done for today" (Kevin, Dec 6): it is not
+     * offered again under its own answer.
+     */
+    wrappedUp?: boolean;
   }
 ): string[] {
   const picked = pickSuggestions(suggestions, {
@@ -364,6 +376,7 @@ export function withStandardSuggestions(
       : picked;
   const somethingBuilt =
     produced.deck || produced.handout || inPacket.deck || inPacket.handout;
+  if (wrappedUp) return chips.filter((chip) => !isDoneForToday(chip));
   if (!offerDone || isOpeningReply || !somethingBuilt) return chips;
   return [
     ...chips

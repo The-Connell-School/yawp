@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  isDoneForToday,
   DONE_FOR_TODAY_SUGGESTION,
   FOLLOW_ON_SUGGESTIONS,
   FROM_STACK_SUGGESTIONS,
@@ -498,5 +499,25 @@ describe('lectureSlidesRequest: slides for one lecture, from the stack page', ()
 
   test('with a deck already, it replaces that deck rather than adding a second', () => {
     expect(lectureSlidesRequest('Lecture', { hasDeck: true })).toContain('replacing the one in it');
+  });
+});
+
+describe('after "I\'m done for today" (Kevin, Dec 6)', () => {
+  test('the teacher saying so is recognised, typed or tapped', () => {
+    expect(isDoneForToday(DONE_FOR_TODAY_SUGGESTION)).toBe(true);
+    expect(isDoneForToday("i'm done for today.")).toBe(true);
+    expect(isDoneForToday('I’m done for today')).toBe(true);
+    expect(isDoneForToday('Build the slide deck for this lesson')).toBe(false);
+    expect(isDoneForToday(null)).toBe(false);
+  });
+
+  test('the wrap-up does not offer "I\'m done for today" again', () => {
+    const chips = withStandardSuggestions(["I'm done for today", 'A version for period 5'], {
+      isOpeningReply: false,
+      produced: { deck: true },
+      offerDone: true,
+      wrappedUp: true,
+    });
+    expect(chips).toEqual(['A version for period 5']);
   });
 });

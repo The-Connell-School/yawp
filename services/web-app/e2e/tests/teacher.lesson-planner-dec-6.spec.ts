@@ -87,6 +87,7 @@ test.describe("Lesson Planner — Kevin's notes, Dec 6", () => {
     const prisma = createE2EPrismaClient();
     try {
       await prisma.lessonPlanConversation.deleteMany({ where: { membershipId: e2eContext.teacherMembershipId } });
+      await prisma.lessonPlanUnit.deleteMany({ where: { membershipId: e2eContext.teacherMembershipId } });
     } finally {
       await prisma.$disconnect();
     }
@@ -163,5 +164,58 @@ test.describe("Lesson Planner — Kevin's notes, Dec 6", () => {
     await dialog.getByTestId('deck-pieces-build').click();
     await filed;
     await expect.poll(asked).toContain('Build the slide deck from my stack');
+  });
+
+  test('a day of a unit, wrapped up, offers the way back to the unit map', async ({ page, signIn, e2eContext }) => {
+    const prisma = createE2EPrismaClient();
+    let mapId: string;
+    let dayId: string;
+    try {
+      const unit = await prisma.lessonPlanUnit.create({
+        data: { membershipId: e2eContext.teacherMembershipId, organizationId: e2eContext.organizationId, title: 'Fahrenheit 451' },
+        select: { id: true },
+      });
+      const base = { membershipId: e2eContext.teacherMembershipId, organizationId: e2eContext.organizationId, unitId: unit.id };
+      const at = (second: number) => new Date(Date.UTC(2026, 11, 6, 10, 0, second));
+      mapId = (
+        await prisma.lessonPlanConversation.create({
+          data: {
+            ...base,
+            title: 'Fahrenheit 451 unit',
+            unitDay: null,
+            messages: { create: [{ role: 'user', content: 'A unit on Fahrenheit 451.', createdAt: at(0) }, { role: 'assistant', content: 'Here is the arc.', createdAt: at(1) }] },
+          },
+          select: { id: true },
+        })
+      ).id;
+      dayId = (
+        await prisma.lessonPlanConversation.create({
+          data: {
+            ...base,
+            title: 'Day 1 — Into the world of the novel',
+            unitDay: 1,
+            messages: {
+              create: [
+                { role: 'user', content: 'Build day 1 in full.', createdAt: at(2) },
+                { role: 'assistant', content: DAY_ONE_REPLY, createdAt: at(3) },
+                { role: 'user', content: "I'm done for today", createdAt: at(4) },
+                { role: 'assistant', content: "That's a full, rich day one. Enjoy the rest of your day!", createdAt: at(5) },
+              ],
+            },
+          },
+          select: { id: true },
+        })
+      ).id;
+    } finally {
+      await prisma.$disconnect();
+    }
+    await signIn(e2eContext.teacherEmail, TEACHER_PASSWORD);
+    await page.goto(`/app/lesson-planner?c=${dayId}`);
+    const back = page.getByTestId('wrapup-back-to-unit-map');
+    await expect(back).toContainText('Back to the unit map');
+    // Said once: the wrap-up does not offer "I'm done for today" again.
+    await expect(page.getByRole('button', { name: "I'm done for today" })).toHaveCount(0);
+    await back.click();
+    await expect(page).toHaveURL(new RegExp(`c=${mapId}`));
   });
 });

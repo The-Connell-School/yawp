@@ -53,6 +53,7 @@ import {
   Plus,
   Printer,
   Send,
+  CalendarRange,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -139,6 +140,7 @@ import {
   BUILD_FROM_STACK_REQUESTS,
   FOLLOW_ON_SUGGESTIONS,
   FROM_STACK_SUGGESTIONS,
+  isDoneForToday,
   lectureSlidesRequest,
   isBuildFromStackRequest,
   isFileActionSuggestion,
@@ -862,6 +864,15 @@ export default function LessonPlannerRoute() {
   // parts the teacher picked go in the stack first, and the deck is asked for
   // once the stack has them, so the build reads the lesson it is for.
   const sendAfterFiling = useRef<string | null>(null);
+  // A day built from a unit has a way home: the header, and the wrap-up.
+  const goToUnitMap = () => {
+    if (!unitMapConversation) return;
+    const next = new URLSearchParams(searchParams);
+    next.set('c', unitMapConversation);
+    setSearchParams(next);
+  };
+  const dayOfUnit =
+    selectedConversation?.unitDay != null && unitMapConversation ? selectedConversation.unitDay : null;
   function fileThenSend(messageId: string, keys: string[], message: string) {
     if (!keys.length || !conversationId) {
       send(message);
@@ -1388,11 +1399,7 @@ export default function LessonPlannerRoute() {
                 <button
                   type="button"
                   data-testid="back-to-unit-map"
-                  onClick={() => {
-                    const next = new URLSearchParams(searchParams);
-                    next.set('c', unitMapConversation);
-                    setSearchParams(next);
-                  }}
+                  onClick={goToUnitMap}
                   className="text-link underline hover:text-link-hover"
                 >
                   Back to the unit map
@@ -1417,11 +1424,7 @@ export default function LessonPlannerRoute() {
                   <button
                     type="button"
                     data-testid="back-to-unit-map"
-                    onClick={() => {
-                      const next = new URLSearchParams(searchParams);
-                      next.set('c', unitMapConversation);
-                      setSearchParams(next);
-                    }}
+                    onClick={goToUnitMap}
                     className="text-link underline hover:text-link-hover"
                   >
                     Back to the unit map
@@ -1549,6 +1552,8 @@ export default function LessonPlannerRoute() {
                   onKeepAll={keepAll}
                   onSegment={toggleSegmentPieces}
                   onFileThenSend={fileThenSend}
+                  onBackToUnitMap={dayOfUnit !== null ? goToUnitMap : null}
+                  unitDayNumber={dayOfUnit}
                   stackPieces={selectedConversation?.stackPieces ?? {}}
                   teacherClasses={teacherClasses}
                   stackHasPieces={keptCount > 0}
@@ -1934,6 +1939,8 @@ function MessageBubble({
   onKeepAll = null,
   onSegment = null,
   onFileThenSend = null,
+  onBackToUnitMap = null,
+  unitDayNumber = null,
   stackPieces = {},
   daysOn = false,
   daysSourceMessageId = null,
@@ -2015,6 +2022,10 @@ function MessageBubble({
   onSegment?: ((messageId: string, keys: string[], add: boolean) => void) | null;
   /** File these pieces, then send this message once they are in (Dec 6). */
   onFileThenSend?: ((messageId: string, keys: string[], message: string) => void) | null;
+  /** This lesson is a day of a unit: the way back to its map (Dec 6). */
+  onBackToUnitMap?: (() => void) | null;
+  /** Which day of the unit this lesson is. */
+  unitDayNumber?: number | null;
   /** Filed pieces by card token, for "Created in Yawp!" (run 3, item 4). */
   stackPieces?: Record<string, StackPieceRef>;
   disabled: boolean;
@@ -2237,6 +2248,8 @@ function MessageBubble({
     topicSettled: !isOpeningReply,
     planAlreadyWritten: deliveredPlan,
   });
+  // The answer to "I'm done for today" (Kevin, Dec 6).
+  const wrappedUp = isDoneForToday(previousUserText);
   // Library prompt ids never reach a teacher (Brian's run 2, item 21).
   const suggestions = withStandardSuggestions(modelSuggestions.map(hidePromptIds), {
     isOpeningReply,
@@ -2251,6 +2264,7 @@ function MessageBubble({
     offerDone: stackV2,
     stackHasPieces: stackV2 && stackHasPieces,
     offerStarterSwap: stackV2 && offersStarter && !isSwapReply,
+    wrappedUp,
   });
 
   const unitCard =
@@ -2861,6 +2875,21 @@ function MessageBubble({
               </Button>
             ))}
           </div>
+        ) : null}
+        {wrappedUp && isLast && onBackToUnitMap ? (
+          // A day of a unit, wrapped up: the next move is the map (Kevin, Dec 6).
+          <Button
+            type="button"
+            size="sm"
+            variant="outline-primary"
+            className="mt-2 rounded-full"
+            data-testid="wrapup-back-to-unit-map"
+            disabled={disabled}
+            onClick={onBackToUnitMap}
+          >
+            <CalendarRange size={13} className="opacity-70" />
+            {unitDayNumber !== null ? `Day ${unitDayNumber} is done · ` : ''}Back to the unit map
+          </Button>
         ) : null}
         {deckSteps.length && message.id ? (
           <DeckPiecesDialog
