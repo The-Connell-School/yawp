@@ -349,6 +349,46 @@ test.describe.serial('The deck studio', () => {
     expect((await savedDeck(conversationId))?.slides[2]?.question).toBe('Which reason would convince a friend?');
   });
 
+  test('a question back is answered with a tap, and the answer goes with the conversation (Kevin, Dec 6)', async ({ page, signIn, e2eContext }) => {
+    for (const flag of CHAT_FLAGS) await setLessonPlannerReviewFlag(flag, true);
+    const { conversationId, assistantId } = await seedConversation(e2eContext);
+    await signIn(e2eContext.teacherEmail, TEACHER_PASSWORD);
+
+    const asked: Record<string, string>[] = [];
+    await page.route('**/api/domain/lesson-planner/deck-command', async (route) => {
+      const body = route.request().postDataJSON() as Record<string, string>;
+      asked.push(body);
+      const deck = JSON.parse(body.deck!) as SlideDeck;
+      const answer =
+        asked.length === 1
+          ? { reply: 'Themes before the history, or woven into each slide?', applied: false, changes: [], choices: ['Themes first', 'Woven in'] }
+          : {
+              reply: 'Wove a theme into the talk question.',
+              applied: true,
+              deck: { ...deck, slides: deck.slides.map((s, index) => (index === 2 ? { ...s, question: 'What does the river carry besides water?' } : s)) },
+              changes: [{ slide: 3, kind: 'changed', title: 'Class discussion' }],
+            };
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answer) });
+    });
+
+    await page.goto(`/app/lesson-planner/${conversationId}/deck/${assistantId}`);
+    const chat = page.getByTestId('deck-chat');
+    await chat.getByLabel('Ask about the whole deck').fill('Make the deck more of a thematic introduction');
+    await chat.getByRole('button', { name: 'Send' }).click();
+    await expect(chat).toContainText('Themes before the history');
+    await chat.getByTestId('deck-chat-choice').filter({ hasText: 'Woven in' }).click();
+
+    await expect(chat).toContainText('Wove a theme into the talk question.');
+    expect(asked[1]?.line).toBe('Woven in');
+    expect(JSON.parse(asked[1]!.history!)).toEqual([
+      { from: 'teacher', text: 'Make the deck more of a thematic introduction' },
+      { from: 'yawp', text: 'Themes before the history, or woven into each slide?' },
+    ]);
+    // The change jumps to its slide.
+    await chat.getByTestId('deck-chat-change').first().click();
+    await expect(page.getByTestId('deck-studio-slide').getByRole('textbox', { name: 'Question' })).toHaveText('What does the river carry besides water?');
+  });
+
   test('a request Yawp! cannot make says so and leaves the deck alone', async ({ page, signIn, e2eContext }) => {
     for (const flag of CHAT_FLAGS) await setLessonPlannerReviewFlag(flag, true);
     const { conversationId, assistantId } = await seedConversation(e2eContext);

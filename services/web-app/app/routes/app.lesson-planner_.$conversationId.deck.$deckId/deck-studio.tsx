@@ -275,14 +275,16 @@ export function DeckStudio({
             </p>
           ) : null}
 
-          <div className={chat ? 'grid gap-6 lg:grid-cols-[20rem_minmax(0,1fr)_17rem]' : 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]'}>
+          <div className={chat ? 'grid gap-6 lg:grid-cols-[23rem_minmax(0,1fr)_17rem]' : 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]'}>
             {chat ? (
               <DeckChat
                 conversationId={conversationId}
                 deckId={deckId}
                 deck={deck}
+                periodMinutes={periodMinutes}
                 pointing={pointing}
                 onStopPointing={() => setPointing(null)}
+                onShowSlide={(number) => select(Math.max(0, Math.min(number - 1, latest.current.slides.length - 1)))}
                 onApply={(next) => {
                   // Yawp!'s deck comes back without the look it is drawn in.
                   put({ ...next, kit: latest.current.kit });
