@@ -39,6 +39,7 @@ import {
   NO_COMPANION,
   PLANNER_PICKS_COMPANION,
   UNIT_ENDINGS,
+  companionTitle,
   LESSON_MINUTES_MAX,
   LESSON_MINUTES_MIN,
   LESSON_MINUTES_STEP,
@@ -118,6 +119,11 @@ export function LessonIntakeCard({
   const [balance, setBalance] = useState<string | null>(null);
   const [leads, setLeads] = useState<string | null>(null);
   const [companion, setCompanion] = useState<string | null>(null);
+  // Whether there is a companion at all, decided before any title (Kevin, Dec 6):
+  // null until the teacher says, true opens the list, false is "No companion text".
+  const [wantsCompanion, setWantsCompanion] = useState<boolean | null>(null);
+  // "Just build" tapped before the companion was decided: the card says so.
+  const [companionNeeded, setCompanionNeeded] = useState(false);
 
   const steps = [
     asksClasses ? 'classes' : null,
@@ -161,7 +167,8 @@ export function LessonIntakeCard({
     goal: goal !== SOMETHING_ELSE || goalText.trim().length > 0,
     balance: true,
     leads: true,
-    companion: true,
+    // Never left to the planner (Kevin, Dec 6): yes or no, and on yes, which.
+    companion: wantsCompanion === false || (wantsCompanion === true && companion !== null),
   };
   const ready = steps.every((step) => answered[step]);
 
@@ -208,6 +215,18 @@ export function LessonIntakeCard({
   }
 
   function send(justBuild = false) {
+    // A companion is the teacher's call (Kevin, Dec 6): "Just build" fills in
+    // everything else, but not whether there is one.
+    if (justBuild && companionAsk && wantsCompanion === null) {
+      setCompanionNeeded(true);
+      setReached((at) => Math.max(at, steps.indexOf('companion')));
+      return;
+    }
+    if (justBuild && wantsCompanion === true && companion === null) {
+      setCompanion(PLANNER_PICKS_COMPANION);
+      onSend(compose(true).replace(/ No companion text unless I choose one\./, ' You choose a companion text.'));
+      return;
+    }
     // Each length the teacher set is real now, so the next lesson for that
     // class starts there. Fire and forget: the lesson matters more.
     if (asksMinutes) {
@@ -528,25 +547,71 @@ export function LessonIntakeCard({
 
       {showing('companion') && companionAsk ? (
         <fieldset data-testid="intake-companion" className="border-b border-primary/15 px-4 py-3.5">
-          <legend className="sr-only">A companion text?</legend>
-          {stepHead(BookOpen, 'A companion text?')}
-          <div className="flex flex-col gap-1.5">
-            {[...companionAsk.options, PLANNER_PICKS_COMPANION, NO_COMPANION].map((option) => {
-              const on = companion === option;
+          <legend className="sr-only">Do you want a companion text?</legend>
+          {stepHead(BookOpen, 'Do you want a companion text?', false)}
+          {companionNeeded && wantsCompanion === null ? (
+            <p data-testid="intake-companion-needed" className="mb-2 text-xs font-medium text-amber-800 dark:text-amber-300">
+              Say whether you want a companion text first, then Just build.
+            </p>
+          ) : null}
+          <div role="radiogroup" className="grid gap-1.5 sm:grid-cols-2">
+            {[
+              { yes: true, id: 'intake-companion-yes', label: 'Yes, pair it with a text' },
+              { yes: false, id: 'intake-companion-no', label: 'No companion text' },
+            ].map((fork) => {
+              const on = wantsCompanion === fork.yes;
               return (
                 <label
-                  key={option}
+                  key={fork.id}
+                  data-testid={fork.id}
                   className={cn(
-                    'flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition focus-within:ring-2 focus-within:ring-primary',
-                    on ? 'border-primary bg-primary/10 font-medium text-primary' : 'border-border hover:bg-foreground/[0.03]'
+                    'flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm transition focus-within:ring-2 focus-within:ring-primary',
+                    on ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-foreground/[0.03]'
                   )}
                 >
-                  <input type="radio" name="intake-companion" checked={on} disabled={disabled} onChange={() => setCompanion(option)} className="h-4 w-4 accent-primary" />
-                  {option === PLANNER_PICKS_COMPANION ? 'You choose' : option === NO_COMPANION ? 'No companion text' : option}
+                  <input
+                    type="radio"
+                    name="intake-companion-fork"
+                    checked={on}
+                    disabled={disabled}
+                    onChange={() => {
+                      setWantsCompanion(fork.yes);
+                      setCompanion(fork.yes ? null : NO_COMPANION);
+                    }}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+                  />
+                  <span className="min-w-0">
+                    <span className={cn('block', on && 'font-medium')}>{fork.label}</span>
+                    {fork.yes && companionAsk.options.length ? (
+                      // A look at what is on offer, before going down that road.
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                        e.g. {companionAsk.options.map(companionTitle).join(', ')}
+                      </span>
+                    ) : null}
+                  </span>
                 </label>
               );
             })}
           </div>
+          {wantsCompanion ? (
+            <div data-testid="intake-companion-options" className="mt-2 flex flex-col gap-1.5 border-l-2 border-primary/30 pl-3">
+              {[...companionAsk.options, PLANNER_PICKS_COMPANION].map((option) => {
+                const on = companion === option;
+                return (
+                  <label
+                    key={option}
+                    className={cn(
+                      'flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition focus-within:ring-2 focus-within:ring-primary',
+                      on ? 'border-primary bg-primary/10 font-medium text-primary' : 'border-border hover:bg-foreground/[0.03]'
+                    )}
+                  >
+                    <input type="radio" name="intake-companion" checked={on} disabled={disabled} onChange={() => setCompanion(option)} className="h-4 w-4 shrink-0 accent-primary" />
+                    {option === PLANNER_PICKS_COMPANION ? 'You choose' : option}
+                  </label>
+                );
+              })}
+            </div>
+          ) : null}
         </fieldset>
       ) : null}
 

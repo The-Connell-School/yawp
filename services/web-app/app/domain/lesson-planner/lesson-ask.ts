@@ -144,6 +144,16 @@ export const PLANNER_PICKS_COMPANION = '__planner-picks-companion__';
  */
 const MAX_CHOOSE_OPTION_CHARS = 280;
 
+/**
+ * A companion option's title alone, for the preview beside "Yes" (Kevin, Dec
+ * 6): '"London" — William Blake, poem, 1794: …' reads as "London".
+ */
+export function companionTitle(option: string): string {
+  const quoted = /^\s*["“]([^"”]+)["”]/.exec(option);
+  if (quoted) return `“${quoted[1]!.trim()}”`;
+  return option.split(/\s+[—–]\s+|:\s/)[0]!.trim();
+}
+
 function clipOption(text: string): string {
   if (text.length <= MAX_CHOOSE_OPTION_CHARS) return text;
   const cut = text.slice(0, MAX_CHOOSE_OPTION_CHARS);
