@@ -137,8 +137,20 @@ const PURPOSE_KINDS = new Set<LessonAsk['kind']>(['goal', 'balance', 'leads', 'c
 export const NO_COMPANION = '__no-companion__';
 export const PLANNER_PICKS_COMPANION = '__planner-picks-companion__';
 
-/** Long enough for a real option, short enough to read on a radio row. */
-const MAX_CHOOSE_OPTION_CHARS = 140;
+/**
+ * Long enough for a real option, short enough to read on a radio row. It was
+ * 140 and cut mid-word (Kevin, Dec 6: "…and back i"), and the cut text was
+ * what the teacher sent; an over-long option now ends on a whole word.
+ */
+const MAX_CHOOSE_OPTION_CHARS = 280;
+
+function clipOption(text: string): string {
+  if (text.length <= MAX_CHOOSE_OPTION_CHARS) return text;
+  const cut = text.slice(0, MAX_CHOOSE_OPTION_CHARS);
+  const space = cut.lastIndexOf(' ');
+  const whole = space > MAX_CHOOSE_OPTION_CHARS / 2 ? cut.slice(0, space) : cut;
+  return `${whole.replace(/[\s,;:—–-]+$/, '')}…`;
+}
 const MAX_CHOOSE_OPTIONS = 5;
 
 const ASK_BLOCK = new RegExp(
@@ -170,10 +182,7 @@ export function readLessonAsks(content: string): {
       const kind = rawKind?.trim().toLowerCase();
       if (kind === 'choose' || kind === 'goal' || kind === 'companion') {
         // Many lines, one question: every option joins the same ask.
-        const option = line
-          .slice(line.indexOf(':') + 1)
-          .trim()
-          .slice(0, MAX_CHOOSE_OPTION_CHARS);
+        const option = clipOption(line.slice(line.indexOf(':') + 1).trim());
         if (!option) continue;
         type Listed = Extract<LessonAsk, { kind: 'choose' | 'goal' | 'companion' }>;
         let choose: Listed | undefined = asks.find((ask): ask is Listed => ask.kind === kind);

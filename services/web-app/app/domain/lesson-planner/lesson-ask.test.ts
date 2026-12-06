@@ -457,3 +457,22 @@ describe('a companion text is the teacher’s choice (Kevin, Nov 26)', () => {
     expect(companionOnlyOffered('Plan a 50-minute lesson on Macbeth 1.3.', { firstTurn: true })).toBe(false);
   });
 });
+
+describe('readLessonAsks: long options are never cut mid-word (Dec 6)', () => {
+  const bradbury =
+    'Students finish Part 2 able to make and defend a claim about what Bradbury seems to say about conformity, knowledge, or freedom — and back it with evidence from the text';
+
+  test('a goal of about 170 characters arrives whole', () => {
+    const { asks } = readLessonAsks(fenced(`goal: ${bradbury}`));
+    const goal = asks.find((ask) => ask.kind === 'goal');
+    expect(goal?.kind === 'goal' && goal.options[0]).toBe(bradbury);
+  });
+
+  test('an over-long option ends on a whole word with an ellipsis', () => {
+    const long = `${'word '.repeat(80)}end`;
+    const { asks } = readLessonAsks(fenced(`goal: ${long}`));
+    const option = asks[0]?.kind === 'goal' ? asks[0].options[0]! : '';
+    expect(option.length).toBeLessThanOrEqual(281);
+    expect(option.endsWith('word…')).toBe(true);
+  });
+});
