@@ -11,11 +11,18 @@
  * the slide. The fields are still there, under "More options", closed.
  *
  * Saving is the editor's: the same hidden field, the same action.
+ *
+ * Kevin, Dec 6: one Undo and Redo for everything done here (typing, slides
+ * moved or deleted, Yawp!'s changes), with Ctrl/Cmd+Z off the text boxes;
+ * leaving with unsaved changes asks first; the arrows move between slides;
+ * Preview shows the deck full screen as it is now; and under 1400px the slide
+ * gets the room while Ask Yawp! opens as a drawer.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Form, Link } from 'react-router';
-import { ChevronLeft, Loader2, Save } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Form, Link, useBeforeUnload, useBlocker } from 'react-router';
+import { ChevronLeft, Loader2, Play, Redo2, Save, Sparkles, Undo2, X } from 'lucide-react';
 import { Button } from '~/components/ui/button';
+import { UnsavedChangesDialog } from '~/components/unsaved-changes-dialog';
 import { DeckPicturesProvider } from '~/components/lesson-planner/slide-picture';
 import { useActiveTime } from '~/components/lesson-planner/use-active-time';
 import { slideSteps, withSlideFocus } from '~/domain/lesson-planner/context-slides';
@@ -29,11 +36,21 @@ import {
   sourceLabel,
   sourceText,
 } from '~/domain/lesson-planner/deck-on-slide';
+import {
+  emptyDeckHistory,
+  recordDeckStep,
+  redoDeckStep,
+  restoreSlide,
+  undoDeckStep,
+  type DeckHistory,
+} from '~/domain/lesson-planner/deck-history';
 import type { DeckPicture, DeckPictures } from '~/domain/lesson-planner/deck-pictures';
 import type { Slide, SlideDeck } from '~/domain/lesson-planner/slide-deck';
 import { GALLERY_FONTS_HREF, GallerySlideCanvas } from '~/routes/present.$conversationId.$messageId/gallery-slide-canvas';
 import type { KitV4SlideEdit } from '~/routes/present.$conversationId.$messageId/kit-v4-slide-canvas';
+import { cn } from '~/utils/misc';
 import { DeckChat, type DeckPointing } from './deck-chat';
+import { DeckPreview } from './deck-preview';
 import { DeletedSlideToast, SlideFields, SlideRail, uploadSlidePicture } from './editor-parts';
 
 /** A map slide's places as Yawp! found them, so a wrong match shows. */
@@ -52,6 +69,15 @@ function mapNote(slide: Slide): string {
 
 /** How long a deleted slide can still be brought back. */
 const UNDO_MS = 8000;
+
+/** How an edit goes into the studio's history: a step of its own, typing that runs on (`group`), or none. */
+type StepOptions = { label?: string; group?: string } | null;
+
+/** A key that belongs to whatever is being typed in, not to the studio. */
+function isTyping(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return Boolean(target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="dialog"], [role="alertdialog"]'));
+}
 
 export type DeckStudioProps = {
   conversationId: string;
@@ -92,7 +118,15 @@ export function DeckStudio({
   const [selected, setSelected] = useState(0);
   const [addedPictures, setAddedPictures] = useState<DeckPictures>({});
   const [more, setMore] = useState(false);
-  const [undo, setUndo] = useState<{ deck: SlideDeck; title: string } | null>(null);
+  const [undo, setUndo] = useState<{ slide: Slide; index: number; title: string } | null>(null);
+  // One history for everything done here (Kevin, Dec 6). The ref is the truth; the state draws the buttons.
+  const history = useRef<DeckHistory>(emptyDeckHistory());
+  const [, setHistoryShown] = useState<DeckHistory>(history.current);
+  // Drawn again from the deck after an edit that was not typed on the slide itself.
+  const [revision, setRevision] = useState(0);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const saving_ = useRef(false);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The box to put the caret in once the slide is drawn again.
   const [focus, setFocus] = useState<{ source: KitV4Source; select: 'all' | 'end' } | null>(null);
@@ -113,11 +147,32 @@ export function DeckStudio({
   const at = Math.min(selected, deck.slides.length - 1);
   const slide = deck.slides[at]!;
 
-  function put(next: SlideDeck) {
+  function put(next: SlideDeck, step: StepOptions = {}) {
+    const previous = latest.current;
+    if (next === previous) return;
+    if (step) {
+      history.current = recordDeckStep(history.current, previous, { ...step, now: Date.now() });
+      setHistoryShown(history.current);
+    }
     latest.current = next;
     setDeck(next);
+    // Typing on the slide is already on it; anything else is drawn again.
+    if (!step?.group?.startsWith('slide:')) setRevision((value) => value + 1);
   }
-  const change = (edit: (deck: SlideDeck) => SlideDeck) => put(edit(latest.current));
+  const change = (edit: (deck: SlideDeck) => SlideDeck, step: StepOptions = {}) => put(edit(latest.current), step);
+
+  function walk(direction: 'undo' | 'redo') {
+    const moved = (direction === 'undo' ? undoDeckStep : redoDeckStep)(history.current, latest.current);
+    if (!moved) return;
+    history.current = moved.history;
+    setHistoryShown(moved.history);
+    latest.current = moved.deck;
+    setDeck(moved.deck);
+    setRevision((value) => value + 1);
+    setSelected((was) => Math.min(was, moved.deck.slides.length - 1));
+    setPointing(null);
+    setUndo(null);
+  }
 
   function select(index: number) {
     setSelected(index);
@@ -145,7 +200,7 @@ export function DeckStudio({
           return lat === undefined || lon === undefined ? typed : { ...typed, lat, lon, ...(found ? { found } : {}) };
         });
         return { ...current, slides: current.slides.map((old, i) => (i === index ? { ...old, places, view: body.view ?? undefined } : old)) };
-      });
+      }, null);
     } catch {
       // The pin stays where it was; saving finds the places again.
     }
@@ -154,8 +209,8 @@ export function DeckStudio({
   function remove(index: number) {
     const current = latest.current;
     if (current.slides.length <= 1) return;
-    setUndo({ deck: current, title: current.slides[index]!.title });
-    put(deleteSlide(current, index));
+    setUndo({ slide: current.slides[index]!, index, title: current.slides[index]!.title });
+    put(deleteSlide(current, index), { label: 'Delete slide' });
     setSelected((was) => Math.max(0, Math.min(was, current.slides.length - 2)));
     setPointing(null);
     if (undoTimer.current) clearTimeout(undoTimer.current);
@@ -185,17 +240,17 @@ export function DeckStudio({
 
   const edit = useMemo<KitV4SlideEdit>(
     () => ({
-      onText: (source, text) => change((current) => applySlideText(current, at, source, text)),
+      onText: (source, text) => change((current) => applySlideText(current, at, source, text), { group: `slide:${at}:${sourceKey(source)}` }),
       onEnter: (source) => {
         const added = insertSlideListItem(latest.current, at, source);
         if (!added) return;
-        put(added.deck);
+        put(added.deck, { label: 'New line', group: `slide:${at}:list` });
         if (added.focus) setFocus({ source: added.focus, select: 'all' });
       },
       onRemove: (source) => {
         const removed = removeSlideListItem(latest.current, at, source);
         if (!removed) return;
-        put(removed.deck);
+        put(removed.deck, { label: 'Remove line', group: `slide:${at}:list` });
         if (removed.focus) setFocus({ source: removed.focus, select: 'end' });
       },
       onFocus: (source: KitV4Source | null) => {
@@ -222,10 +277,13 @@ export function DeckStudio({
 
   function withPicture(added: DeckPicture) {
     setAddedPictures((current) => ({ ...current, [added.id]: added }));
-    change((current) => ({
-      ...current,
-      slides: current.slides.map((entry, index) => (index === at ? withSlidePicture(entry, added.id) : entry)),
-    }));
+    change(
+      (current) => ({
+        ...current,
+        slides: current.slides.map((entry, index) => (index === at ? withSlidePicture(entry, added.id) : entry)),
+      }),
+      { label: 'Picture' }
+    );
   }
 
   async function swapPicture(file: File) {
@@ -239,35 +297,138 @@ export function DeckStudio({
   }
 
   const steps = slideSteps(slide);
-  const patch = (fields: Partial<Slide>) => change((current) => updateSlide(current, at, fields));
+  const patch = (fields: Partial<Slide>, group = `fields:${at}`) => change((current) => updateSlide(current, at, fields), { group });
+
+  // Leaving with unsaved changes asks first (Kevin, Dec 6); saving does not.
+  const dirty = useMemo(() => JSON.stringify(deck) !== JSON.stringify(loaded), [deck, loaded]);
+  const dirtyNow = useRef(dirty);
+  dirtyNow.current = dirty;
+  useEffect(() => {
+    // A save that came back with a reason is not leaving.
+    if (!saving) saving_.current = false;
+  }, [saving, error]);
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      dirty && !saving_.current && currentLocation.pathname + currentLocation.search !== nextLocation.pathname + nextLocation.search
+  );
+  useBeforeUnload(
+    useCallback((event: BeforeUnloadEvent) => {
+      if (!dirtyNow.current || saving_.current) return;
+      event.preventDefault();
+      event.returnValue = '';
+    }, [])
+  );
+
+  // The studio's keys, when nothing is being typed in: Undo, Redo, and the arrows between slides.
+  const keys = useRef({ walk, select, at, count: deck.slides.length, chatOpen });
+  keys.current = { walk, select, at, count: deck.slides.length, chatOpen };
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const now = keys.current;
+      if (event.key === 'Escape' && now.chatOpen && !(event.target instanceof HTMLElement && event.target.closest('[role="alertdialog"]'))) {
+        setChatOpen(false);
+        return;
+      }
+      if (event.defaultPrevented || isTyping(event.target)) return;
+      const mod = event.metaKey || event.ctrlKey;
+      if (mod && !event.altKey && (event.key === 'z' || event.key === 'Z')) {
+        event.preventDefault();
+        now.walk(event.shiftKey ? 'redo' : 'undo');
+      } else if (mod && !event.altKey && event.key === 'y') {
+        event.preventDefault();
+        now.walk('redo');
+      } else if (!mod && !event.altKey && !event.shiftKey && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+        event.preventDefault();
+        now.select(Math.max(0, Math.min(now.at + (event.key === 'ArrowRight' ? 1 : -1), now.count - 1)));
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   return (
     <DeckPicturesProvider pictures={{ ...pictures, ...addedPictures }}>
       <section data-testid="deck-studio" className="h-full w-full overflow-y-auto">
         <link rel="stylesheet" href={GALLERY_FONTS_HREF} />
-        <Form method="post" className="mx-auto w-full max-w-[96rem] px-4 py-6">
+        <Form
+          method="post"
+          className="mx-auto w-full max-w-[96rem] px-4 py-6"
+          onSubmit={() => {
+            saving_.current = true;
+          }}
+        >
           <input type="hidden" name="deck" value={JSON.stringify(deck)} />
-          <div className="mb-5 flex flex-wrap items-center gap-3">
+          <div className="mb-5 flex flex-wrap items-center gap-2 sm:gap-3">
             <Button variant="outline" size="sm" asChild>
-              <Link to={returnTo}>
+              <Link to={returnTo} aria-label="Back without saving">
                 <ChevronLeft size={16} className="mr-1" />
-                Back without saving
+                <span className="sm:hidden">Back</span>
+                <span className="hidden sm:inline">Back without saving</span>
               </Link>
             </Button>
-            <label className="flex min-w-0 flex-1 items-center gap-2">
-              <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Deck title</span>
+            {/* On a phone the title takes its own line under the buttons. */}
+            <label className="order-last flex w-full min-w-0 items-center gap-2 sm:order-none sm:w-auto sm:flex-1">
+              <span className="sr-only shrink-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:not-sr-only">Deck title</span>
               <input
                 value={deck.title}
                 maxLength={90}
-                onChange={(event) => change((current) => ({ ...current, title: event.target.value }))}
+                onChange={(event) => change((current) => ({ ...current, title: event.target.value }), { group: 'title' })}
                 className="min-w-0 max-w-xl flex-1 rounded-lg border bg-background px-3 py-1.5 text-sm font-medium"
               />
             </label>
-            <p className="hidden text-sm text-muted-foreground xl:block">{lessonTitle}</p>
-            <Button type="submit" size="sm" data-testid="deck-editor-save" disabled={saving}>
-              <Save size={15} className="mr-1.5" />
-              Save deck
-            </Button>
+            <p className="hidden text-sm text-muted-foreground 2xl:block">{lessonTitle}</p>
+            <div className="ml-auto flex flex-wrap items-center gap-1.5">
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-8 w-8 p-0"
+                data-testid="deck-studio-undo"
+                aria-label={history.current.past.length ? `Undo: ${history.current.past.at(-1)!.label.toLowerCase()}` : 'Undo'}
+                title="Undo (Ctrl/⌘+Z)"
+                disabled={!history.current.past.length}
+                onClick={() => walk('undo')}
+              >
+                <Undo2 size={16} aria-hidden />
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-8 w-8 p-0"
+                data-testid="deck-studio-redo"
+                aria-label="Redo"
+                title="Redo (Ctrl/⌘+Shift+Z)"
+                disabled={!history.current.future.length}
+                onClick={() => walk('redo')}
+              >
+                <Redo2 size={16} aria-hidden />
+              </Button>
+              <Button type="button" size="sm" variant="outline" data-testid="deck-studio-preview" aria-label="Preview" onClick={() => setPreview(true)}>
+                <Play size={14} aria-hidden />
+                <span className="hidden sm:inline">Preview</span>
+              </Button>
+              {chat ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={pointing ? 'default' : 'outline'}
+                  data-testid="deck-chat-toggle"
+                  aria-expanded={chatOpen}
+                  aria-label={pointing ? 'Ask Yawp! about this part' : 'Ask Yawp!'}
+                  className="min-[1400px]:hidden"
+                  onClick={() => setChatOpen((open) => !open)}
+                >
+                  <Sparkles size={14} aria-hidden />
+                  <span className="hidden sm:inline">{pointing ? 'Ask about this part' : 'Ask Yawp!'}</span>
+                </Button>
+              ) : null}
+              <Button type="submit" size="sm" data-testid="deck-editor-save" disabled={saving}>
+                <Save size={15} className="mr-1.5" />
+                <span className="sm:hidden">Save</span>
+                <span className="hidden sm:inline">Save deck</span>
+              </Button>
+            </div>
           </div>
           {error ? (
             <p role="alert" className="mb-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -275,8 +436,28 @@ export function DeckStudio({
             </p>
           ) : null}
 
-          <div className={chat ? 'grid gap-6 lg:grid-cols-[23rem_minmax(0,1fr)_17rem]' : 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]'}>
+          <div
+            className={
+              chat
+                ? // The slide always has the room: the chat sits beside it only on a wide screen.
+                  'grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] min-[1400px]:grid-cols-[23rem_minmax(0,1fr)_17rem]'
+                : 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]'
+            }
+          >
             {chat ? (
+              <div
+                data-testid="deck-chat-panel"
+                className={cn(
+                  chatOpen ? 'fixed inset-y-0 right-0 z-40 flex w-full max-w-[26rem] flex-col gap-2 border-l bg-background p-3 shadow-2xl' : 'hidden',
+                  'min-[1400px]:static min-[1400px]:z-auto min-[1400px]:flex min-[1400px]:w-auto min-[1400px]:max-w-none min-[1400px]:border-0 min-[1400px]:bg-transparent min-[1400px]:p-0 min-[1400px]:shadow-none'
+                )}
+              >
+                <div className="flex justify-end min-[1400px]:hidden">
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setChatOpen(false)}>
+                    <X size={14} aria-hidden />
+                    Close
+                  </Button>
+                </div>
               <DeckChat
                 conversationId={conversationId}
                 deckId={deckId}
@@ -287,19 +468,20 @@ export function DeckStudio({
                 onShowSlide={(number) => select(Math.max(0, Math.min(number - 1, latest.current.slides.length - 1)))}
                 onApply={(next) => {
                   // Yawp!'s deck comes back without the look it is drawn in.
-                  put({ ...next, kit: latest.current.kit });
+                  put({ ...next, kit: latest.current.kit }, { label: 'Yawp!’s change' });
                   setSelected((was) => Math.min(was, next.slides.length - 1));
                 }}
                 onRestore={(before) => {
-                  put(before);
+                  put({ ...before, kit: latest.current.kit }, { label: 'Undo Yawp!’s change' });
                   setSelected((was) => Math.min(was, before.slides.length - 1));
                 }}
               />
+              </div>
             ) : null}
 
             <div className="flex min-w-0 flex-col gap-4">
               <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
-                <strong className="font-semibold">
+                <strong data-testid="deck-studio-position" className="font-semibold">
                   Slide {at + 1} of {deck.slides.length}
                 </strong>
                 <span className="text-muted-foreground">
@@ -335,7 +517,7 @@ export function DeckStudio({
               ) : null}
 
               <div ref={stage} data-testid="deck-studio-slide" className="aspect-[16/9] w-full overflow-hidden rounded-xl shadow-sm ring-1 ring-black/5">
-                <GallerySlideCanvas key={at} deck={withSlideFocus(deck, at, step)} index={at} edit={edit} />
+                <GallerySlideCanvas key={`${at}:${revision}`} deck={withSlideFocus(deck, at, step)} index={at} edit={edit} />
               </div>
               <input
                 ref={fileInput}
@@ -361,7 +543,7 @@ export function DeckStudio({
                     aria-label="Notes for you"
                     value={slide.speakerNotes}
                     rows={3}
-                    onChange={(event) => patch({ speakerNotes: event.target.value })}
+                    onChange={(event) => patch({ speakerNotes: event.target.value }, `notes:${at}`)}
                     className="w-full rounded-md border bg-background px-2 py-1.5 text-sm"
                   />
                 </label>
@@ -373,7 +555,7 @@ export function DeckStudio({
                     min={0}
                     max={60}
                     value={slide.minutes ?? ''}
-                    onChange={(event) => patch({ minutes: event.target.value === '' ? undefined : Number(event.target.value) })}
+                    onChange={(event) => patch({ minutes: event.target.value === '' ? undefined : Number(event.target.value) }, `minutes:${at}`)}
                     className="w-full rounded-md border bg-background px-2 py-1.5 text-sm"
                   />
                 </label>
@@ -394,15 +576,18 @@ export function DeckStudio({
                     <SlideFields
                       slide={slide}
                       gallery
-                      edit={patch}
+                      edit={(fields) => patch(fields)}
                       conversationId={conversationId}
                       pictureUploads={pictureUploads}
                       onPicture={withPicture}
                       onRemovePicture={() =>
-                        change((current) => ({
-                          ...current,
-                          slides: current.slides.map((entry, index) => (index === at ? withoutSlidePicture(entry) : entry)),
-                        }))
+                        change(
+                          (current) => ({
+                            ...current,
+                            slides: current.slides.map((entry, index) => (index === at ? withoutSlidePicture(entry) : entry)),
+                          }),
+                          { label: 'Remove picture' }
+                        )
                       }
                       omit={['minutes', 'notes']}
                     />
@@ -411,7 +596,15 @@ export function DeckStudio({
               </details>
             </div>
 
-            <SlideRail deck={deck} at={at} periodMinutes={periodMinutes} gallery setDeck={put} setSelected={select} remove={remove} />
+            <SlideRail
+              deck={deck}
+              at={at}
+              periodMinutes={periodMinutes}
+              gallery
+              setDeck={(next) => put(next, { label: 'Move or copy a slide' })}
+              setSelected={select}
+              remove={remove}
+            />
           </div>
         </Form>
 
@@ -419,11 +612,28 @@ export function DeckStudio({
           <DeletedSlideToast
             title={undo.title}
             onUndo={() => {
-              put(undo.deck);
+              // Back where it was, into the deck as it is now: what was typed since stays.
+              put(restoreSlide(latest.current, undo.index, undo.slide), { label: 'Put back a slide' });
+              setSelected(Math.min(undo.index, latest.current.slides.length - 1));
               setUndo(null);
             }}
           />
         ) : null}
+        {preview ? (
+          <DeckPreview
+            deck={deck}
+            start={at}
+            onClose={(index) => {
+              setPreview(false);
+              select(index);
+            }}
+          />
+        ) : null}
+        <UnsavedChangesDialog
+          open={blocker.state === 'blocked'}
+          onContinueEditing={() => blocker.reset?.()}
+          onDiscard={() => blocker.proceed?.()}
+        />
       </section>
     </DeckPicturesProvider>
   );

@@ -87,6 +87,8 @@ async function retype(page: Page, box: ReturnType<Page['getByRole']>, words: str
 }
 
 test.describe.serial('The deck studio', () => {
+  // Wide enough for the chat beside the slide; the narrower layouts have their own tests below.
+  test.use({ viewport: { width: 1440, height: 900 } });
   test.afterEach(async ({ e2eContext }) => {
     for (const flag of CHAT_FLAGS) await setLessonPlannerReviewFlag(flag, false);
     await clearLessonPlans(e2eContext.teacherMembershipId);
@@ -402,5 +404,149 @@ test.describe.serial('The deck studio', () => {
     await chat.getByRole('button', { name: 'Send' }).click();
     await expect(chat.getByRole('alert')).toContainText('Try again in a few minutes');
     await expect(page.getByTestId('deck-editor-slide')).toHaveCount(4);
+  });
+
+  test('under 1400px the slide gets the room, and Ask Yawp! opens as a drawer (Kevin, Dec 6)', async ({ page, signIn, e2eContext }) => {
+    for (const flag of CHAT_FLAGS) await setLessonPlannerReviewFlag(flag, true);
+    const { conversationId, assistantId } = await seedConversation(e2eContext);
+    await signIn(e2eContext.teacherEmail, TEACHER_PASSWORD);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`/app/lesson-planner/${conversationId}/deck/${assistantId}`);
+
+    const slide = page.getByTestId('deck-studio-slide');
+    await expect(page.getByTestId('deck-chat')).toBeHidden();
+    const slideWidth = (await slide.boundingBox())!.width;
+    const thumbWidth = (await page.getByTestId('deck-editor-slide').first().boundingBox())!.width;
+    expect(slideWidth).toBeGreaterThan(thumbWidth * 2);
+
+    await page.getByTestId('deck-chat-toggle').click();
+    await expect(page.getByTestId('deck-chat')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('deck-chat')).toBeHidden();
+  });
+
+  test('on a phone the header fits and the slide comes first (Kevin, Dec 6)', async ({ page, signIn, e2eContext }) => {
+    for (const flag of CHAT_FLAGS) await setLessonPlannerReviewFlag(flag, true);
+    const { conversationId, assistantId } = await seedConversation(e2eContext);
+    await signIn(e2eContext.teacherEmail, TEACHER_PASSWORD);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/app/lesson-planner/${conversationId}/deck/${assistantId}`);
+
+    const title = page.getByRole('textbox', { name: 'Deck title' });
+    const save = page.getByTestId('deck-editor-save');
+    const titleBox = (await title.boundingBox())!;
+    const saveBox = (await save.boundingBox())!;
+    // Not under the Save button, and inside the screen.
+    expect(titleBox.y >= saveBox.y + saveBox.height || titleBox.x + titleBox.width <= saveBox.x).toBe(true);
+    expect(titleBox.x + titleBox.width).toBeLessThanOrEqual(390);
+    const slideTop = (await page.getByTestId('deck-studio-slide').boundingBox())!.y;
+    const railTop = (await page.getByTestId('deck-editor-slides').boundingBox())!.y;
+    expect(slideTop).toBeLessThan(railTop);
+    await expect(page.getByTestId('deck-chat')).toBeHidden();
+  });
+
+  test('leaving with unsaved changes asks first; saving does not (Kevin, Dec 6)', async ({ page, signIn, e2eContext }) => {
+    for (const flag of STUDIO_FLAGS) await setLessonPlannerReviewFlag(flag, true);
+    const { conversationId, assistantId } = await seedConversation(e2eContext);
+    await signIn(e2eContext.teacherEmail, TEACHER_PASSWORD);
+    await page.goto(`/app/lesson-planner/${conversationId}/deck/${assistantId}`);
+
+    // Nothing changed: Back just goes.
+    await page.getByRole('link', { name: 'Back without saving' }).click();
+    await expect(page).toHaveURL(new RegExp(`/app/lesson-planner\\?c=${conversationId}`));
+    await page.goto(`/app/lesson-planner/${conversationId}/deck/${assistantId}`);
+
+    await page.getByRole('textbox', { name: 'Deck title' }).fill('Body Paragraphs, revised');
+    await page.getByRole('link', { name: 'Back without saving' }).click();
+    const ask = page.getByRole('alertdialog');
+    await expect(ask).toContainText('Unsaved changes');
+    await ask.getByRole('button', { name: 'Go back' }).click();
+    await expect(page.getByTestId('deck-studio')).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Deck title' })).toHaveValue('Body Paragraphs, revised');
+
+    await page.getByTestId('deck-editor-save').click();
+    await expect(page).toHaveURL(new RegExp(`/app/lesson-planner\\?c=${conversationId}`));
+    expect((await savedDeck(conversationId))?.title).toBe('Body Paragraphs, revised');
+  });
+
+  test('arrow keys move between slides, in the rail and on the page (Kevin, Dec 6)', async ({ page, signIn, e2eContext }) => {
+    for (const flag of STUDIO_FLAGS) await setLessonPlannerReviewFlag(flag, true);
+    const { conversationId, assistantId } = await seedConversation(e2eContext);
+    await signIn(e2eContext.teacherEmail, TEACHER_PASSWORD);
+    await page.goto(`/app/lesson-planner/${conversationId}/deck/${assistantId}`);
+
+    const where = page.getByTestId('deck-studio-position');
+    await page.getByRole('button', { name: /^Slide 1:/ }).click();
+    await page.keyboard.press('ArrowDown');
+    await expect(where).toHaveText('Slide 2 of 4');
+    await expect(page.getByRole('button', { name: /^Slide 2:/ })).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(where).toHaveText('Slide 1 of 4');
+    // Off the rail, with no box being typed in: left and right.
+    await page.locator('body').click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect(where).toHaveText('Slide 3 of 4');
+    // Typing in a box: the arrows are the caret's.
+    await page.getByRole('textbox', { name: 'Deck title' }).click();
+    await page.keyboard.press('ArrowLeft');
+    await expect(where).toHaveText('Slide 3 of 4');
+  });
+
+  test('Preview shows the deck as it is now, unsaved edits and all (Kevin, Dec 6)', async ({ page, signIn, e2eContext }) => {
+    for (const flag of STUDIO_FLAGS) await setLessonPlannerReviewFlag(flag, true);
+    const { conversationId, assistantId } = await seedConversation(e2eContext);
+    await signIn(e2eContext.teacherEmail, TEACHER_PASSWORD);
+    await page.goto(`/app/lesson-planner/${conversationId}/deck/${assistantId}`);
+
+    await page.getByRole('button', { name: /^Slide 3:/ }).click();
+    await retype(page, page.getByTestId('deck-studio-slide').getByRole('textbox', { name: 'Question' }), 'Which reason would you defend?');
+    await page.getByTestId('deck-studio-preview').click();
+    const preview = page.getByTestId('deck-preview');
+    await expect(preview).toContainText('Slide 3 of 4');
+    await expect(preview).toContainText('Which reason would you defend?');
+    await page.keyboard.press('ArrowRight');
+    await expect(preview).toContainText('Slide 4 of 4');
+    await page.keyboard.press('Escape');
+    await expect(preview).toHaveCount(0);
+  });
+
+  test('one Undo for the studio: typing, a deleted slide, a moved slide, with Ctrl+Z off the boxes (Kevin, Dec 6)', async ({ page, signIn, e2eContext }) => {
+    for (const flag of STUDIO_FLAGS) await setLessonPlannerReviewFlag(flag, true);
+    const { conversationId, assistantId } = await seedConversation(e2eContext);
+    await signIn(e2eContext.teacherEmail, TEACHER_PASSWORD);
+    await page.goto(`/app/lesson-planner/${conversationId}/deck/${assistantId}`);
+
+    const undo = page.getByTestId('deck-studio-undo');
+    const redo = page.getByTestId('deck-studio-redo');
+    await expect(undo).toBeDisabled();
+    await page.getByRole('textbox', { name: 'Deck title' }).fill('A new title');
+    await page.getByRole('button', { name: 'Delete slide 2' }).click();
+    await expect(page.getByTestId('deck-editor-slide')).toHaveCount(3);
+
+    await undo.click();
+    await expect(page.getByTestId('deck-editor-slide')).toHaveCount(4);
+    await expect(page.getByRole('textbox', { name: 'Deck title' })).toHaveValue('A new title');
+    await redo.click();
+    await expect(page.getByTestId('deck-editor-slide')).toHaveCount(3);
+
+    await page.locator('body').click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press('ControlOrMeta+z');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(page.getByTestId('deck-editor-slide')).toHaveCount(4);
+    await expect(page.getByRole('textbox', { name: 'Deck title' })).toHaveValue('Body Paragraphs');
+  });
+
+  test('the delete toast puts the slide back where it was, keeping what was typed since (Kevin, Dec 6)', async ({ page, signIn, e2eContext }) => {
+    for (const flag of STUDIO_FLAGS) await setLessonPlannerReviewFlag(flag, true);
+    const { conversationId, assistantId } = await seedConversation(e2eContext);
+    await signIn(e2eContext.teacherEmail, TEACHER_PASSWORD);
+    await page.goto(`/app/lesson-planner/${conversationId}/deck/${assistantId}`);
+
+    await page.getByRole('button', { name: 'Delete slide 2' }).click();
+    await page.getByRole('textbox', { name: 'Deck title' }).fill('Typed after the delete');
+    await page.getByTestId('deck-editor-undo').getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByRole('button', { name: /^Slide 2: Draft your topic sentence/ })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Deck title' })).toHaveValue('Typed after the delete');
   });
 });

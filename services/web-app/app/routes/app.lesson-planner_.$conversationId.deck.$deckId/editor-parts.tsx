@@ -115,9 +115,20 @@ export function SlideRail({
               >
                 <button
                   type="button"
+                  data-rail-slide
                   onClick={() => setSelected(index)}
-                  className="block w-full text-left"
+                  onKeyDown={(event) => {
+                    // Up and down the rail with the arrows (Kevin, Dec 6), the focus going with the slide.
+                    const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 0;
+                    if (!step || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+                    event.preventDefault();
+                    const next = Math.max(0, Math.min(index + step, deck.slides.length - 1));
+                    setSelected(next);
+                    event.currentTarget.closest('ol')?.querySelectorAll<HTMLElement>('[data-rail-slide]')[next]?.focus();
+                  }}
+                  className="block w-full rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   aria-label={`Slide ${index + 1}: ${item.title}`}
+                  aria-current={index === at ? 'true' : undefined}
                 >
                   <div className="pointer-events-none overflow-hidden rounded border">
                     {gallery ? (
