@@ -25,7 +25,14 @@ import {
   MessageCircle,
   PanelLeft,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, startTransition } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  startTransition,
+} from 'react';
 import { GeneralErrorBoundary } from '~/components/error-boundary';
 import { SaveStatusIndicator } from '~/components/save-status-indicator';
 import { Badge } from '~/components/ui/badge';
@@ -60,7 +67,10 @@ import {
 } from '~/components/ui/popover';
 import { useDeferredBreakpoint } from './hooks/use-deferred-breakpoint';
 import { useDeferredLocalStorage } from './hooks/use-deferred-local-storage';
-import { scheduleAfterHydration } from '~/utils/schedule-after-hydration';
+import {
+  scheduleAfterHydration,
+  useAfterHydration,
+} from '~/utils/schedule-after-hydration';
 import { clearRadixScrollLockCleanup } from '~/utils/radix-scroll-lock-cleanup';
 import { useUser } from '~/hooks/useUser';
 import { Comments } from './comments';
@@ -223,10 +233,7 @@ export function DocumentEditorV2Page() {
   const submissionUnsubmitFetcher = useFetcher();
   const navigate = useNavigate();
   const breakpoint = useDeferredBreakpoint();
-  const [uiMounted, setUiMounted] = useState(false);
-  useEffect(() => {
-    scheduleAfterHydration(() => setUiMounted(true));
-  }, []);
+  const hydrated = useAfterHydration();
   const [searchParams, setSearchParams] = useSearchParams();
   const v2Capture = data.v2CaptureAllowed
     ? parseDocumentEditorV2Capture(searchParams.get('v2Capture'))
@@ -278,7 +285,7 @@ export function DocumentEditorV2Page() {
     };
   }, []);
   const isMobile =
-    uiMounted && ['base', 'sm', 'md'].includes(breakpoint ?? '');
+    hydrated && ['base', 'sm', 'md'].includes(breakpoint ?? '');
   const [pageWidth, setPageWidth] = useDeferredLocalStorage<PageWidthMode>(
     `doc-${data.doc.id}-page-width`,
     'fit'
@@ -333,13 +340,15 @@ export function DocumentEditorV2Page() {
     data.isTeacherAssignmentPreview && user.id === data.doc.membership.userId
   );
   useEffect(() => {
-    if (!uiMounted) return;
+    if (!hydrated) return;
     if (!isViewingAsTeacher || isOwnTeacherPreview) return;
-    startTransition(() => {
-      setDesktopCommentsOpen(true);
+    scheduleAfterHydration(() => {
+      startTransition(() => {
+        setDesktopCommentsOpen(true);
+      });
     });
   }, [
-    uiMounted,
+    hydrated,
     isViewingAsTeacher,
     isOwnTeacherPreview,
     setDesktopCommentsOpen,
@@ -792,7 +801,7 @@ export function DocumentEditorV2Page() {
                     className="doc-editor-panel-btn"
                     aria-label="Tutor"
                     title="Tutor"
-                    aria-pressed={uiMounted ? desktopTutorOpen : true}
+                    aria-pressed={hydrated ? desktopTutorOpen : true}
                     onClick={() => setDesktopTutorOpen((open) => !open)}
                   >
                     <PanelLeft className="h-4 w-4" />
@@ -803,7 +812,7 @@ export function DocumentEditorV2Page() {
                   className="doc-editor-panel-btn"
                   aria-label="Comments"
                   title="Comments"
-                  aria-pressed={uiMounted ? desktopCommentsOpen : false}
+                  aria-pressed={hydrated ? desktopCommentsOpen : false}
                   onClick={() => setDesktopCommentsOpen((open) => !open)}
                 >
                   <MessageCircle className="h-4 w-4" />

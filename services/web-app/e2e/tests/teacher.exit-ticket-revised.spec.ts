@@ -27,12 +27,37 @@ async function openNewExitTicket(
   await page.getByRole('checkbox', { name: /Grade 9th/ }).check();
 }
 
-async function storedTicket(title: string) {
+async function assignmentIdFromSuccessPanel(
+  page: import('@playwright/test').Page
+) {
+  const share = page.getByTestId('assignment-created-share-url');
+  await expect(share).toBeVisible({ timeout: 15_000 });
+  const url = await share.inputValue();
+  const match = url.match(/\/assignments\/([^/?]+)/);
+  expect(match?.[1], `Share URL did not include an assignment id: ${url}`).toBeTruthy();
+  return match![1]!;
+}
+
+async function storedTicket(
+  page: import('@playwright/test').Page,
+  title: string
+) {
+  const assignmentId = await assignmentIdFromSuccessPanel(page);
   const prisma = createE2EPrismaClient();
   try {
-    return await prisma.assignment.findFirstOrThrow({
-      where: { title },
-      orderBy: { createdAt: 'desc' },
+    await expect
+      .poll(
+        async () =>
+          prisma.assignment.findUnique({
+            where: { id: assignmentId },
+            select: { id: true, title: true },
+          }),
+        { timeout: 15_000 }
+      )
+      .toMatchObject({ id: assignmentId, title });
+
+    return await prisma.assignment.findUniqueOrThrow({
+      where: { id: assignmentId },
       select: {
         id: true,
         prompt: true,
@@ -40,6 +65,7 @@ async function storedTicket(title: string) {
         submitForGrade: true,
         pointValue: true,
         tutorEnabled: true,
+        title: true,
       },
     });
   } finally {
@@ -78,13 +104,16 @@ test.describe.serial('Exit tickets, grading v2 builder', () => {
     await sheet.getByRole('checkbox', { name: 'Grade this ticket' }).check();
     await expect(sheet.getByLabel('How many points?')).toHaveValue('5');
 
-    await sheet.getByLabel('Title (optional)').fill(REFLECTION_TITLE);
+    await sheet.getByLabel('Title', { exact: true }).fill(REFLECTION_TITLE);
     await sheet.getByRole('button', { name: /Create Assignment/i }).click();
     await expect(
       page.getByRole('heading', { name: 'New Assignment' })
     ).toHaveCount(0);
 
-    const stored = await storedTicket(REFLECTION_TITLE);
+    await expect(page.getByTestId('assignment-created-success')).toBeVisible({
+      timeout: 15_000,
+    });
+    const stored = await storedTicket(page, REFLECTION_TITLE);
     expect(stored.submitForGrade).toBe(true);
     expect(stored.pointValue).toBe(5);
     expect(stored.exitTicketConfigJson).toMatchObject({
@@ -114,15 +143,16 @@ test.describe.serial('Exit tickets, grading v2 builder', () => {
     await sheet
       .locator('#assignment-create-exit-ticket-correct-answer')
       .fill(CHECK_ANSWER);
+    await expect(create).toBeDisabled();
+    await sheet.getByLabel('Title', { exact: true }).fill(CHECK_TITLE);
     await expect(create).toBeEnabled();
-    await sheet.getByLabel('Title (optional)').fill(CHECK_TITLE);
     await create.click();
     // Wait for the create to land before reading the row (the read raced it).
     await expect(page.getByTestId('assignment-created-success')).toBeVisible({
       timeout: 15_000,
     });
 
-    const stored = await storedTicket(CHECK_TITLE);
+    const stored = await storedTicket(page, CHECK_TITLE);
     expect(stored.prompt).toContain(CHECK_QUESTION);
     expect(stored.exitTicketConfigJson).toMatchObject({
       promptVersion: 3,

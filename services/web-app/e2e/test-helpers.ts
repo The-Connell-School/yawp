@@ -704,6 +704,16 @@ async function isClassDocumentsTableVisible(page: Page) {
     .catch(() => false);
 }
 
+/** Required title on exit-ticket create sheet (`titleRequired` on assignment-type entry). */
+export function exitTicketCreateTitleInput(container: Page | Locator) {
+  return container.getByLabel('Title', { exact: true });
+}
+
+/** Optional title when editing an existing assignment (`titleRequired` is off). */
+export function exitTicketEditTitleInput(container: Locator) {
+  return container.getByLabel('Title (optional)');
+}
+
 /** Exit ticket assignment detail opens the creation sheet, not the edit route. */
 export async function expectExitTicketEditSheetReady(
   page: Page,
@@ -714,7 +724,7 @@ export async function expectExitTicketEditSheetReady(
   await expect(
     sheet.getByRole('heading', { name: /Edit Assignment/i })
   ).toBeVisible({ timeout: timeoutMs });
-  await expect(sheet.getByLabel('Title (optional)')).toBeVisible({
+  await expect(exitTicketEditTitleInput(sheet)).toBeVisible({
     timeout: timeoutMs,
   });
 }

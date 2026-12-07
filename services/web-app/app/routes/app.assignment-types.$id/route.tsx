@@ -1415,7 +1415,7 @@ export default function AppAssignmentTypesIdRoute() {
                   teacherClasses={assignmentSheetClasses}
                   fixedClassId={initialApHistoryClassId}
                   initialPrompt={exitTicketInitialPrompt}
-                  titleRequired={showThesisLibrary}
+                  titleRequired
                   teachingLocked={creationLocked}
                   {...exitTicketSheetPropsFromPrefill(plannedExitTicket)}
                 />
