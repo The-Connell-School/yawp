@@ -38,6 +38,8 @@ type HydratedContent = {
   html: string;
   text: string;
   source: 'server' | 'local' | 'snapshot';
+  /** The document this content belongs to. */
+  docId: string;
 };
 
 export function EditorLoadingShell() {
@@ -83,20 +85,27 @@ export function DocumentEditor({
   submissionViewBanner,
   snapshotContent = null,
 }: Props) {
-  const [hydrated, setHydrated] = useState<HydratedContent | null>(() =>
+  const [hydratedState, setHydrated] = useState<HydratedContent | null>(() =>
     snapshotContent
       ? {
           html: snapshotContent.html,
           text: snapshotContent.text,
           source: 'snapshot',
+          docId,
         }
       : null
   );
+  // When a teacher moves to the next student, docId changes before the new
+  // content is hydrated. Never hand the previous student's essay to an editor
+  // that saves under the new student's docId: show the loading state until
+  // content for this exact document is ready.
+  const hydrated = hydratedState?.docId === docId ? hydratedState : null;
 
   useEffect(() => {
     if (snapshotContent) {
       scheduleAfterHydration(() => {
         setHydrated({
+          docId,
           html: snapshotContent.html,
           text: snapshotContent.text,
           source: 'snapshot',
@@ -107,6 +116,7 @@ export function DocumentEditor({
     if (teacherCommenting) {
       scheduleAfterHydration(() => {
         setHydrated({
+          docId,
           html: serverHtml,
           text: serverText,
           source: 'server',
@@ -122,9 +132,15 @@ export function DocumentEditor({
         scheduleAfterHydration(() => {
           if (cancelled) return;
           if (entry && entry.updatedAt > new Date(serverUpdatedAt).getTime()) {
-            setHydrated({ html: entry.html, text: entry.text, source: 'local' });
+            setHydrated({
+              docId,
+              html: entry.html,
+              text: entry.text,
+              source: 'local',
+            });
           } else {
             setHydrated({
+              docId,
               html: serverHtml,
               text: serverText,
               source: 'server',
@@ -136,7 +152,12 @@ export function DocumentEditor({
         if (!cancelled) {
           scheduleAfterHydration(() => {
             if (cancelled) return;
-            setHydrated({ html: serverHtml, text: serverText, source: 'server' });
+            setHydrated({
+              docId,
+              html: serverHtml,
+              text: serverText,
+              source: 'server',
+            });
           });
         }
       });
@@ -162,7 +183,7 @@ export function DocumentEditor({
           <Editor
             key={
               hydrated.source === 'snapshot'
-                ? `snapshot-${hydrated.html.length}`
+                ? `snapshot-${docId}-${hydrated.html.length}`
                 : docId
             }
             docId={docId}
