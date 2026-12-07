@@ -86,11 +86,17 @@ export interface ReleaseEmailPayload {
   name: string;
   schoolName: string;
   label?: string;
+  /** Invite reminder: same body and fresh link, reminder subject and log kind. */
+  reminder?: boolean;
 }
+
+export const INVITE_REMINDER_EMAIL_KIND = 'invite_reminder' as const;
+export const INVITE_REMINDER_SUBJECT = 'Reminder: your free Yawp! classroom is waiting';
 
 export async function sendFreeTierReleaseEmail(
   payload: ReleaseEmailPayload
 ): Promise<EmailSendResult> {
+  const kind = payload.reminder ? INVITE_REMINDER_EMAIL_KIND : 'release';
   try {
     assertFreeTierRuntimeConfigured();
     // Read the first-write application context for every caller, including
@@ -115,14 +121,16 @@ export async function sendFreeTierReleaseEmail(
       : null;
     const delivered = await deliverEmail({
       to: payload.email,
-      subject: designed?.subject ?? renderReleaseEmailSubject({ copyVersion }),
+      subject: payload.reminder
+        ? INVITE_REMINDER_SUBJECT
+        : designed?.subject ?? renderReleaseEmailSubject({ copyVersion }),
       text: designed?.text ?? text,
       html: designed?.html,
     });
     if (!delivered.ok) {
       await logEmail({
         applicationId: payload.applicationId,
-        kind: 'release',
+        kind,
         toEmail: payload.email,
         success: false,
         error: delivered.error,
@@ -132,7 +140,7 @@ export async function sendFreeTierReleaseEmail(
     }
     await logEmail({
       applicationId: payload.applicationId,
-      kind: 'release',
+      kind,
       toEmail: payload.email,
       success: true,
       payload: { joinUrl },
@@ -142,7 +150,7 @@ export async function sendFreeTierReleaseEmail(
     const message = safeErrorTextForLog(error);
     await logEmail({
       applicationId: payload.applicationId,
-      kind: 'release',
+      kind,
       toEmail: payload.email,
       success: false,
       error: message,

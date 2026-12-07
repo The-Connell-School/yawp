@@ -174,6 +174,15 @@ export const GUIDED_TOURS_FLAG = 'guided-tours' as const;
 export const FREE_TIER_WELCOME_VIDEO_FLAG = 'free-tier-welcome-video' as const;
 
 /**
+ * Automatic reminders for released free-tier teachers who never created an
+ * account (status INVITED). Each reminder carries a fresh 30-day join link:
+ * the first 3 days after release, the second 10 days after release, then
+ * none. Off: no reminders. Default off everywhere until a row turns it on.
+ * See docs/free-tier/invite-reminders.md.
+ */
+export const FREE_TIER_INVITE_REMINDERS_FLAG = 'free-tier-invite-reminders' as const;
+
+/**
  * LLM "Generate a prompt" for Class Starter, Daily Pages, Exit Ticket, and
  * Thesis-Driven Essay. Off: the menu item and generator APIs are hidden.
  * Default off on production; on by default on demo and PR previews.
@@ -421,6 +430,11 @@ export const FEATURE_FLAGS = {
     label: 'Free tier: welcome video from Brian',
     description:
       "Free classroom teachers see Brian's welcome video once, the first time they reach the app (before any page tour), and can replay it from Help as \"Welcome message from Brian Connell\". Off: no pop-up and no menu item; who has seen it is kept. Free tier must also be on. Default off everywhere until a row turns it on.",
+  },
+  [FREE_TIER_INVITE_REMINDERS_FLAG]: {
+    label: 'Free tier: invite reminders',
+    description:
+      'Released teachers who never create an account get up to two reminder emails, each with a fresh join link: 3 days and 10 days after release. Stops once they create an account. Teachers released more than 30 days earlier are left to the dry-run-first backfill script. Default off everywhere until a row turns it on.',
   },
   [TEACHER_PROMPT_GENERATOR_FLAG]: {
     label: 'Teacher prompt generator',

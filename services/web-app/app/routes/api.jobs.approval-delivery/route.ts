@@ -22,7 +22,7 @@ function tokenMatches(request: Request) {
 
 /**
  * Sends due free-tier approval email (the one-hour teacher denial, admin
- * reminders, follow-ups). Called every minute by EventBridge (see
+ * reminders, follow-ups, and flag-gated invite reminders). Called every minute by EventBridge (see
  * infra/main.tf), so delivery does not depend on App Runner giving an idle
  * instance CPU. Header token only, never the query string.
  */
