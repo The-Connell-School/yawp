@@ -68,7 +68,7 @@ test.describe.serial('Exit tickets', () => {
     ).not.toBeChecked();
     await expect(page.getByText(BASIC_OPENING)).toBeVisible();
 
-    await page.getByLabel('Title (optional)').fill('Exit ticket: Tuesday');
+    await page.getByLabel('Title', { exact: true }).fill('Exit ticket: Tuesday');
     await page.getByRole('button', { name: /Create Assignment/i }).click();
 
     await expect(
@@ -100,7 +100,7 @@ test.describe.serial('Exit tickets', () => {
     await expect(page.getByText(TOPIC).last()).toBeVisible();
     await expect(page.getByText(BASIC_OPENING)).toHaveCount(0);
 
-    await page.getByLabel('Title (optional)').fill(EROSION_EXIT_TICKET_TITLE);
+    await page.getByLabel('Title', { exact: true }).fill(EROSION_EXIT_TICKET_TITLE);
     await page.getByRole('button', { name: /Create Assignment/i }).click();
 
     await expect(
@@ -178,7 +178,7 @@ test.describe.serial('Exit tickets', () => {
     await page.getByLabel('Your question').fill(CUSTOM_QUESTION);
     await expect(page.getByText(CUSTOM_QUESTION).last()).toBeVisible();
 
-    await page.getByLabel('Title (optional)').fill(OWN_QUESTION_TITLE);
+    await page.getByLabel('Title', { exact: true }).fill(OWN_QUESTION_TITLE);
     await page.getByRole('button', { name: /Create Assignment/i }).click();
     await expect(
       page.getByRole('heading', { name: 'New Assignment' })
@@ -241,7 +241,7 @@ test.describe.serial('Exit tickets', () => {
 
     // Points without an answer key is not something that can be graded.
     const create = page.getByRole('button', { name: /Create Assignment/i });
-    await page.getByLabel('Title (optional)').fill(GRADED_CHECK_EXIT_TICKET_TITLE);
+    await page.getByLabel('Title', { exact: true }).fill(GRADED_CHECK_EXIT_TICKET_TITLE);
     await expect(create).toBeDisabled();
     await page.getByLabel('Correct answer or key points').fill(CORRECT_ANSWER);
     await expect(create).toBeEnabled();
@@ -315,7 +315,7 @@ test.describe.serial('Exit tickets', () => {
     });
     await page.getByRole('button', { name: 'Done' }).click();
 
-    await page.getByLabel('Title (optional)').fill('Exit ticket: guided');
+    await page.getByLabel('Title', { exact: true }).fill('Exit ticket: guided');
     await page.getByRole('button', { name: /Create Assignment/i }).click();
     await expect(
       page.getByRole('heading', { name: 'New Assignment' })
@@ -332,7 +332,7 @@ test.describe.serial('Exit tickets', () => {
       `/app/assignment-types/${e2eContext.exitTicketAssignmentTypeId}`
     );
     await openNewAssignmentSheet(page);
-    await page.getByLabel('Title (optional)').fill('Exit ticket: class read');
+    await page.getByLabel('Title', { exact: true }).fill('Exit ticket: class read');
     await page.getByRole('button', { name: /Create Assignment/i }).click();
     await expect(
       page.getByRole('heading', { name: 'New Assignment' })

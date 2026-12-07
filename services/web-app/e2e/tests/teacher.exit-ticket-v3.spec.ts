@@ -71,7 +71,7 @@ test.describe.serial('Exit tickets, v3 builder', () => {
     await signIn(e2eContext.teacherEmail, 'teacher-e2e-password');
     await openNewExitTicket(page, e2eContext.exitTicketAssignmentTypeId);
 
-    await expect(page.getByLabel('Title (optional)')).toBeVisible();
+    await expect(page.getByLabel('Title', { exact: true })).toBeVisible();
     await expect(page.getByLabel('Attachment (optional)')).toHaveCount(0);
     await expect(page.getByText('Grade this ticket')).toHaveCount(0);
     await expect(page.getByText('What are you checking for?')).toHaveCount(0);
@@ -96,7 +96,7 @@ test.describe.serial('Exit tickets, v3 builder', () => {
     ).toBeChecked();
     await expect(
       page.getByRole('button', { name: /Create Assignment/i })
-    ).toBeEnabled();
+    ).toBeDisabled();
 
     await page.screenshot({
       path: 'test-results/exit-ticket-v3-builder.png',
@@ -117,7 +117,7 @@ test.describe.serial('Exit tickets, v3 builder', () => {
     await expect(page.getByText(wondering)).toBeVisible();
     await expect(page.getByText(EXIT_TICKET_EXPLAIN_CLOSER)).toHaveCount(0);
 
-    await page.getByLabel('Title (optional)').fill('Exit ticket v3: wondering');
+    await page.getByLabel('Title', { exact: true }).fill('Exit ticket v3: wondering');
     await page.getByRole('button', { name: /Create Assignment/i }).click();
     await expect(
       page.getByRole('heading', { name: 'New Assignment' })
@@ -147,8 +147,9 @@ test.describe.serial('Exit tickets, v3 builder', () => {
     const create = page.getByRole('button', { name: /Create Assignment/i });
     await expect(create).toBeDisabled();
     await page.getByLabel('Your question').fill('What will you try tomorrow?');
+    await expect(create).toBeDisabled();
+    await page.getByLabel('Title', { exact: true }).fill('Exit ticket v3: own');
     await expect(create).toBeEnabled();
-    await page.getByLabel('Title (optional)').fill('Exit ticket v3: own');
     await create.click();
     await expect(
       page.getByRole('heading', { name: 'New Assignment' })
@@ -170,17 +171,18 @@ test.describe.serial('Exit tickets, v3 builder', () => {
     const create = page.getByRole('button', { name: /Create Assignment/i });
     await expect(create).toBeDisabled();
     await page.getByLabel('Question', { exact: true }).fill(QUESTION);
-    await expect(create).toBeEnabled();
+    await expect(create).toBeDisabled();
 
     // No correct answer is the default, so there is no answer box yet.
     await expect(page.getByRole('radio', { name: 'No' })).toBeChecked();
     await expect(page.getByLabel(/Describe the correct answer/)).toHaveCount(0);
     await page.getByRole('radio', { name: 'Yes' }).click();
-    // The box is optional and never holds Create back.
-    await expect(create).toBeEnabled();
+    // The box is optional and never holds Create back (title is still required).
+    await expect(create).toBeDisabled();
     await page.getByLabel(/Describe the correct answer/).fill(ANSWER);
 
-    await page.getByLabel('Title (optional)').fill('Exit ticket v3: Allie');
+    await page.getByLabel('Title', { exact: true }).fill('Exit ticket v3: Allie');
+    await expect(create).toBeEnabled();
     await create.click();
     await expect(
       page.getByRole('heading', { name: 'New Assignment' })
@@ -230,7 +232,7 @@ test.describe.serial('Exit tickets, v3 builder', () => {
     await expect(page.getByText(prompt)).toBeVisible();
     await expect(page.getByText(EXIT_TICKET_EXPLAIN_CLOSER)).toBeVisible();
 
-    await page.getByLabel('Title (optional)').fill('Exit ticket v3: Edwards');
+    await page.getByLabel('Title', { exact: true }).fill('Exit ticket v3: Edwards');
     await page.getByRole('button', { name: /Create Assignment/i }).click();
     await expect(
       page.getByRole('heading', { name: 'New Assignment' })
@@ -260,7 +262,7 @@ test.describe.serial('Exit tickets, v3 builder', () => {
     const note = page.getByLabel(/Anything Yawp! should know/);
     await expect(line).not.toBeChecked();
     await expect(note).toHaveValue('');
-    await expect(create).toBeEnabled();
+    await expect(create).toBeDisabled();
     // The checkbox shows the line; students see it only once it is on.
     const preview = page.getByTestId('exit-ticket-v3-preview');
     await expect(preview).not.toContainText(EXIT_TICKET_QUESTIONS_LINE);
@@ -275,7 +277,8 @@ test.describe.serial('Exit tickets, v3 builder', () => {
     await page.getByRole('radio', { name: 'What I learned' }).click();
     await expect(line).toBeChecked();
 
-    await page.getByLabel('Title (optional)').fill('Exit ticket v3: extras');
+    await page.getByLabel('Title', { exact: true }).fill('Exit ticket v3: extras');
+    await expect(create).toBeEnabled();
     await create.click();
     await expect(
       page.getByRole('heading', { name: 'New Assignment' })
@@ -321,10 +324,12 @@ test.describe.serial('Exit tickets, v3 builder', () => {
         page.getByRole('heading', { name: 'New Assignment' })
       ).toBeVisible();
       await page.getByRole('checkbox', { name: /Grade 9th/ }).check();
-      // Nothing left to fill in: every optional field may stay empty.
-      await expect(
-        page.getByRole('button', { name: /Create Assignment/i })
-      ).toBeEnabled();
+      const create = page.getByRole('button', { name: /Create Assignment/i });
+      await expect(create).toBeDisabled();
+      await page
+        .getByLabel('Title', { exact: true })
+        .fill(`Exit ticket: planner ${name}`);
+      await expect(create).toBeEnabled();
     });
   }
 

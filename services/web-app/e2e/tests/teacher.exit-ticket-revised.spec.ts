@@ -104,7 +104,7 @@ test.describe.serial('Exit tickets, grading v2 builder', () => {
     await sheet.getByRole('checkbox', { name: 'Grade this ticket' }).check();
     await expect(sheet.getByLabel('How many points?')).toHaveValue('5');
 
-    await sheet.getByLabel('Title (optional)').fill(REFLECTION_TITLE);
+    await sheet.getByLabel('Title', { exact: true }).fill(REFLECTION_TITLE);
     await sheet.getByRole('button', { name: /Create Assignment/i }).click();
     await expect(
       page.getByRole('heading', { name: 'New Assignment' })
@@ -143,8 +143,9 @@ test.describe.serial('Exit tickets, grading v2 builder', () => {
     await sheet
       .locator('#assignment-create-exit-ticket-correct-answer')
       .fill(CHECK_ANSWER);
+    await expect(create).toBeDisabled();
+    await sheet.getByLabel('Title', { exact: true }).fill(CHECK_TITLE);
     await expect(create).toBeEnabled();
-    await sheet.getByLabel('Title (optional)').fill(CHECK_TITLE);
     await create.click();
     // Wait for the create to land before reading the row (the read raced it).
     await expect(page.getByTestId('assignment-created-success')).toBeVisible({
