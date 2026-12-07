@@ -3,6 +3,12 @@ import {
   UNIVERSAL_TUTOR_BLOCK,
   formatRegisterModeDirective,
 } from './universal-tutor-block';
+import {
+  CATCHPHRASE_LIMIT,
+  HOLLOW_AFFIRMATIONS_PATTERN,
+  NO_REPEATED_OPENERS_LINE,
+  applyHollowPraisePatch,
+} from './patch-tutor-hollow-praise';
 
 describe('UNIVERSAL_TUTOR_BLOCK', () => {
   test('carries every section of the canonical Universal Yawp! Tutor Instructions', () => {
@@ -88,7 +94,35 @@ describe('UNIVERSAL_TUTOR_BLOCK', () => {
     ]) {
       expect(UNIVERSAL_TUTOR_BLOCK).toContain(example);
     }
-    expect(UNIVERSAL_TUTOR_BLOCK).toContain('Never use these five patterns');
+    expect(UNIVERSAL_TUTOR_BLOCK).toContain('Never use these six patterns');
+  });
+
+  test('bans hollow affirmations like "That\'s yours" and "And you named it"', () => {
+    for (const example of [
+      "\"That's yours,\"",
+      "\"And you named it,\"",
+      "\"That's the moment,\"",
+      "\"That's not a small thing,\"",
+    ]) {
+      expect(UNIVERSAL_TUTOR_BLOCK).toContain(example);
+    }
+    expect(UNIVERSAL_TUTOR_BLOCK).toContain(HOLLOW_AFFIRMATIONS_PATTERN);
+  });
+
+  test('bans repeated openers, re-praising, and re-asking answered questions', () => {
+    expect(UNIVERSAL_TUTOR_BLOCK).toContain(NO_REPEATED_OPENERS_LINE);
+    expect(UNIVERSAL_TUTOR_BLOCK).toContain("\"Here's what I want to know,\"");
+  });
+
+  test('limits the "THAT is..." catchphrase to its own words', () => {
+    expect(UNIVERSAL_TUTOR_BLOCK).toContain(CATCHPHRASE_LIMIT);
+  });
+
+  test('is already current for the 2026-12-07 hollow-praise patch', () => {
+    const result = applyHollowPraisePatch(UNIVERSAL_TUTOR_BLOCK);
+    expect(result.applied).toEqual([]);
+    expect(result.needsManual).toEqual([]);
+    expect(result.text).toBe(UNIVERSAL_TUTOR_BLOCK);
   });
 
   test('keeps the Tutor off its own opinions, certifying, and finishing the interpretation', () => {
