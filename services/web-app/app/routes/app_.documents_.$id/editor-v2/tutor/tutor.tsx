@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDeferredLocalStorage } from '../hooks/use-deferred-local-storage';
-import { scheduleAfterHydration } from '~/utils/schedule-after-hydration';
+import { useAfterHydration } from '~/utils/schedule-after-hydration';
 import { Button } from '~/components/ui/button';
 import { Tooltip } from '~/components/ui/tooltip';
 import { cn } from '~/utils/misc';
@@ -91,15 +91,12 @@ export const Tutor = ({
   onClose,
   basePath = '/app/documents',
 }: Props) => {
-  const [uiMounted, setUiMounted] = useState(false);
-  useEffect(() => {
-    scheduleAfterHydration(() => setUiMounted(true));
-  }, []);
+  const hydrated = useAfterHydration();
   const [messagesExpanded, setMessagesExpanded] = useDeferredLocalStorage(
     `doc-${docId}-tutor-messages-expanded`,
     true
   );
-  const showMessages = uiMounted ? messagesExpanded : true;
+  const showMessages = hydrated ? messagesExpanded : true;
   const [isTutorResponding, setIsTutorResponding] = useState(false);
   const [isTutorRetrying, setIsTutorRetrying] = useState(false);
   const [tutorError, setTutorError] = useState<string | null>(null);

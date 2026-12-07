@@ -1,8 +1,7 @@
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useAfterHydration } from '~/utils/schedule-after-hydration';
 import { Button } from '~/components/ui/button';
 import { useDeferredLocalStorage } from '../hooks/use-deferred-local-storage';
-import { scheduleAfterHydration } from '~/utils/schedule-after-hydration';
 import { AssignmentPromptAttachment } from '~/components/assignments/assignment-prompt-attachment';
 
 const PROMPT_EXPANDED_MAX_HEIGHT = 'calc(50vh - 28px)';
@@ -22,15 +21,12 @@ export function AssignmentPromptBanner({
   docId: string;
   assignment?: AssignmentPrompt | null;
 }) {
-  const [uiMounted, setUiMounted] = useState(false);
-  useEffect(() => {
-    scheduleAfterHydration(() => setUiMounted(true));
-  }, []);
+  const hydrated = useAfterHydration();
   const [isCollapsed, setIsCollapsed] = useDeferredLocalStorage(
     `assignmentPromptCollapsed-${docId}`,
     true
   );
-  const collapsed = uiMounted ? isCollapsed : true;
+  const collapsed = hydrated ? isCollapsed : true;
 
   if (!assignment?.prompt?.trim()) return null;
 
@@ -59,7 +55,7 @@ export function AssignmentPromptBanner({
         aria-label={
           collapsed ? 'Show full prompt' : 'Collapse assignment prompt'
         }
-        aria-expanded={uiMounted ? !isCollapsed : false}
+        aria-expanded={hydrated ? !isCollapsed : false}
         onClick={() => setIsCollapsed((value) => !value)}
       >
         {collapsed ? (
