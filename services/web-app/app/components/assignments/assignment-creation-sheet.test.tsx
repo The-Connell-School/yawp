@@ -526,16 +526,61 @@ describe('AssignmentCreationSheetContent', () => {
     expectText('Could not create the assignment.');
   });
 
-  it('shows the assignment created success view when create returns assignmentId', () => {
+  it('ignores stale idle create success until a new create submit finishes', () => {
     root = renderSheet({
       createFetcher: idleFetcher({
         success: true,
-        assignmentId: 'asgn-123',
+        assignmentId: 'stale-asgn',
       }),
-      initialClassIds: ['class-1'],
-      initialTitle: 'Community Gardens — Thesis',
-      initialAssignmentTypeId: 'type-2',
     }).root;
+
+    expect(
+      document.querySelector('[data-testid="assignment-created-success"]')
+    ).toBeNull();
+  });
+
+  it('shows the assignment created success view when create returns assignmentId', () => {
+    function CreateSuccessHarness() {
+      type FetcherState = ReturnType<typeof idleFetcher>;
+      const [createFetcher, setCreateFetcher] = useState<FetcherState>(() => ({
+        ...idleFetcher(),
+        state: 'submitting',
+      }));
+      return (
+        <>
+          <button
+            type="button"
+            id="finish-create"
+            onClick={() =>
+              setCreateFetcher(
+                idleFetcher({
+                  success: true,
+                  assignmentId: 'asgn-123',
+                })
+              )
+            }
+          />
+          <AssignmentCreationSheetContent
+            open
+            onOpenChange={() => {}}
+            entryPoint="dashboard"
+            assignmentTypes={assignmentTypes}
+            teacherClasses={teacherClasses}
+            initialClassIds={['class-1']}
+            initialTitle="Community Gardens — Thesis"
+            initialAssignmentTypeId="type-2"
+            createFetcher={createFetcher}
+            extractFetcher={idleFetcher()}
+            renderSheet={false}
+          />
+        </>
+      );
+    }
+
+    ({ root } = render(<CreateSuccessHarness />));
+    act(() => {
+      document.getElementById('finish-create')!.click();
+    });
 
     expect(
       document.querySelector('[data-testid="assignment-created-success"]')

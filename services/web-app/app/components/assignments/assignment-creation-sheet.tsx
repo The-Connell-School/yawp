@@ -991,6 +991,8 @@ export function AssignmentCreationSheetContent({
   const attachmentInputRef = useRef<HTMLInputElement>(null);
   const extractFileInputRef = useRef<HTMLInputElement>(null);
   const wasOpenRef = useRef(false);
+  const toldCreated = useRef<unknown>(null);
+  const createSubmitSeenRef = useRef(false);
 
   const isEditing = Boolean(editingAssignment);
   const offeredLibraryTypes =
@@ -1236,6 +1238,8 @@ export function AssignmentCreationSheetContent({
     setSelectedClassId(fixedClassId ?? teacherClasses[0]?.id ?? '');
     setSelectedClassIds(initialClassIds(fixedClassId, initialClassIdsProp));
     setCreatedSuccess(null);
+    toldCreated.current = null;
+    createSubmitSeenRef.current = false;
     setTitle(initialTitle);
     setPrompt(initialPrompt);
     const resetTypeId = initialAssignmentTypeSelection(
@@ -1344,11 +1348,13 @@ export function AssignmentCreationSheetContent({
     initialClassIdsProp,
   ]);
 
-  const toldCreated = useRef<unknown>(null);
   const editSaveInFlightRef = useRef(false);
   useEffect(() => {
     if (createFetcher.state === 'submitting' && editingAssignment) {
       editSaveInFlightRef.current = true;
+    }
+    if (createFetcher.state === 'submitting' && !editingAssignment) {
+      createSubmitSeenRef.current = true;
     }
   }, [createFetcher.state, editingAssignment]);
 
@@ -1360,6 +1366,8 @@ export function AssignmentCreationSheetContent({
       onOpenChange(false);
       return;
     }
+    if (!createSubmitSeenRef.current) return;
+    createSubmitSeenRef.current = false;
     if (toldCreated.current === createFetcher.data) return;
     toldCreated.current = createFetcher.data;
     onCreated?.({ nextStep: Boolean(createFetcher.data.nextStep) });
