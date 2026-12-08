@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react';
+import { Maximize2, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '~/components/ui/button';
 import {
@@ -44,11 +44,19 @@ export function WelcomeVideoDialog({
     void video.play().catch(() => setStarted(false));
   }
 
+  /** Full screen, for a teacher who wants it bigger. It starts the video too. */
+  function fullScreen() {
+    const video = videoRef.current;
+    if (!video) return;
+    play();
+    void video.requestFullscreen?.().catch(() => {});
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         data-testid="welcome-video-dialog"
-        className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-3xl gap-0 overflow-y-auto rounded-xl p-0 sm:rounded-xl"
+        className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-xl gap-0 overflow-y-auto rounded-xl p-0 sm:rounded-xl"
       >
         <DialogHeader className="space-y-1 px-5 pb-4 pt-5 pr-12 text-left">
           <DialogTitle className="text-xl font-bold">{WELCOME_VIDEO_TITLE}</DialogTitle>
@@ -87,15 +95,25 @@ export function WelcomeVideoDialog({
         </div>
         <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-muted-foreground">{WELCOME_VIDEO_REPLAY_HINT}</p>
-          <Button
-            type="button"
-            variant="outline"
-            data-testid="welcome-video-close"
-            className="shrink-0"
-            onClick={() => onOpenChange(false)}
-          >
-            Close
-          </Button>
+          <div className="flex shrink-0 gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="welcome-video-full-screen"
+              onClick={fullScreen}
+            >
+              <Maximize2 className="size-4" aria-hidden />
+              Full screen
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="welcome-video-close"
+              onClick={() => onOpenChange(false)}
+            >
+              Close
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
