@@ -169,3 +169,71 @@ test.describe.serial('Inline grammar issue actions', () => {
     }
   });
 });
+
+test.describe('Teacher "Try it" essay grammar highlights', () => {
+  test('teacher grading their own Try it essay sees purple grammar marks before release', async ({
+    page,
+    signIn,
+    e2eContext,
+  }) => {
+    const prisma = createE2EPrismaClient();
+    const text =
+      'Our town library matter to everyone. It give kids a quiet place to read after school.';
+    const html = `<p>${text}</p>`;
+    let documentId: string | null = null;
+
+    try {
+      const previewDocument = await prisma.document.create({
+        data: {
+          membershipId: e2eContext.teacherMembershipId,
+          title: 'E2E Try it essay',
+          text,
+          html,
+          artifactKind: 'TEACHER_ASSIGNMENT_PREVIEW',
+          assignmentTypeId: e2eContext.assignmentTypeId,
+          assignmentId: e2eContext.assignmentId,
+          teacherPreviewClassAssignmentId: e2eContext.classAssignmentId,
+        },
+        select: { id: true },
+      });
+      documentId = previewDocument.id;
+      const submission = await prisma.submission.create({
+        data: {
+          documentId: previewDocument.id,
+          html,
+          text,
+          title: 'E2E Try it essay',
+          submittedAt: new Date(),
+          grammarIssues: {
+            issues: [
+              {
+                id: 'e2e-try-it-grammar-1',
+                excerpt: 'library matter',
+                kind: 'error',
+                message: 'E2E Try it grammar issue.',
+              },
+            ],
+          },
+        },
+        select: { id: true },
+      });
+
+      await signIn(e2eContext.teacherEmail, 'teacher-e2e-password');
+      await page.goto(`/app/submissions/${submission.id}?edit=1`);
+      await page.waitForLoadState('networkidle');
+
+      const grammarMark = page.locator('.grammar-issue-mark').first();
+      await expect(grammarMark).toBeVisible();
+      await expect(grammarMark).toHaveText('library matter');
+
+      await grammarMark.hover();
+      await expect(page.getByText('E2E Try it grammar issue.')).toBeVisible();
+    } finally {
+      if (documentId) {
+        await prisma.submission.deleteMany({ where: { documentId } });
+        await prisma.document.delete({ where: { id: documentId } });
+      }
+      await prisma.$disconnect();
+    }
+  });
+});
