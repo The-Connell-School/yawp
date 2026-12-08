@@ -5,6 +5,7 @@ import {
   deliverQueuedApprovalJobs,
   runApprovalJobs,
 } from './approval-v2.server';
+import { runInviteReminders } from './invite-reminder.server';
 
 const state = globalThis as typeof globalThis & {
   yawpApprovalDeliveryStop?: () => void;
@@ -31,6 +32,8 @@ export function drainApprovalDelivery(
     () => deliverQueuedApprovalJobs(),
     () => runApprovalJobs(),
     () => pollSuppressedAdminApprovals(),
+    // Flag-gated: a no-op until free-tier-invite-reminders is on.
+    () => runInviteReminders(),
   ]
 ): Promise<'ok' | 'failed'> {
   if (state.yawpApprovalDeliveryKick) return state.yawpApprovalDeliveryKick;

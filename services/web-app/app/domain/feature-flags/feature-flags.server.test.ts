@@ -18,6 +18,7 @@ const {
 const {
   GUIDED_TOURS_FLAG,
   FREE_TIER_WELCOME_VIDEO_FLAG,
+  FREE_TIER_INVITE_REMINDERS_FLAG,
   DEMO_FEEDBACK_FLAG,
   INTERNAL_RUBRICS_FLAG,
   LESSON_PLANNER_FLAG,
@@ -425,6 +426,7 @@ describe('feature flags (server)', () => {
       DEMO_FEEDBACK_FLAG,
       GUIDED_TOURS_FLAG,
       FREE_TIER_WELCOME_VIDEO_FLAG,
+      FREE_TIER_INVITE_REMINDERS_FLAG,
       TEACHER_PROMPT_GENERATOR_FLAG,
       'assignment-type-landing-v2',
       'assignment-type-landing-thesis-essay',
@@ -486,6 +488,7 @@ describe('feature flags (server)', () => {
       DEMO_FEEDBACK_FLAG,
       GUIDED_TOURS_FLAG,
       FREE_TIER_WELCOME_VIDEO_FLAG,
+      FREE_TIER_INVITE_REMINDERS_FLAG,
       TEACHER_PROMPT_GENERATOR_FLAG,
       'assignment-type-landing-v2',
       'assignment-type-landing-thesis-essay',
