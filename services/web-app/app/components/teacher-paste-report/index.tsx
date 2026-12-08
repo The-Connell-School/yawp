@@ -4,6 +4,7 @@ import {
   measurePasteProvenance,
   getPasteEventRanges,
   UNLINKED_PASTE_EVENT_ID,
+  ALL_PASTED_TEXT_ID,
   type PasteMeasurement,
 } from './provenance';
 import { PasteHighlightOverlay } from './highlight-overlay';
@@ -58,7 +59,10 @@ function AuthorizedTeacherPasteReport({
   // Earlier (pre-link) events can't point at their own text, but marked text
   // without an event link still exists; highlight that group instead.
   const highlightIdFor = (id: string | null) =>
-    id && !id.startsWith('paste_') ? UNLINKED_PASTE_EVENT_ID : id;
+    id && id !== ALL_PASTED_TEXT_ID && !id.startsWith('paste_')
+      ? UNLINKED_PASTE_EVENT_ID
+      : id;
+  const versionLabel = submissionId ? 'submission' : 'draft';
   const hasRecordedEvents = (report?.events.length ?? 0) > 0;
   const hasPasteActivity = hasPastedText || hasRecordedEvents;
   const eventQuerySucceeded = report != null || forbidden;
@@ -150,14 +154,13 @@ function AuthorizedTeacherPasteReport({
       const ranges = getPasteEventRanges(contentRoot, highlightIdFor(id));
       const node = ranges[0]?.startContainer ?? null;
       // Graceful no-op when an event has no surviving linked text.
+      // An event whose text is gone stays selected, so its row can say why
+      // there is nothing to highlight instead of silently doing nothing.
       if (node && node.parentElement) {
         node.parentElement.scrollIntoView({
           block: 'center',
           behavior: 'smooth',
         });
-      } else {
-        // Clear selection for unlinked/earlier events.
-        setSelectedId(null);
       }
     });
   }
@@ -232,77 +235,80 @@ function AuthorizedTeacherPasteReport({
               />
               <p className="mt-3 text-sm font-medium">No pasted text found</p>
               <p className="mt-1 max-w-64 text-sm text-muted-foreground">
-                Nothing to report for this {submissionId ? 'snapshot' : 'draft'}.
+                Nothing was pasted into this {versionLabel}.
               </p>
             </div>
           ) : measurement ? (
-            <div className="@container rounded-md border bg-muted/25 p-3">
-              <div className="grid grid-cols-1 divide-y divide-border/70 @sm:grid-cols-3 @sm:divide-x @sm:divide-y-0">
-                <div className="pb-3 @sm:pb-0 @sm:pr-3">
+            <div className="rounded-md border bg-muted/25 p-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
                   <p className="text-sm font-medium text-muted-foreground">
-                    Recorded pasted
+                    Pasted text
                   </p>
                   <p
                     className="mt-1 text-xl font-semibold tabular-nums"
                     data-testid="paste-report-percentage"
                   >
-                    {measurement.characters === 0
-                      ? 'No text to measure'
-                      : measurement.pastedCharacters === 0
-                        ? 'Copied percentage unknown'
-                        : `At least ${measurement.percentage}%`}
+                    {describePastedShare(measurement, versionLabel)}
                   </p>
                 </div>
-                <div className="py-3 @sm:px-3 @sm:py-0">
+                <div>
                   <p className="text-sm font-medium text-muted-foreground">
-                    Marked text
-                  </p>
-                  <p className="mt-1 text-xl font-semibold tabular-nums">
-                    {measurement.pastedCharacters.toLocaleString()} /{' '}
-                    {measurement.characters.toLocaleString()}
-                  </p>
-                </div>
-                <div className="pt-3 @sm:pl-3 @sm:pt-0">
-                  <p className="text-sm font-medium text-muted-foreground">
-                    Events
+                    Pasting events
                   </p>
                   <p className="mt-1 text-xl font-semibold tabular-nums">
                     {report?.events.length ?? 0}
                   </p>
                 </div>
               </div>
+              {hasPastedText ? (
+                <button
+                  type="button"
+                  data-testid="paste-highlight-all"
+                  aria-pressed={selectedId === ALL_PASTED_TEXT_ID}
+                  onClick={() =>
+                    selectedId === ALL_PASTED_TEXT_ID
+                      ? setSelectedId(null)
+                      : select(ALL_PASTED_TEXT_ID)
+                  }
+                  className={cn(
+                    'mt-3 w-full rounded-md border px-3 py-2 text-sm font-semibold transition',
+                    selectedId === ALL_PASTED_TEXT_ID
+                      ? 'border-amber-500 bg-amber-50'
+                      : 'border-border bg-background hover:bg-muted/40'
+                  )}
+                >
+                  {selectedId === ALL_PASTED_TEXT_ID
+                    ? 'Hide highlights'
+                    : 'Highlight pasted text'}
+                </button>
+              ) : null}
               <p className="mt-3 text-sm text-muted-foreground">
-                Lower-bound signal from external pastes of 200+ characters in
-                this {submissionId ? 'snapshot' : 'draft'}; permitted quoted
-                material can appear here too.
+                This counts text pasted in from outside Yawp! that is still in
+                the {versionLabel}. Quotes students were allowed to paste count
+                too, so treat this as a starting point, not proof.
               </p>
               <details className="mt-2 text-sm text-muted-foreground">
                 <summary className="cursor-pointer font-medium text-foreground">
                   How this is counted
                 </summary>
                 <p className="mt-1">
-                  Only surviving marked text counts. Typed replacements are
-                  excluded. Whitespace counts; markup, images, and paragraph
-                  separators do not. This report does not determine authorship
-                  or misconduct.
+                  Only pasted text still in the {versionLabel} counts. Text the
+                  student deleted or typed over doesn&apos;t count, and neither
+                  does text copied from inside Yawp!. This report can&apos;t
+                  tell you who wrote the work.
                 </p>
               </details>
-              {measurement.unlinkedCharacters > 0 ? (
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {measurement.unlinkedCharacters} marked characters predate
-                  event links.
-                </p>
-              ) : null}
             </div>
           ) : (
             <p className="my-3 text-sm">
-              Open the document text to measure this version.
+              Open the document to see how much was pasted.
             </p>
           )}
           {showEventStatus ? (
             <>
               <div className="mb-2 mt-4 flex items-center justify-between gap-2">
-                <h3 className="font-medium">Recorded events</h3>
+                <h3 className="font-medium">All pasting events</h3>
                 <button
                   type="button"
                   className="text-sm text-muted-foreground underline hover:text-foreground"
@@ -314,12 +320,12 @@ function AuthorizedTeacherPasteReport({
               </div>
               {error ? (
                 <p role="status" className="my-2 text-sm">
-                  The event list could not be loaded. Try Refresh.
+                  The pasting events could not be loaded. Try Refresh.
                 </p>
               ) : null}
               {loading ? (
                 <p role="status" className="my-2 text-sm">
-                  Loading events…
+                  Loading pasting events…
                 </p>
               ) : null}
               <ol className="space-y-2" role="list">
@@ -343,10 +349,13 @@ function AuthorizedTeacherPasteReport({
                         type="button"
                         data-testid={`paste-event-${event.id}`}
                         aria-pressed={selectedId === event.id}
-                        disabled={linked ? !surviving : !hasUnlinkedText}
-                        onClick={() => select(event.id)}
+                        onClick={() =>
+                          selectedId === event.id
+                            ? setSelectedId(null)
+                            : select(event.id)
+                        }
                         className={cn(
-                          'w-full rounded-md border p-3 text-left text-sm transition disabled:cursor-default',
+                          'w-full rounded-md border p-3 text-left text-sm transition',
                           selectedId === event.id
                             ? 'border-amber-500 bg-amber-50'
                             : 'border-border bg-background hover:bg-muted/40',
@@ -370,28 +379,38 @@ function AuthorizedTeacherPasteReport({
                               <div className="font-medium">
                                 {new Date(event.createdAt).toLocaleString()}
                               </div>
-                              <div className="text-xs text-muted-foreground">
-                                {sourceHost
-                                  ? `Source: ${sourceHost}`
-                                  : 'Source: unknown'}
-                              </div>
+                              {sourceHost ? (
+                                <div className="text-xs text-muted-foreground">
+                                  {`Copied from ${sourceHost}`}
+                                </div>
+                              ) : null}
                             </div>
                           </div>
                           <span className="shrink-0 tabular-nums text-muted-foreground">
-                            {event.textLength.toLocaleString()} chars
+                            {event.textLength.toLocaleString()} characters
                           </span>
                         </div>
                         <div className="mt-1 block text-muted-foreground">
-                          {surviving
-                            ? `${surviving.toLocaleString()} characters remain — show in document`
+                          {surviving || (!linked && hasUnlinkedText)
+                            ? selectedId === event.id
+                              ? 'Showing in document'
+                              : 'Show in document'
                             : !measurement
-                              ? 'Open the document text to locate this event'
-                              : linked
-                                ? 'No linked text remains in this version (removed or tracking unavailable)'
-                                : hasUnlinkedText
-                                  ? `Earlier event — show ${measurement.unlinkedCharacters.toLocaleString()} earlier marked characters in document`
-                                  : 'Earlier event; position unavailable'}
+                              ? 'Open the document to find this pasting event'
+                              : `No longer in this ${versionLabel}`}
                         </div>
+                        {selectedId === event.id &&
+                        measurement &&
+                        !surviving &&
+                        !(!linked && hasUnlinkedText) ? (
+                          <div
+                            className="mt-2 block text-foreground"
+                            data-testid={`paste-event-gone-${event.id}`}
+                          >
+                            The student deleted or typed over this text, so
+                            there&apos;s nothing left to highlight.
+                          </div>
+                        ) : null}
                       </button>
                     </li>
                   );
@@ -404,7 +423,7 @@ function AuthorizedTeacherPasteReport({
                   disabled={loading}
                   onClick={() => void load(report.nextCursor!)}
                 >
-                  Load earlier events
+                  Show older pasting events
                 </button>
               ) : null}
             </>
@@ -413,4 +432,16 @@ function AuthorizedTeacherPasteReport({
       ) : null}
     </div>
   );
+}
+
+function describePastedShare(
+  measurement: PasteMeasurement,
+  versionLabel: string
+): string {
+  if (measurement.characters === 0) return 'No text yet';
+  if (measurement.pastedCharacters === 0) return 'Unknown';
+  // Rounded down in measurePasteProvenance, so "at least" stays true.
+  if (measurement.percentage != null && measurement.percentage >= 100)
+    return `All of this ${versionLabel}`;
+  return `At least ${measurement.percentage}% of this ${versionLabel}`;
 }

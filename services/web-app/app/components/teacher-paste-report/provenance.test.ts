@@ -7,6 +7,7 @@ import {
   measurePasteProvenance,
   getPasteEventRanges,
   UNLINKED_PASTE_EVENT_ID,
+  ALL_PASTED_TEXT_ID,
 } from './provenance';
 
 function surface(html: string) {
@@ -64,6 +65,14 @@ describe('paste provenance in the displayed document', () => {
     expect(
       getPasteEventRanges(root, 'paste_a').map((r) => r.toString())
     ).toEqual(['new']);
+  });
+  test('the all-pasted id selects every marked span, linked or not', () => {
+    const root = surface(
+      '<p><span data-pasted-source="external">old</span> typed <span data-pasted-source="external" data-paste-event-id="paste_a">new</span></p>'
+    );
+    expect(
+      getPasteEventRanges(root, ALL_PASTED_TEXT_ID).map((r) => r.toString())
+    ).toEqual(['old', 'new']);
   });
   test('legacy marks count as unlinked, empty content has no invented percentage', () => {
     expect(

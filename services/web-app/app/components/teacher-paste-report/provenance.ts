@@ -50,6 +50,11 @@ export function measurePasteProvenance(root: HTMLElement): PasteMeasurement {
  */
 export const UNLINKED_PASTE_EVENT_ID = '__unlinked__';
 
+/** Selecting this id highlights every marked span, whether or not it links
+ * to a recorded event, so pasted text can be shown even with no events.
+ */
+export const ALL_PASTED_TEXT_ID = '__all__';
+
 /** Ranges point at existing text; selecting a report must never edit the
  * ProseMirror DOM (even presentation attributes can trigger its repair loop).
  */
@@ -66,9 +71,11 @@ export function getPasteEventRanges(
     if (
       !mark ||
       !root.contains(mark) ||
-      (eventId === UNLINKED_PASTE_EVENT_ID
-        ? mark.hasAttribute('data-paste-event-id')
-        : mark.getAttribute('data-paste-event-id') !== eventId) ||
+      (eventId === ALL_PASTED_TEXT_ID
+        ? false
+        : eventId === UNLINKED_PASTE_EVENT_ID
+          ? mark.hasAttribute('data-paste-event-id')
+          : mark.getAttribute('data-paste-event-id') !== eventId) ||
       !node.textContent
     )
       continue;
