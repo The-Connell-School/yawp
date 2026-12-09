@@ -91,6 +91,7 @@ import { MaterialCard } from '~/components/ai-chat/material-card';
 import { LessonAskCard } from '~/components/ai-chat/lesson-ask-card';
 import {
   asksWorthShowing,
+  withUnitDaysAsk,
   readLessonAsks,
   plansSeveralDays,
 } from '~/domain/lesson-planner/lesson-ask';
@@ -1500,6 +1501,7 @@ export default function LessonPlannerRoute() {
                   stackV2={reviewFlags.stackV2}
                   foldSteps={reviewFlags.progressive}
                   intakeV2={reviewFlags.intakeV2}
+                  unitDays={reviewFlags.unitDays}
                   deckV2={reviewFlags.deckV2}
                   deckGallery={reviewFlags.deckGallery}
                   deckKitV4={reviewFlags.deckKitV4}
@@ -1887,6 +1889,7 @@ function MessageBubble({
   foldSteps = false,
   stackHasPieces = false,
   intakeV2 = false,
+  unitDays = false,
   teacherClasses = [],
   deckV2 = false,
   deckGallery = false,
@@ -1953,6 +1956,8 @@ function MessageBubble({
    * teacher's real list, no pre-filled length.
    */
   intakeV2?: boolean;
+  /** Ask how many days a unit runs, on the intake card (Kevin, Dec 9). */
+  unitDays?: boolean;
   teacherClasses?: IntakeClass[];
   /** Deck v2 (E2): Edit on the deck card, and an edited deck shown in place. */
   deckV2?: boolean;
@@ -2133,10 +2138,13 @@ function MessageBubble({
   // The slider belongs in the intake batch and nowhere else: not on the
   // opening reply, where the subject is still open, and not under a finished
   // plan, where every step has already been timed.
-  const asks = asksWorthShowing(requestedAsks, {
+  const shownAsks = asksWorthShowing(requestedAsks, {
     topicSettled: !isOpeningReply,
     planAlreadyWritten: deliveredPlan,
   });
+  // A unit's card asks how many days it runs, even when the planner left it
+  // out (Kevin, Dec 9: an 11-day map nobody asked for).
+  const asks = unitDays && intakeV2 ? withUnitDaysAsk(shownAsks, previousUserText) : shownAsks;
   // Library prompt ids never reach a teacher (Brian's run 2, item 21).
   const suggestions = withStandardSuggestions(modelSuggestions.map(hidePromptIds), {
     isOpeningReply,

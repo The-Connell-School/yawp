@@ -21,7 +21,10 @@ import { useState } from 'react';
 import { Button } from '~/components/ui/button';
 import {
   BookOpen,
+  CalendarDays,
   ChevronRight,
+  Minus,
+  Plus,
   Clock,
   Flag,
   Hammer,
@@ -39,6 +42,8 @@ import {
   NO_COMPANION,
   PLANNER_PICKS_COMPANION,
   UNIT_ENDINGS,
+  UNIT_DAYS_MAX,
+  UNIT_DAYS_MIN,
   LESSON_MINUTES_MAX,
   LESSON_MINUTES_MIN,
   LESSON_MINUTES_STEP,
@@ -54,7 +59,7 @@ export type IntakeClass = {
   periodMinutes: number | null;
 };
 
-type Step = 'classes' | 'minutes' | 'goal' | 'balance' | 'choose' | 'leads' | 'companion' | 'activities';
+type Step = 'classes' | 'minutes' | 'days' | 'goal' | 'balance' | 'choose' | 'leads' | 'companion' | 'activities';
 
 /** Where an untouched slider's thumb rests. Never sent: it is not a value. */
 const UNSET_THUMB = Math.round((LESSON_MINUTES_MIN + LESSON_MINUTES_MAX) / 2);
@@ -95,6 +100,8 @@ export function LessonIntakeCard({
   const asksBalance = asks.some((ask) => ask.kind === 'balance');
   const asksLeads = asks.some((ask) => ask.kind === 'leads');
   const companionAsk = asks.find((ask): ask is Extract<LessonAsk, { kind: 'companion' }> => ask.kind === 'companion');
+  // How many class periods a unit runs (Kevin, Dec 9).
+  const daysAsk = asks.find((ask): ask is Extract<LessonAsk, { kind: 'days' }> => ask.kind === 'days');
   const asksPurpose = Boolean(goalAsk || asksBalance || asksLeads || companionAsk);
 
   const onlyClass =
@@ -118,10 +125,12 @@ export function LessonIntakeCard({
   const [balance, setBalance] = useState<string | null>(null);
   const [leads, setLeads] = useState<string | null>(null);
   const [companion, setCompanion] = useState<string | null>(null);
+  const [days, setDays] = useState<number | null>(daysAsk?.defaultDays ?? null);
 
   const steps = [
     asksClasses ? 'classes' : null,
     asksMinutes ? 'minutes' : null,
+    daysAsk ? 'days' : null,
     goalAsk ? 'goal' : null,
     asksBalance ? 'balance' : null,
     chooseAsk ? 'choose' : null,
@@ -153,6 +162,7 @@ export function LessonIntakeCard({
   const answered: Record<Step, boolean> = {
     classes: chosenClasses.length > 0,
     minutes: chosenClasses.every((klass) => lengthFor(klass.id) !== null),
+    days: days !== null,
     choose:
       choice !== null &&
       (choice !== SOMETHING_ELSE || otherText.trim().length > 0),
@@ -182,6 +192,7 @@ export function LessonIntakeCard({
       looseMinutes !== null ? `${looseMinutes} minutes${severalDays ? ' each class period' : ''}.` : null,
       composeIntakeReply({
         severalDays,
+        days: daysAsk ? days : null,
         classes: classLines,
         choice: finalChoice,
         activityIds,
@@ -426,6 +437,50 @@ export function LessonIntakeCard({
             <span>{describeMinutes(LESSON_MINUTES_MAX)}</span>
           </div>
         </div>
+      ) : null}
+
+      {showing('days') ? (
+        <fieldset data-testid="intake-days" className="border-b border-primary/15 px-4 py-3.5">
+          <legend className="sr-only">How many class periods does the unit run?</legend>
+          {stepHead(CalendarDays, 'How many class periods does the unit run?', false)}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-label="One fewer class period"
+              disabled={disabled || (days !== null && days <= UNIT_DAYS_MIN)}
+              onClick={() => setDays((at) => Math.max(UNIT_DAYS_MIN, (at ?? 6) - 1))}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border hover:bg-foreground/[0.03] disabled:opacity-40"
+            >
+              <Minus size={14} />
+            </button>
+            <input
+              data-testid="intake-days-input"
+              type="number"
+              inputMode="numeric"
+              aria-label="Class periods in the unit"
+              min={UNIT_DAYS_MIN}
+              max={UNIT_DAYS_MAX}
+              placeholder="–"
+              value={days ?? ''}
+              disabled={disabled}
+              onChange={(event) => {
+                const next = Number.parseInt(event.target.value, 10);
+                setDays(Number.isFinite(next) ? Math.min(UNIT_DAYS_MAX, Math.max(UNIT_DAYS_MIN, next)) : null);
+              }}
+              className="w-16 rounded-lg border bg-background px-2 py-1.5 text-center text-sm tabular-nums"
+            />
+            <button
+              type="button"
+              aria-label="One more class period"
+              disabled={disabled || (days !== null && days >= UNIT_DAYS_MAX)}
+              onClick={() => setDays((at) => Math.min(UNIT_DAYS_MAX, (at ?? 4) + 1))}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border hover:bg-foreground/[0.03] disabled:opacity-40"
+            >
+              <Plus size={14} />
+            </button>
+            <span className="text-sm text-muted-foreground">{days === 1 ? 'class period' : 'class periods'}</span>
+          </div>
+        </fieldset>
       ) : null}
 
       {showing('goal') && goalAsk ? (
