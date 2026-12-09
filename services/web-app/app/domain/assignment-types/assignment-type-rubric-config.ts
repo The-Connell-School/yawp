@@ -9,6 +9,13 @@ import {
   type RubricData,
   type ScoringScaleData,
 } from '~/domain/assignment-types/assignment-type-rubric.shared';
+import {
+  ACT_WRITING_ASSIGNMENT_TYPE_KIND,
+  ACT_WRITING_CALIBRATION_NOTES,
+  ACT_WRITING_PROMPT_CONFIG,
+  ACT_WRITING_RUBRIC,
+  ACT_WRITING_SCORING_SCALE,
+} from './act-writing-assignment-type';
 import { DAILY_PAGES_ASSIGNMENT_TYPE_KIND } from './daily-pages-rubric';
 import {
   CLASS_STARTER_ASSIGNMENT_TYPE_KIND,
@@ -78,7 +85,8 @@ export type AssignmentTypeRubricConfigSource =
   | 'class-starter-default'
   | 'exit-ticket-default'
   | 'gals-claims-default'
-  | 'strode-autobiography-default';
+  | 'strode-autobiography-default'
+  | 'act-writing-default';
 
 export type AssignmentTypeRubricConfigInput = {
   /**
@@ -240,6 +248,17 @@ const strodeAutobiographyConfig: AssignmentTypeRubricConfig = {
   defaultLabel: 'Strode ENG 101 Autobiographical Narrative',
 };
 
+const actWritingConfig: AssignmentTypeRubricConfig = {
+  source: 'act-writing-default',
+  scoringScale: ACT_WRITING_SCORING_SCALE,
+  rubric: ACT_WRITING_RUBRIC,
+  promptConfig: ACT_WRITING_PROMPT_CONFIG,
+  outputSchema: { ...DEFAULT_OUTPUT_SCHEMA_JSON },
+  calibrationNotes: ACT_WRITING_CALIBRATION_NOTES,
+  rubricIncomplete: false,
+  defaultLabel: 'ACT Writing',
+};
+
 const defaultRubricConfigsByKind: Record<string, AssignmentTypeRubricConfig> = {
   [DAILY_PAGES_ASSIGNMENT_TYPE_KIND]: dailyPagesEngagementConfig,
   [CLASS_STARTER_ASSIGNMENT_TYPE_KIND]: classStarterConfig,
@@ -259,6 +278,7 @@ const defaultRubricConfigsByKind: Record<string, AssignmentTypeRubricConfig> = {
   [GALS_CLAIMS_ASSIGNMENT_TYPE_KIND]: galsClaimsConfig,
   [CLAIM_EVIDENCE_REASONING_ASSIGNMENT_TYPE_KIND]: claimEvidenceReasoningConfig,
   [STRODE_AUTOBIOGRAPHY_ASSIGNMENT_TYPE_KIND]: strodeAutobiographyConfig,
+  [ACT_WRITING_ASSIGNMENT_TYPE_KIND]: actWritingConfig,
 };
 
 function getDefaultRubricConfig(
