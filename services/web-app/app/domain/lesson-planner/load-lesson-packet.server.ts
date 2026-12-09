@@ -252,6 +252,7 @@ export async function loadLessonPacket({
               conversationId: conversation.id,
               materialId: material.id,
               created: createdFor(assignmentLinks, material),
+              coldWrite: reviewFlags.coldWrite,
             })
           : null,
       };

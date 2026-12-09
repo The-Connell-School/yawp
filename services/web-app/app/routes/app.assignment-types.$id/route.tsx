@@ -129,6 +129,7 @@ import {
 } from './prompts-library/data';
 import promptsRaw from './prompts-library/prompts.json';
 import { FROM_LESSON_PARAM } from '~/domain/lesson-planner/daily-pages-block';
+import { tutorOffRequested } from '~/domain/free-tier/new-assignment-page-url';
 import {
   BACK_PARAM,
   builderExitToFromTypePage,
@@ -1105,6 +1106,8 @@ export default function AppAssignmentTypesIdRoute() {
       assignmentTypeId: data.assignmentType.id,
       classId: defaultCreationClassId(),
       prompt: incomingPrompt,
+      // A cold write from the lesson keeps its tutor off (Dec 9).
+      ...(tutorOffRequested(searchParams) ? { tutorEnabled: false } : {}),
       exitTo: builderExitToFromTypePage(location.pathname, location.search),
       replace: true,
     });
