@@ -2596,3 +2596,38 @@ describe('cold writes', () => {
     expect(section).toContain('self-chosen thesis arc does not apply');
   });
 });
+
+/**
+ * How many days a unit runs (Kevin, Dec 9; `lesson_planner_unit_days`): the
+ * planner built an 11-day map for "Introducing Night" without asking.
+ */
+describe('asking how many days a unit runs', () => {
+  const textOf = (opts: { askPurpose?: { unit: boolean; companion: boolean } | null; askUnitDays?: boolean }) =>
+    buildLessonPlannerSystemPromptBlocks({ teacherName: null, organizationName: 'School', intakeV2: true, ...opts })
+      .map((block) => block.text)
+      .join('\n');
+  const unit = { unit: true, companion: false };
+
+  test('off: the unit card is asked as before, with no days', () => {
+    const text = textOf({ askPurpose: unit });
+    expect(text).toContain('THIS TURN: the teacher asked for a unit');
+    expect(text).not.toContain('`days`');
+  });
+
+  test('on, with the purpose card: `days` is one of its questions, and the map has that many days', () => {
+    const text = textOf({ askPurpose: unit, askUnitDays: true });
+    expect(text).toContain('`days`');
+    expect(text).toMatch(/map has exactly that many days/);
+  });
+
+  test('on, when the purpose is already said: the card asks only the length, and no map yet', () => {
+    const text = textOf({ askPurpose: null, askUnitDays: true });
+    expect(text).toContain('has not said how many class periods it runs');
+    expect(text).toContain('Do not write the unit map yet');
+    expect(text).toContain('`days`');
+  });
+
+  test('a lesson with a companion text is not asked for days', () => {
+    expect(textOf({ askPurpose: { unit: false, companion: true }, askUnitDays: false })).not.toContain('`days`');
+  });
+});

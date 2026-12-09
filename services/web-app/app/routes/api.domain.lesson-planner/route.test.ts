@@ -322,6 +322,28 @@ describe('api.domain.lesson-planner action', () => {
     expect(systemText(getLLMCompletion.mock.calls[0][0].system)).toContain('Cold writes:');
   });
 
+  test('how many days (Dec 9): a unit whose length is not said asks for it', async () => {
+    getLessonPlannerReviewFlags.mockResolvedValue({ intakeV2: true, unitDays: true });
+    getLLMCompletion.mockResolvedValue('ok');
+    prisma.lessonPlanConversation.create.mockResolvedValue({ id: 'plan-1', messages: [] });
+    prisma.lessonPlanConversation.update.mockResolvedValue({});
+    await action({ request: formRequest({ message: 'Plan a unit introducing Night' }) } as any);
+    expect(systemText(getLLMCompletion.mock.calls[0][0].system)).toContain('`days` — bare: how many class periods the unit runs');
+  });
+
+  test('how many days: not asked when the request says it, or without the flag', async () => {
+    getLLMCompletion.mockResolvedValue('ok');
+    prisma.lessonPlanConversation.create.mockResolvedValue({ id: 'plan-1', messages: [] });
+    prisma.lessonPlanConversation.update.mockResolvedValue({});
+    getLessonPlannerReviewFlags.mockResolvedValue({ intakeV2: true, unitDays: true });
+    await action({ request: formRequest({ message: 'Plan an 8-day unit introducing Night' }) } as any);
+    getLessonPlannerReviewFlags.mockResolvedValue({ intakeV2: true, unitDays: false });
+    await action({ request: formRequest({ message: 'Plan a unit introducing Night' }) } as any);
+    for (const call of getLLMCompletion.mock.calls) {
+      expect(systemText(call[0].system)).not.toContain('`days` — bare');
+    }
+  });
+
   test('cold writes: without the flag, the planner is told nothing new', async () => {
     getLLMCompletion.mockResolvedValue('ok');
     prisma.lessonPlanConversation.create.mockResolvedValue({ id: 'plan-1', messages: [] });

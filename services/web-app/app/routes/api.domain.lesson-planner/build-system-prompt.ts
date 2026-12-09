@@ -103,12 +103,30 @@ function buildStackContentsSection(entries: StackContentsEntry[]): string[] {
  * message that scrolls out of history on a long lesson; this line keeps it in
  * front of the planner on every turn.
  */
+/** What the `days` control is, and what its answer decides (Kevin, Dec 9). */
+const UNIT_DAYS_CONTROL =
+  '`days` — bare: how many class periods the unit runs. Yawp! asks for the number; never guess one. The unit map has exactly that many days, the days students draft, revise and are assessed included.';
+
 /** This turn asks what the work is for before it builds (Nov 26). */
-function buildAskPurposeSection(ask: { unit: boolean; companion: boolean } | null): string[] {
-  if (!ask) return [];
+function buildAskPurposeSection(
+  ask: { unit: boolean; companion: boolean } | null,
+  { unitDays = false }: { unitDays?: boolean } = {}
+): string[] {
+  const days = unitDays && Boolean(ask?.unit);
+  if (!ask) {
+    // The purpose is said, the length is not (Dec 9): ask only that.
+    return unitDays
+      ? [
+          '',
+          'THIS TURN: the teacher asked for a unit and has not said how many class periods it runs. Do not write the unit map yet. Reply with one short line and the `yawp-ask` card: `days`, plus `classes` and `minutes` only if they are not known. Nothing else: no map, no plan, no suggestions block, no heading. One line above the card, e.g. "How long is the unit?". The teacher can tap "Just build" to skip.',
+          UNIT_DAYS_CONTROL,
+        ]
+      : [];
+  }
   return [
     '',
-    `THIS TURN: the teacher asked for ${ask.unit ? 'a unit' : 'a lesson with a companion text'} and has not said what it is for. Do not write the ${ask.unit ? 'unit map' : 'lesson'} yet. Call search_companion_texts (the work and its thematic topics), then reply with one short line and the \`yawp-ask\` card: \`goal:\` (two or three candidates for this text), \`balance\`${ask.unit ? ', `leads` (unless the request says how it ends)' : ''}, and \`companion:\` (two or three of what the search returned), plus \`classes\` and \`minutes\` only if they are not known. Nothing else: no map, no plan, no suggestions block, no heading. One line above the card, e.g. "A few choices before I build the ${ask.unit ? 'map' : 'lesson'}:". The teacher can tap "Just build" to skip.`,
+    `THIS TURN: the teacher asked for ${ask.unit ? 'a unit' : 'a lesson with a companion text'} and has not said what it is for. Do not write the ${ask.unit ? 'unit map' : 'lesson'} yet. Call search_companion_texts (the work and its thematic topics), then reply with one short line and the \`yawp-ask\` card: \`goal:\` (two or three candidates for this text), \`balance\`${ask.unit ? ', `leads` (unless the request says how it ends)' : ''}${days ? ', `days`' : ''}, and \`companion:\` (two or three of what the search returned), plus \`classes\` and \`minutes\` only if they are not known. Nothing else: no map, no plan, no suggestions block, no heading. One line above the card, e.g. "A few choices before I build the ${ask.unit ? 'map' : 'lesson'}:". The teacher can tap "Just build" to skip.`,
+    ...(days ? [UNIT_DAYS_CONTROL, 'The card may hold five questions when one of them is `days`.'] : []),
   ];
 }
 
@@ -1161,6 +1179,7 @@ export function buildLessonPlannerSystemPromptBlocks({
   intakeV2 = false,
   lessonLength = null,
   askPurpose = null,
+  askUnitDays = false,
   companionOffer = false,
   template = null,
   deckGallery = false,
@@ -1201,6 +1220,8 @@ export function buildLessonPlannerSystemPromptBlocks({
   lessonLength?: { minutes: number; classLabel: string | null } | null;
   /** Ask what the work is for before building it (Nov 26). */
   askPurpose?: { unit: boolean; companion: boolean } | null;
+  /** A unit whose length is not said (Dec 9; lesson_planner_unit_days): ask how many days. */
+  askUnitDays?: boolean;
   /** No companion chosen: build without one, and only offer one (Nov 26). */
   companionOffer?: boolean;
   /** The teacher's template this lesson is built from (run 3). */
@@ -1227,7 +1248,7 @@ export function buildLessonPlannerSystemPromptBlocks({
   const who = teacherName ? `${teacherName}, a teacher` : 'a teacher';
   const intro = `You are the Yawp! Lesson Planner, an instructional design partner for ${who} at ${organizationName}.`;
   const tail = [
-    ...buildAskPurposeSection(askPurpose),
+    ...buildAskPurposeSection(askPurpose, { unitDays: askUnitDays }),
     ...buildCompanionOfferSection(companionOffer),
     ...buildLessonLengthSection(lessonLength),
     ...buildInventorySection(lessonInventory),

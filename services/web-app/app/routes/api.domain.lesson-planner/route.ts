@@ -1,4 +1,4 @@
-import { companionOnlyOffered, purposeToAsk } from '~/domain/lesson-planner/lesson-ask';
+import { companionOnlyOffered, purposeToAsk, unitDaysToAsk } from '~/domain/lesson-planner/lesson-ask';
 import { monthlyFreeTierPolicy } from '~/domain/free-tier/monthly-policy.server';
 import { applyDeckChoice, fileUploadedDeck, keptDeckBlock, withKeptDeck } from '~/domain/lesson-planner/uploaded-deck.server';
 import { lessonPlannerMonthlyQuotaEnforced } from '~/domain/free-tier/monthly-quota-cap.server';
@@ -653,6 +653,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
       genreRules,
       progressive,
       coldWrite,
+      unitDays,
       uploads: uploadsOn,
       teachMySlides,
       refreshMyDeck,
@@ -788,6 +789,8 @@ async function turnAction({ request }: ActionFunctionArgs) {
 
     // A unit, or a paired lesson, asks what it is for before it is built (Nov 26).
     const askPurpose = intakeV2 && !dayTarget ? purposeToAsk(turn.message, { firstTurn: priorMessages.length === 0 }) : null;
+    // A unit whose length is not said asks how many days it runs (Kevin, Dec 9).
+    const askUnitDays = unitDays && intakeV2 && !dayTarget && priorMessages.length === 0 && unitDaysToAsk(turn.message);
     // No companion was chosen this turn: one may be offered, never built in (Nov 26).
     const companionNotChosen = !askPurpose && !dayTarget && companionOnlyOffered(turn.message, { firstTurn: priorMessages.length === 0 });
     // What the teacher has asked, latest first: for the genre of the lesson.
@@ -799,6 +802,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
       genre,
       lessonLength,
       askPurpose,
+      askUnitDays,
       // A companion is the teacher's choice (Nov 26): not chosen, only offered.
       companionOffer: companionNotChosen,
       organizationName: access.membership.organization.name,
@@ -866,12 +870,12 @@ async function turnAction({ request }: ActionFunctionArgs) {
       };
       // Whether this turn will take a while (Dec 2): only then the full loading
       // screen. A question card or a quick answer gets a quiet line.
-      if (progressive) emit({ type: 'expect', long: turnLooksLong({ message: turn.message, buildsDay: dayTarget !== null, cardDue: Boolean(askPurpose) }) });
+      if (progressive) emit({ type: 'expect', long: turnLooksLong({ message: turn.message, buildsDay: dayTarget !== null, cardDue: Boolean(askPurpose) || askUnitDays }) });
       // The outline first, written beside the lesson and shown when it is ready.
       let lessonReady = false;
       if (progressive && outlineWanted(turn.message)) {
         // Held while the planner may still be asking its question card.
-        const showFrom = Date.now() + outlineHoldMs({ cardDue: Boolean(askPurpose) });
+        const showFrom = Date.now() + outlineHoldMs({ cardDue: Boolean(askPurpose) || askUnitDays });
         const askOutline = factCheckCall(
           () => ({ organizationId: ctx.organizationId, membershipId: ctx.membershipId, route: 'routes/api.domain.lesson-planner', requestId: crypto.randomUUID(), ipHash: computeIpHash(request) }),
           { schema: OUTLINE_SCHEMA as unknown as Record<string, unknown>, feature: 'lesson-planner-outline', maxTokens: 900, timeoutMs: 25_000 }
