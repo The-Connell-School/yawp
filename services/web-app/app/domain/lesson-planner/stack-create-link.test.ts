@@ -406,6 +406,11 @@ describe('a Thesis Essay step carries its Write: line as the prompt', () => {
     expect(promptOf(link.href)).toBe('Was Proctor’s choice worth what it cost?');
   });
 
+  test('without the Markdown around a title', () => {
+    const link = step('Write: In F. Scott Fitzgerald’s *The Great Gatsby*, what does **longing** cost?');
+    expect(promptOf(link.href)).toBe('In F. Scott Fitzgerald’s The Great Gatsby, what does longing cost?');
+  });
+
   test('a step with no Write: line keeps its first line, as before', () => {
     const link = step('Students draft a working claim: what is this book really about?');
     expect(promptOf(link.href)).toBe('Students draft a working claim: what is this book really about?');

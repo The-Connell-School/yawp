@@ -145,7 +145,8 @@ const WRITE_LINE = /^[\s>*-]*(?:\*\*|__)?write\s*[:—–]\s*(?:\*\*|__)?\s*(\S.
 
 function essayPrompt(text: string): string {
   const written = WRITE_LINE.exec(text)?.[1]?.replace(/(?:\*\*|__)\s*$/, '').trim();
-  return written || firstLine(text);
+  // Students see the prompt as plain text: no stars around a title.
+  return (written || firstLine(text)).replace(/(\*\*|\*|__)(\S(?:[^*\n]*?\S)?)\1/g, '$2');
 }
 
 function firstLine(text: string): string {

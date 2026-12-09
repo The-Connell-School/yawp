@@ -2586,6 +2586,11 @@ describe('cold writes', () => {
     expect(text).toMatch(/suggestions/i);
   });
 
+  test('on: its exit ticket is reflections only, in place of the usual two checks', () => {
+    const section = textOf(true).slice(textOf(true).indexOf('Cold writes:'));
+    expect(section).toContain('replaces the usual reflection-and-two-checks rule');
+  });
+
   test('on: a cold write is a fixed prompt, so the self-chosen thesis arc does not apply', () => {
     const section = textOf(true).slice(textOf(true).indexOf('Cold writes:'));
     expect(section).toContain('self-chosen thesis arc does not apply');
