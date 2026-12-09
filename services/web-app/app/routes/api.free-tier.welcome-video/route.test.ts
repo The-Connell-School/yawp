@@ -89,7 +89,10 @@ describe('api.free-tier.welcome-video', () => {
     expect(prisma.userTour.createMany).not.toHaveBeenCalled();
   });
 
-  test('is not found for paid teachers and students', async () => {
+  test('is not found for paid teachers without the school flag, and students', async () => {
+    isFeatureFlagEnabled.mockImplementation(
+      async (key: string) => key !== 'school-teacher-tours'
+    );
     for (const membership of [
       { ...freeTeacher, organization: { id: 'paid', plan: 'SCHOOL' } },
       { ...freeTeacher, role: 'STUDENT' },

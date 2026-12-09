@@ -161,10 +161,14 @@ describe('api.guided-tours', () => {
       role: 'TEACHER',
       organization: { plan: 'SCHOOL' },
     });
+    isFeatureFlagEnabled.mockImplementation(
+      async (key: string) => key !== 'school-teacher-tours'
+    );
     expect(
       ((await post({ tourId: 'dashboard', status: 'completed' })) as Response)
         .status
     ).toBe(404);
+    isFeatureFlagEnabled.mockResolvedValue(true);
 
     requireMembership.mockResolvedValue({
       role: 'STUDENT',
@@ -235,7 +239,10 @@ describe('api.guided-tours', () => {
 
     expect(response.status).toBe(200);
     expect(prisma.userTour.deleteMany).toHaveBeenCalledWith({
-      where: { userId: 'user-1', tourId: { not: 'welcome-video' } },
+      where: {
+        userId: 'user-1',
+        tourId: { notIn: ['welcome-video', 'school-tours-start'] },
+      },
     });
     expect(prisma.userTour.upsert).not.toHaveBeenCalled();
     expect(prisma.userTour.createMany).not.toHaveBeenCalled();
@@ -251,6 +258,26 @@ describe('api.guided-tours', () => {
   test('only accepts POST', async () => {
     const response = (await post({}, 'PUT')) as Response;
     expect(response.status).toBe(405);
+  });
+
+  test('records a school teacher with the school teacher tours flag on, free tier or not', async () => {
+    requireMembership.mockResolvedValue({
+      role: 'TEACHER',
+      organization: { id: 'org-school', plan: 'SCHOOL' },
+    });
+    isFreeTierEnabled.mockResolvedValue(false);
+    isFeatureFlagEnabled.mockImplementation(
+      async (key: string) => key === 'school-teacher-tours'
+    );
+    const response = (await post({
+      tourId: 'dashboard',
+      status: 'completed',
+    })) as Response;
+    expect(response.status).toBe(200);
+    expect(isFeatureFlagEnabled).toHaveBeenCalledWith(
+      'school-teacher-tours',
+      'org-school'
+    );
   });
 });
 
@@ -301,4 +328,6 @@ describe('waiting teacher tour boundary', () => {
     expect(getLockedPreviewApplication).not.toHaveBeenCalled();
     expect(prisma.userTour.upsert).not.toHaveBeenCalled();
   });
+
 });
+

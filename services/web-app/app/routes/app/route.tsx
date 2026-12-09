@@ -96,6 +96,7 @@ import {
   TourThisPageButton,
 } from '~/components/guided-tour/guided-tour';
 import { loadGuidedTours } from '~/domain/guided-tours/guided-tours.server';
+import { isSchoolTeacher } from '~/domain/guided-tours/tours';
 import { TeachingAccessProvider } from '~/components/free-tier/teaching-access-context';
 import { AssignmentCreatedYawp } from '~/components/free-tier/assignment-created-yawp';
 import { WelcomeVideoDialog } from '~/components/free-tier/welcome-video-dialog';
@@ -227,7 +228,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
       ? options
       : [selected, ...options].sort((a, b) => b.localeCompare(a));
 
-  // Free classroom teachers get page tours instead of a hands-on orientation.
+  // Free classroom teachers get page tours instead of a hands-on orientation,
+  // and so do school teachers with the school teacher tours flag on.
   const guidedTours = await loadGuidedTours(userId, profile, request);
   const { loadTeachingAccessShellState } =
     await import('~/domain/free-tier/teaching-access-shell.server');
@@ -242,10 +244,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
     : ({ variant: 'none' } satisfies TeachingAccessShellState);
   // Brian's welcome video: opens once for a free classroom teacher, then
   // stays in Help. Waiting teachers have a free tier application to check.
+  // School teachers get it with the school teacher tours flag, free tier or
+  // not (Brian, Dec 9).
   const { loadWelcomeVideo } =
     await import('~/domain/free-tier/welcome-video.server');
-  const welcomeVideo = freeTierRouteOpen
-    ? await loadWelcomeVideo({
+  const welcomeVideo =
+    freeTierRouteOpen ||
+    isSchoolTeacher({ role: profile.role, plan: profile.organization.plan })
+      ? await loadWelcomeVideo({
         userId,
         membershipId: await getMembershipId(request),
         membership: profile,
