@@ -135,3 +135,31 @@ function unitWithCareNote(reply: string, asked: string[]): string {
   const rest = reply.slice(at).replace(/^\s*/, '');
   return `${reply.slice(0, at)}\n\n${text}${rest ? `\n\n${rest}` : '\n'}`;
 }
+
+/**
+ * The care note as a dropdown (Kevin, Dec 9). Its paragraph, found by the
+ * label that starts it ("**Care note:**", "Content note:", "Care note for Day
+ * 1:"), split into the sentence that says what the work holds, which stays in
+ * view, and the rest, which opens on a click. Null when there is no such
+ * paragraph, or only one sentence to show.
+ */
+const CARE_NOTE_PARAGRAPH =
+  /(?:^|\n\n)[ \t]*(?:\*\*|__)?(?:an? )?(?:care|content) (?:note|warning|advisory)\b[^\n:*]{0,40}(?::\s*(?:\*\*|__)|(?:\*\*|__)\s*:|:)[ \t]*([\s\S]*?)(?=\n\n|$)/i;
+
+export function splitCareNote(
+  markdown: string
+): { before: string; summary: string; body: string; after: string } | null {
+  const found = CARE_NOTE_PARAGRAPH.exec(markdown);
+  if (!found) return null;
+  const text = found[1]!.trim();
+  const first = /^[\s\S]*?[.!?](?:["”’)]*)(?=\s|$)/.exec(text)?.[0];
+  if (!first) return null;
+  const body = text.slice(first.length).trim();
+  if (!body) return null;
+  return {
+    before: markdown.slice(0, found.index).trim(),
+    summary: first.trim(),
+    body,
+    after: markdown.slice(found.index + found[0].length).trim(),
+  };
+}

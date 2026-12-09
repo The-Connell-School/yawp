@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { careNoteProblems, hardContentOf, withCareNote } from './care-notes';
+import { careNoteProblems, hardContentOf, splitCareNote, withCareNote } from './care-notes';
 
 describe('hardContentOf: the commonly taught works with content a class needs care with', () => {
   it('knows them by name in the request', () => {
@@ -111,4 +111,41 @@ it('a question that mentions a care note is not one (Macbeth unit, Dec 1)', () =
   const asked = ['Build a two-week unit for 12th grade on Macbeth'];
   const map = 'Here is the map.\n\n```yawp-unit\n{"title": "Macbeth", "days": []}\n```\n\n**Before you build:**\n\n3. The unit has a care note to write on Day 1. Want me to draft that framing?';
   expect(withCareNote(map, asked)).toContain('**Care note:** Macbeth contains');
+});
+
+/**
+ * The care note as a dropdown (Kevin, Dec 9): under a unit map it is a long
+ * paragraph between the board and the questions. What the book holds stays in
+ * view; how to handle it opens on a click.
+ */
+describe('splitCareNote: the care note, for a dropdown', () => {
+  const note =
+    '**Care note:** Night contains genocide and the deaths of children. On day 1, tell students in general terms what kind of hard content is in the book, and say how a student can step out of a hard scene or talk to you or the school counselor.';
+
+  it('splits the reply around the note, with its first sentence as the summary', () => {
+    const split = splitCareNote(`The map is above.\n\n${note}\n\n1. Are these the main ideas you want?`)!;
+    expect(split.before).toBe('The map is above.');
+    expect(split.summary).toBe('Night contains genocide and the deaths of children.');
+    expect(split.body).toBe(
+      'On day 1, tell students in general terms what kind of hard content is in the book, and say how a student can step out of a hard scene or talk to you or the school counselor.'
+    );
+    expect(split.after).toBe('1. Are these the main ideas you want?');
+  });
+
+  it('reads the label however the planner wrote it', () => {
+    for (const label of ['**Care note**:', 'Care note:', '**Content note:**', '**Care note for Day 1:**']) {
+      const split = splitCareNote(`${label} The novel uses a slur. Students never read it aloud.`);
+      expect(split?.summary).toBe('The novel uses a slur.');
+      expect(split?.body).toBe('Students never read it aloud.');
+    }
+  });
+
+  it('a note of one sentence has nothing to fold: left as it is', () => {
+    expect(splitCareNote('**Care note:** The novel uses a slur.')).toBeNull();
+  });
+
+  it('a question that mentions a care note is not one (Macbeth, Dec 1)', () => {
+    expect(splitCareNote('3. The unit has a care note to write on Day 1. Want me to draft that?')).toBeNull();
+    expect(splitCareNote('No care note here.')).toBeNull();
+  });
 });

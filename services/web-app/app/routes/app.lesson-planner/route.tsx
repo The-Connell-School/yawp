@@ -95,6 +95,7 @@ import {
   readLessonAsks,
   plansSeveralDays,
 } from '~/domain/lesson-planner/lesson-ask';
+import { splitCareNote } from '~/domain/lesson-planner/care-notes';
 import {
   partsSummary,
   splitReplyParts,
@@ -508,6 +509,31 @@ type LessonPlannerActionData = {
   /** Pieces the turn filed into the stack itself: an uploaded deck's deck (Nov 4). */
   filed?: string[];
 };
+
+/**
+ * A reply's prose, with its care note folded (Kevin, Dec 9): the sentence
+ * that says what the work holds stays in view, and how to handle it opens on
+ * a click, like a step's teacher moves. Off: the note as a paragraph.
+ */
+function PlannerMarkdown({ content, foldCareNote = false }: { content: string; foldCareNote?: boolean }) {
+  const markdown = (text: string) => (
+    <MarkdownContent content={text} codeAsText markdownClassName={LESSON_PLANNER_MARKDOWN_CLASS} />
+  );
+  const care = foldCareNote ? splitCareNote(content) : null;
+  if (!care) return markdown(content);
+  return (
+    <>
+      {care.before ? markdown(care.before) : null}
+      <details data-testid="care-note" className="lp-care-note my-3 rounded-lg border border-amber-300/60 bg-amber-50/60 px-3 py-2">
+        <summary className="cursor-pointer select-none text-sm">
+          <span className="font-semibold">Care note:</span> {care.summary}
+        </summary>
+        <div className="mt-1">{markdown(care.body)}</div>
+      </details>
+      {care.after ? markdown(care.after) : null}
+    </>
+  );
+}
 
 export default function LessonPlannerRoute() {
   const navigation = useNavigation();
@@ -2197,11 +2223,7 @@ function MessageBubble({
       if (!planSteps.length) {
         return (
           <div key={key} className={index > 0 ? 'mt-3' : undefined}>
-            <MarkdownContent
-              content={text}
-              codeAsText
-              markdownClassName={LESSON_PLANNER_MARKDOWN_CLASS}
-            />
+            <PlannerMarkdown content={text} foldCareNote={foldSteps} />
           </div>
         );
       }
@@ -2214,12 +2236,7 @@ function MessageBubble({
           {chunks.map((chunk, chunkIndex) => {
             if (chunk.kind === 'markdown') {
               const plain = (content: string, at: string | number = chunkIndex) => (
-                <MarkdownContent
-                  key={at}
-                  content={content}
-                  codeAsText
-                  markdownClassName={LESSON_PLANNER_MARKDOWN_CLASS}
-                />
+                <PlannerMarkdown key={at} content={content} foldCareNote={foldSteps} />
               );
               if (!foldSteps || !inStep) return plain(chunk.text);
               // The step's activity is its heading; what the teacher does is
