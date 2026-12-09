@@ -21,6 +21,10 @@ export const LESSON_MINUTES_MAX = 90;
 export const LESSON_MINUTES_STEP = 5;
 const DEFAULT_MINUTES = 50;
 
+/** How many class periods a unit can run (Kevin, Dec 9): one day to a quarter. */
+export const UNIT_DAYS_MIN = 1;
+export const UNIT_DAYS_MAX = 45;
+
 /**
  * The option that is always offered alongside the activities: the teacher
  * handing the choice back. Kept out of the list because it is not an activity,
@@ -112,7 +116,12 @@ export type LessonAsk =
   /** Where a unit leads: an essay, a seminar, a project, a test, or nothing yet. */
   | { kind: 'leads' }
   /** A companion text from Yawp!'s vetted list, or none, or the planner's choice. */
-  | { kind: 'companion'; options: string[] };
+  | { kind: 'companion'; options: string[] }
+  /**
+   * How many class periods a unit runs (Kevin, Dec 9). Unset unless the
+   * planner wrote a number, and then only a starting point.
+   */
+  | { kind: 'days'; defaultDays: number | null };
 
 /** What students should do most (when the teacher doesn't say, the default arc stands). */
 export const LESSON_BALANCES = [
@@ -131,7 +140,7 @@ export const UNIT_ENDINGS = [
   { id: 'open', label: 'Nothing yet', says: "It doesn't lead to anything set yet." },
 ] as const;
 
-const PURPOSE_KINDS = new Set<LessonAsk['kind']>(['goal', 'balance', 'leads', 'companion']);
+const PURPOSE_KINDS = new Set<LessonAsk['kind']>(['goal', 'balance', 'leads', 'companion', 'days']);
 
 /** The companion answers that are not a text. */
 export const NO_COMPANION = '__no-companion__';
@@ -210,6 +219,13 @@ export function readLessonAsks(content: string): {
         seen.add(kind);
       } else if (kind === 'balance' || kind === 'leads') {
         asks.push({ kind });
+        seen.add(kind);
+      } else if (kind === 'days') {
+        const guess = Number.parseInt(rawValue?.trim() ?? '', 10);
+        asks.push({
+          kind: 'days',
+          defaultDays: Number.isFinite(guess) ? Math.min(UNIT_DAYS_MAX, Math.max(UNIT_DAYS_MIN, guess)) : null,
+        });
         seen.add(kind);
       }
       // Anything else is a control we do not have. Skipping it quietly beats
@@ -327,6 +343,7 @@ export function composeIntakeReply({
   activityIds,
   sameLesson = true,
   severalDays = false,
+  days = null,
   goal = null,
   balance = null,
   leads = null,
@@ -342,6 +359,8 @@ export function composeIntakeReply({
   sameLesson?: boolean;
   /** A unit: the minutes are each class period's (note 1). */
   severalDays?: boolean;
+  /** How many class periods the unit runs (Dec 9); null when not asked. */
+  days?: number | null;
   /** The one thing students should leave with (Nov 26). */
   goal?: string | null;
   /** An id from LESSON_BALANCES. */
@@ -368,6 +387,7 @@ export function composeIntakeReply({
         : 'A version of the lesson for each class.'
     );
   }
+  if (days !== null) parts.push(`It runs ${days} class period${days === 1 ? '' : 's'}.`);
   const chosen = choice?.trim();
   if (chosen) parts.push(isFinished(chosen) ? chosen : `${chosen}.`);
   const activities = composeAskReply({ minutes: null, activityIds });
@@ -434,4 +454,37 @@ export function companionOnlyOffered(message: string, { firstTurn }: { firstTurn
   if (/\bPair it with\b|\bYou choose a companion text\b|\bNo companion text\.(?! unless)/i.test(message)) return false;
   if (/\bJust build it\b|\bNo companion text unless I choose one\b/i.test(message)) return true;
   return firstTurn && plansSeveralDays(message) && !PAIRING.test(message);
+}
+
+/**
+ * Whether a request already says how long the work runs (Kevin, Dec 9): "an
+ * 8-day unit", "ten class periods", "two weeks", "week-long". A bare "unit"
+ * does not.
+ */
+const UNIT_LENGTH = new RegExp(
+  String.raw`\b(?:(?:\d+|${WORD_NUMBERS})[\s-]+(?:days?|periods?|lessons?|class(?:es| periods?)|sessions?|weeks?)|(?:a|one)[\s-]+weeks?|week-?long)\b`,
+  'i'
+);
+export function unitLengthSaid(request: string | null | undefined): boolean {
+  return Boolean(request && UNIT_LENGTH.test(request));
+}
+
+/** A unit whose length the teacher has not said: ask how many days (Dec 9). */
+export function unitDaysToAsk(request: string | null | undefined): boolean {
+  return plansSeveralDays(request) && !unitLengthSaid(request);
+}
+
+/** The questions that belong on a card about a unit, before it is built. */
+const UNIT_CARD_KINDS = new Set<LessonAsk['kind']>(['classes', 'minutes', 'goal', 'balance', 'leads', 'companion']);
+
+/**
+ * The card before a unit asks how many days it runs, even when the planner
+ * left the question out (Kevin, Dec 9: an 11-day map nobody asked for). Only
+ * on a card about the unit, and only when the request did not say.
+ */
+export function withUnitDaysAsk(asks: LessonAsk[], request: string | null | undefined): LessonAsk[] {
+  if (asks.some((ask) => ask.kind === 'days')) return asks;
+  if (!asks.some((ask) => UNIT_CARD_KINDS.has(ask.kind))) return asks;
+  if (!unitDaysToAsk(request)) return asks;
+  return [...asks, { kind: 'days', defaultDays: null }];
 }

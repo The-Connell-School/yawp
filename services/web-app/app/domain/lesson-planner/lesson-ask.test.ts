@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { UNIT_DAYS_MAX, UNIT_DAYS_MIN, unitLengthSaid, unitDaysToAsk, withUnitDaysAsk } from './lesson-ask';
 import { ASK_FENCE, LESSON_ACTIVITIES, LESSON_MINUTES_MAX, LESSON_MINUTES_MIN, LESSON_MINUTES_STEP, NO_COMPANION, PLANNER_PICKS_ACTIVITIES, PLANNER_PICKS_COMPANION, asksWorthShowing, companionOnlyOffered, composeAskReply, composeIntakeReply, purposeToAsk, readLessonAsks, type LessonAsk } from './lesson-ask';
 
 function fenced(body: string): string {
@@ -455,5 +456,83 @@ describe('a companion text is the teacher’s choice (Kevin, Nov 26)', () => {
     expect(companionOnlyOffered('You choose a companion text.', { firstTurn: false })).toBe(false);
     expect(companionOnlyOffered('It leads to an essay. No companion text.', { firstTurn: false })).toBe(false);
     expect(companionOnlyOffered('Plan a 50-minute lesson on Macbeth 1.3.', { firstTurn: true })).toBe(false);
+  });
+});
+
+/**
+ * How many days a unit runs (Kevin, Dec 9): the planner built an 11-day map
+ * for "Introducing Night" without asking, after a card that asked the class,
+ * the goal and a companion. The length decides every day of the map.
+ */
+describe('how many days a unit runs (Kevin, Dec 9)', () => {
+  test('a bare `days` line asks for it, unset', () => {
+    const { asks } = readLessonAsks(fenced('goal: Explain the context\ndays'));
+    expect(asks).toContainEqual({ kind: 'days', defaultDays: null });
+  });
+
+  test('`days: 8` starts it at 8; a number out of range is held to the range', () => {
+    expect(readLessonAsks(fenced('days: 8')).asks).toEqual([{ kind: 'days', defaultDays: 8 }]);
+    expect(readLessonAsks(fenced('days: 400')).asks).toEqual([{ kind: 'days', defaultDays: UNIT_DAYS_MAX }]);
+    expect(readLessonAsks(fenced('days: 0')).asks).toEqual([{ kind: 'days', defaultDays: UNIT_DAYS_MIN }]);
+  });
+
+  test('the answer says how many class periods, after the classes', () => {
+    const reply = composeIntakeReply({
+      classes: [{ title: 'English 10 – Period 3', minutes: 50 }],
+      severalDays: true,
+      days: 11,
+      choice: null,
+      activityIds: [],
+      goal: 'Explain the historical context of the memoir',
+    });
+    expect(reply).toBe(
+      'For English 10 – Period 3, 50 minutes each class period. It runs 11 class periods. If they leave with one thing: Explain the historical context of the memoir.'
+    );
+    expect(composeIntakeReply({ classes: [], days: 1, choice: null, activityIds: [] })).toBe('It runs 1 class period.');
+  });
+
+  test('not asked under a map that is already written', () => {
+    const asks: LessonAsk[] = [{ kind: 'days', defaultDays: null }];
+    expect(asksWorthShowing(asks, { topicSettled: false })).toEqual(asks);
+    expect(asksWorthShowing(asks, { topicSettled: true, planAlreadyWritten: true })).toEqual([]);
+  });
+
+  test('a request that says its length has said it', () => {
+    for (const request of [
+      'Plan an 8-day unit on Antigone',
+      'A unit on Night, ten class periods',
+      'two weeks on The Crucible',
+      'a week-long unit on poetry',
+      'a unit on Gatsby over 12 days',
+      'Plan a 3 week unit on argument',
+    ]) {
+      expect(unitLengthSaid(request)).toBe(true);
+    }
+    for (const request of ['Plan a unit introducing Night', 'Build me a unit plan on The Odyssey', 'a unit on day-to-day life']) {
+      expect(unitLengthSaid(request)).toBe(false);
+    }
+  });
+
+  test('asked for a unit whose length is not said, never for a single lesson', () => {
+    expect(unitDaysToAsk('Plan a unit introducing Night')).toBe(true);
+    expect(unitDaysToAsk('Plan an 8-day unit on Antigone')).toBe(false);
+    expect(unitDaysToAsk('Plan a lesson on the opening of Night')).toBe(false);
+    expect(unitDaysToAsk(null)).toBe(false);
+  });
+
+  test('the card asks it even when the planner left it out', () => {
+    const asks: LessonAsk[] = [{ kind: 'goal', options: ['Explain the context'] }, { kind: 'companion', options: [] }];
+    const withDays = withUnitDaysAsk(asks, 'Plan a unit introducing Night');
+    expect(withDays.map((ask) => ask.kind)).toEqual(['goal', 'companion', 'days']);
+  });
+
+  test('…but not twice, not when the length was said, and not on a card that is not about the unit', () => {
+    const asked: LessonAsk[] = [{ kind: 'goal', options: [] }, { kind: 'days', defaultDays: 5 }];
+    expect(withUnitDaysAsk(asked, 'Plan a unit introducing Night')).toEqual(asked);
+    const goal: LessonAsk[] = [{ kind: 'goal', options: [] }];
+    expect(withUnitDaysAsk(goal, 'Plan a 6-day unit on Night')).toEqual(goal);
+    expect(withUnitDaysAsk([], 'Plan a unit introducing Night')).toEqual([]);
+    const activities: LessonAsk[] = [{ kind: 'activities' }];
+    expect(withUnitDaysAsk(activities, 'Plan a unit introducing Night')).toEqual(activities);
   });
 });
