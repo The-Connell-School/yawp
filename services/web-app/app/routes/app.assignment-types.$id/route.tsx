@@ -102,6 +102,9 @@ import {
   type OpenEndedPromptLibraryVariant,
 } from './prompts-library/library-variant';
 import { ShortFormPromptsLibrary } from './short-form-prompts-library/short-form-prompts-library';
+import { AcapTdwPromptLibrary } from './acap-tdw-library/acap-tdw-prompt-library';
+import { acapTdwModeForKind } from '~/domain/assignment-types/acap-tdw-rubrics';
+import { buildAcapTdwLibraryView } from '~/domain/assignment-types/acap-tdw-library';
 import {
   applyFilters as applyShortFormFilters,
   buildFacets as buildShortFormFacets,
@@ -732,6 +735,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       : new Set<string>();
   const assignmentEnabledTeacherClasses =
     profile.role === 'TEACHER' ? teacherClasses : [];
+  // The ACAP TDW types (Fairfield pilot, Dec 2026): ready-made practice tasks
+  // with passages, for teachers only.
+  const acapTdwMode = isTeacher ? acapTdwModeForKind(assignmentType.kind) : null;
+  const acapTdwLibrary = acapTdwMode ? buildAcapTdwLibraryView(acapTdwMode) : null;
   let apHistoryLibrary = null;
   if (isApHistory) {
     if (profile.role === 'TEACHER' && assignmentEnabledTeacherClasses.length > 0) {
@@ -823,6 +830,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     thesisPromptLibrary,
     thesisDecks,
     apHistoryLibrary,
+    acapTdwLibrary,
     // Teacher-facing guidance, so it follows the same role gate the other
     // assignment types' directions do.
     showAboutExitTicket:
@@ -1657,6 +1665,21 @@ export default function AppAssignmentTypesIdRoute() {
               onSelectPrompt={(prompt) => {
                 if (creationLocked) return;
                 beginAssignmentCreation({ prompt });
+              }}
+            />
+          </div>
+        ) : null}
+        {data.acapTdwLibrary ? (
+          <div className="pb-6" data-tour="type-library">
+            <AcapTdwPromptLibrary
+              library={data.acapTdwLibrary}
+              assignmentCreationLocked={creationLocked}
+              onSelectEntry={(entry) => {
+                if (creationLocked) return;
+                beginAssignmentCreation({
+                  title: entry.title,
+                  prompt: entry.prompt,
+                });
               }}
             />
           </div>

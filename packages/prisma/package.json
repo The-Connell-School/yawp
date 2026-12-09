@@ -29,6 +29,7 @@
     "migrate-remote": "bun run scripts/migrate-remote.ts",
     "archive-non-canonical-submissions": "bun ./scripts/archive-non-canonical-submissions.ts",
     "compare-grade-submission-parity": "bun ./scripts/compare-grade-submission-parity.ts",
+    "seed-acap-tdw-assignment-types": "bun run scripts/seed-acap-tdw-assignment-types.ts",
     "seed-ap-history-library": "bun run scripts/seed-ap-history-library.ts",
     "seed-class-starter-assignment-type": "bun run scripts/seed-class-starter-assignment-type.ts",
     "apply-daily-pages-engagement-v2-seed": "bun run scripts/apply-daily-pages-engagement-v2-seed.ts",
