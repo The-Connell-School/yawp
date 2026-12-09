@@ -676,7 +676,7 @@ const ACT_WRITING: LandingPage = {
   key: 'act-writing',
   description: [
     p(
-      "The ACT Writing Section, start to finish. Students read an issue and three perspectives on it, take a position, and write an argumentative essay — the same task they'll face on test day. It's great practice for juniors and seniors, and a solid argument assignment for anyone."
+      "The ACT Writing Section, start to finish. Students read an issue and three perspectives on it, take a position, and write an argumentative essay, the same task they'll face on test day. It's great practice for juniors and seniors, and a solid argument assignment for anyone."
     ),
   ],
   sections: [
