@@ -272,7 +272,8 @@ export const EXIT_TICKET_GRADING_V2_FLAG = 'exit-ticket-grading-v2' as const;
 /**
  * Student document editor v2 (glass chrome, margin comments, tutor header).
  * Global only: off or everyone — no per-school targeting. Default off on
- * production; demo and PR previews default on for QA.
+ * production and demo (demo follows the Feature Flags switch); PR previews
+ * default on for QA.
  */
 export const DOCUMENT_EDITOR_V2_FLAG = 'document-editor-v2' as const;
 
@@ -489,7 +490,7 @@ export const FEATURE_FLAGS = {
   [DOCUMENT_EDITOR_V2_FLAG]: {
     label: 'Document editor v2',
     description:
-      'Shows the redesigned student document editor (glass chrome, margin comments, tutor step header). Global only: off or everyone — no school targeting. Off on production by default; demo and PR previews default on. Staff can force v2 on production with ?editor=v2 when signed in as a platform admin.',
+      'Shows the redesigned student document editor (glass chrome, margin comments, tutor step header). Global only: off or everyone — no school targeting. Off on production and demo by default (this switch controls demo); PR previews default on. Staff can force v2 on production with ?editor=v2 when signed in as a platform admin.',
   },
 } as const satisfies Record<string, { label: string; description: string }>;
 

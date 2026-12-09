@@ -232,11 +232,46 @@ describe('feature flags (server)', () => {
     expect(await isLoungeCommunityEnabled(null)).toBe(false);
   });
 
-  test('document editor v2 defaults on for demo and preview, off on production', async () => {
+  test('document editor v2 on demo follows the Feature Flags switch, off by default', async () => {
+    const previous = process.env.YAWP_ENVIRONMENT;
+    try {
+      process.env.YAWP_ENVIRONMENT = 'demo';
+      prisma.setting.findUnique.mockResolvedValue(null);
+      expect(await isFeatureFlagEnabled(DOCUMENT_EDITOR_V2_FLAG)).toBe(false);
+      prisma.setting.findUnique.mockResolvedValue({
+        value: '{"mode":"everyone","orgIds":[]}',
+      });
+      expect(await isFeatureFlagEnabled(DOCUMENT_EDITOR_V2_FLAG)).toBe(true);
+      prisma.setting.findUnique.mockResolvedValue({
+        value: '{"mode":"off","orgIds":[]}',
+      });
+      expect(await isFeatureFlagEnabled(DOCUMENT_EDITOR_V2_FLAG)).toBe(false);
+    } finally {
+      if (previous === undefined) delete process.env.YAWP_ENVIRONMENT;
+      else process.env.YAWP_ENVIRONMENT = previous;
+    }
+  });
+
+  test('document editor v2 lists as switchable on demo', async () => {
+    const previous = process.env.YAWP_ENVIRONMENT;
+    try {
+      process.env.YAWP_ENVIRONMENT = 'demo';
+      prisma.setting.findMany.mockResolvedValue([]);
+      const flags = await listFeatureFlags();
+      expect(
+        flags.find((flag) => flag.key === DOCUMENT_EDITOR_V2_FLAG)
+      ).toMatchObject({ mode: 'off', enabled: false, runtimeOverride: null });
+    } finally {
+      if (previous === undefined) delete process.env.YAWP_ENVIRONMENT;
+      else process.env.YAWP_ENVIRONMENT = previous;
+    }
+  });
+
+  test('document editor v2 defaults on for preview, off on production', async () => {
     const previous = process.env.YAWP_ENVIRONMENT;
     const flagName = 'feature_flag.document-editor-v2';
     try {
-      for (const environment of ['demo', 'preview']) {
+      for (const environment of ['preview']) {
         process.env.YAWP_ENVIRONMENT = environment;
         prisma.setting.findUnique.mockResolvedValue(null);
         expect(await isFeatureFlagEnabled(DOCUMENT_EDITOR_V2_FLAG)).toBe(true);

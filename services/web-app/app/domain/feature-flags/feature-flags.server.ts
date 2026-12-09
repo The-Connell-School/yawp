@@ -85,6 +85,8 @@ import {
 
 function runtimeDefaultOn(key: FeatureFlagKey, env: Record<string, string | undefined>) {
   if (!isNonProductionDefaultOnDeployment(env)) return false;
+  // Demo shows the classic editor unless the Feature Flags switch turns v2 on.
+  if (key === DOCUMENT_EDITOR_V2_FLAG && isDemoDeployment(env)) return false;
   return (
     key === FREE_TIER_FLAG ||
     key === TEACHER_PROMPT_GENERATOR_FLAG ||
@@ -242,7 +244,7 @@ export async function isFeatureFlagEnabled(
     key === DOCUMENT_EDITOR_V2_FLAG ||
     key === EXIT_TICKET_GRADING_V2_FLAG
   ) {
-    if (isNonProductionDefaultOnDeployment(process.env)) return true;
+    // Demo/preview defaults are handled by runtimeDefaultOn above.
     try {
       const row = await prisma.setting.findUnique({
         where: { name: featureFlagSettingName(key) },
