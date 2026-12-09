@@ -57,7 +57,7 @@ export function ClassesAtAGlance({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {classes.length === 0 && afterFirstClassTile ? (
             <div className="w-full max-w-[320px]">{afterFirstClassTile}</div>
           ) : null}
@@ -95,7 +95,7 @@ export function ClassesAtAGlance({
 
             if (isCelebrationClass) {
               nodes.push(
-                <div key={klass.id} {...classTour}>
+                <div key={klass.id} className="h-full" {...classTour}>
                   <FirstAssignmentCelebrationAnchor
                     open={firstAssignmentCelebration.open}
                     preview={firstAssignmentCelebration.preview}
@@ -108,7 +108,7 @@ export function ClassesAtAGlance({
               );
             } else {
               nodes.push(
-                <div key={klass.id} {...classTour}>
+                <div key={klass.id} className="h-full" {...classTour}>
                   {card}
                 </div>
               );
