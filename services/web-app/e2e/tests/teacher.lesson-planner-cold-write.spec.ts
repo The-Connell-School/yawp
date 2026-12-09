@@ -75,7 +75,7 @@ test.describe.serial('a cold write from the Lesson Planner', () => {
     const { conversationId } = await seedLesson(page, e2eContext);
     await page.goto(`/app/lesson-planner/${conversationId}/packet`);
 
-    const card = page.getByTestId('run-card').filter({ hasText: 'Cold write (40' });
+    const card = page.getByTestId('run-card').filter({ has: page.getByText('Cold write', { exact: true }) });
     const create = card.getByTestId('not-in-yawp');
     await expect(create).toHaveAttribute('href', /[?&]tutor=off(&|$)/);
     // The set-up step is the teacher talking: no button.
@@ -94,7 +94,7 @@ test.describe.serial('a cold write from the Lesson Planner', () => {
     const { conversationId } = await seedLesson(page, e2eContext);
     await page.goto(`/app/lesson-planner/${conversationId}/packet`);
 
-    const create = page.getByTestId('run-card').filter({ hasText: 'Cold write (40' }).getByTestId('not-in-yawp');
+    const create = page.getByTestId('run-card').filter({ has: page.getByText('Cold write', { exact: true }) }).getByTestId('not-in-yawp');
     await expect(create).not.toHaveAttribute('href', /tutor=off/);
     await create.click();
     await expect(page).toHaveURL(/\/app\/assignments\/new\?/);
