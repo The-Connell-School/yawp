@@ -131,6 +131,8 @@ export const LESSON_PLANNER_FOUND_PICTURES_FLAG = 'lesson_planner_found_pictures
 export const LESSON_PLANNER_GENRE_RULES_FLAG = 'lesson_planner_genre_rules' as const;
 /** Something to see while the lesson loads (Dec 1): what Yawp! finds, and the outline first. */
 export const LESSON_PLANNER_PROGRESSIVE_FLAG = 'lesson_planner_progressive' as const;
+/** Cold writes (Dec 9): the planner plans an in-class essay with the tutor off, and its Create link starts the tutor off. */
+export const LESSON_PLANNER_COLD_WRITE_FLAG = 'lesson_planner_cold_write' as const;
 
 /**
  * The teacher's own deck flags as they apply (Nov 1): keeping the deck needs
@@ -424,6 +426,11 @@ export const FEATURE_FLAGS = {
     label: 'Lesson Planner: the outline first, and what it finds while it writes',
     description:
       'Something to see while a lesson loads (Kevin, Dec 1). Under the progress bar, short sentences say what Yawp! has found (class starters, a companion poem, a Lounge deck, then the checks and pictures), each fading in and out. About ten seconds in, the outline appears: the title and the steps with their minutes. When the lesson is ready, the teacher opens it from the outline. Off: the progress bar alone, and the lesson when it is ready, as before.',
+  },
+  [LESSON_PLANNER_COLD_WRITE_FLAG]: {
+    label: 'Lesson Planner: cold writes, with the tutor off',
+    description:
+      'A cold write is an in-class essay students write on their own (Kevin, Dec 9). The planner is told what one is: the prompt given cold in the room, no model essay, sentence frames or help during the writing, and the tutor off. A step headed as a cold write (or an in-class, timed, on-demand or baseline essay) gets "Create this cold write in Yawp!", which opens the builder with the tutor off, since it cannot be switched after the assignment is made. Off: the planner is not told, and the Create link leaves the tutor on, as before.',
   },
   [CLASS_CODE_UNIQUE_FLAG]: {
     label: 'Unique class codes',

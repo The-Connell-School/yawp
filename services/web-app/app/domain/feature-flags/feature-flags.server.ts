@@ -26,6 +26,7 @@ import {
   LESSON_PLANNER_FOUND_PICTURES_FLAG,
   LESSON_PLANNER_GENRE_RULES_FLAG,
   LESSON_PLANNER_PROGRESSIVE_FLAG,
+  LESSON_PLANNER_COLD_WRITE_FLAG,
   deckUploadFlags,
   LESSON_PLANNER_TEACH_NOTES_FLAG,
   LESSON_PLANNER_LIBRARY_V2_FLAG,
@@ -331,6 +332,7 @@ export async function getLessonPlannerReviewFlags(
     foundPictures,
     genreRules,
     progressive,
+    coldWrite,
   ] = await Promise.all([
     isFeatureFlagEnabled(LESSON_PLANNER_INTAKE_V2_FLAG, orgId),
     isFeatureFlagEnabled(LESSON_PLANNER_STACK_V2_FLAG, orgId),
@@ -358,6 +360,7 @@ export async function getLessonPlannerReviewFlags(
     isFeatureFlagEnabled(LESSON_PLANNER_FOUND_PICTURES_FLAG, orgId),
     isFeatureFlagEnabled(LESSON_PLANNER_GENRE_RULES_FLAG, orgId),
     isFeatureFlagEnabled(LESSON_PLANNER_PROGRESSIVE_FLAG, orgId),
+    isFeatureFlagEnabled(LESSON_PLANNER_COLD_WRITE_FLAG, orgId),
   ]);
   const deckFlags = deckUploadFlags({ uploads, uploadPictures, teachMySlides, refreshMyDeck });
   // The panel shows the stack v2 list; without stack v2 it has nothing to show.
@@ -396,6 +399,8 @@ export async function getLessonPlannerReviewFlags(
     genreRules,
     // The outline first, and what it finds while it writes (Dec 1): needs nothing else.
     progressive,
+    // Cold writes (Dec 9): needs nothing else.
+    coldWrite,
   };
 }
 
@@ -449,6 +454,8 @@ export type LessonPlannerReviewFlags = {
   genreRules: boolean;
   /** The outline first, and what it finds while it writes (Dec 1). */
   progressive: boolean;
+  /** Cold writes, with the tutor off (Dec 9). */
+  coldWrite: boolean;
 };
 
 /** Yawp! Lesson Planner for teachers at the given school. */

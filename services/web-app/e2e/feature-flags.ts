@@ -162,6 +162,7 @@ export type LessonPlannerReviewFlag = Extract<
   | 'lesson_planner_found_pictures'
   | 'lesson_planner_genre_rules'
   | 'lesson_planner_progressive'
+  | 'lesson_planner_cold_write'
 >;
 
 export async function setLessonPlannerReviewFlag(
