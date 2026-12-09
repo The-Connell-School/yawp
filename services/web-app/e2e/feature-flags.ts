@@ -163,6 +163,7 @@ export type LessonPlannerReviewFlag = Extract<
   | 'lesson_planner_genre_rules'
   | 'lesson_planner_progressive'
   | 'lesson_planner_cold_write'
+  | 'lesson_planner_unit_days'
 >;
 
 export async function setLessonPlannerReviewFlag(

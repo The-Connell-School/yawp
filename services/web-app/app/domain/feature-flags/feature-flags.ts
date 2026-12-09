@@ -133,6 +133,8 @@ export const LESSON_PLANNER_GENRE_RULES_FLAG = 'lesson_planner_genre_rules' as c
 export const LESSON_PLANNER_PROGRESSIVE_FLAG = 'lesson_planner_progressive' as const;
 /** Cold writes (Dec 9): the planner plans an in-class essay with the tutor off, and its Create link starts the tutor off. */
 export const LESSON_PLANNER_COLD_WRITE_FLAG = 'lesson_planner_cold_write' as const;
+/** How many days (Dec 9): the card before a unit asks how many class periods it runs. Needs intake v2. */
+export const LESSON_PLANNER_UNIT_DAYS_FLAG = 'lesson_planner_unit_days' as const;
 
 /**
  * The teacher's own deck flags as they apply (Nov 1): keeping the deck needs
@@ -431,6 +433,11 @@ export const FEATURE_FLAGS = {
     label: 'Lesson Planner: cold writes, with the tutor off',
     description:
       'A cold write is an in-class essay students write on their own (Kevin, Dec 9). The planner is told what one is: the prompt given cold in the room, no model essay, sentence frames or help during the writing, and the tutor off. A step headed as a cold write (or an in-class, timed, on-demand or baseline essay) gets "Create this cold write in Yawp!", which opens the builder with the tutor off, since it cannot be switched after the assignment is made. Off: the planner is not told, and the Create link leaves the tutor on, as before.',
+  },
+  [LESSON_PLANNER_UNIT_DAYS_FLAG]: {
+    label: 'Lesson Planner: ask how many days a unit runs',
+    description:
+      'Before a unit is built (Kevin, Dec 9), the card that asks the class, the goal and a companion text also asks how many class periods the unit runs, unless the request already said ("an 8-day unit", "two weeks"). The planner is told to ask it, and Yawp! adds the question to the card if the planner leaves it out. The map then has that many days. Needs intake v2. Off: the planner chooses the length, as before.',
   },
   [CLASS_CODE_UNIQUE_FLAG]: {
     label: 'Unique class codes',

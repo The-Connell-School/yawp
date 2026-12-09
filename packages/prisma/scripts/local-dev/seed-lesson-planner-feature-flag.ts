@@ -98,6 +98,8 @@ export const LESSON_PLANNER_REVIEW_FLAG_SETTINGS = [
   'feature_flag.lesson_planner_progressive',
   // Cold writes, with the tutor off (Dec 9).
   'feature_flag.lesson_planner_cold_write',
+  // Ask how many days a unit runs (Dec 9).
+  'feature_flag.lesson_planner_unit_days',
 ] as const;
 
 /**
