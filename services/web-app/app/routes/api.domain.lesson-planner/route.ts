@@ -652,6 +652,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
       foundPictures,
       genreRules,
       progressive,
+      coldWrite,
       uploads: uploadsOn,
       teachMySlides,
       refreshMyDeck,
@@ -820,6 +821,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
       recentArt,
       weekContext,
       onStack: turn.surface === 'stack',
+      coldWrite,
     });
 
     const messages: { role: AgentType; content: string; name?: string }[] = [

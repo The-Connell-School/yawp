@@ -1031,6 +1031,27 @@ export function buildContextToolsSection({ foundPictures = false }: { foundPictu
 }
 
 /**
+ * Cold writes (Kevin, Dec 9; `lesson_planner_cold_write`): an in-class essay
+ * students write on their own, so the tutor is off. A pass on three requests
+ * found the planner never said so, offered sentence frames for the writing,
+ * and headed one "Timed essay", which the Create link could not read. The
+ * heading and the `Write:` line here are what that link reads.
+ */
+export function buildColdWriteSection(): string[] {
+  return [
+    '',
+    'Cold writes: a cold write is an essay students write in class on their own, start to finish, in one sitting. It shows what a student can do unaided, and Yawp!’s Reporter sets it beside their tutor-supported work to see what has transferred, so it only counts if nothing helps them while they write. Teachers also call it an in-class essay, a timed write, an on-demand essay or a baseline essay; plan any of those as a cold write.',
+    '- Head the writing step `## Cold write (N min) {type: thesis_essay}`, with those words first, and give it one `Write:` line that holds the whole prompt students answer, ahead of the teacher moves. A cold write of a single paragraph is `{type: activity}`. Yawp! reads that heading to open the assignment with the tutor off, and the `Write:` line to fill in the prompt.',
+    '- Say in the plan, in one line, that the tutor is off for a cold write: Yawp! starts it off when the teacher creates the assignment from this step, and it cannot be switched on or off once the assignment is made. If they make the assignment some other way, they switch Tutor enabled off themselves.',
+    '- Nothing helps students write while the clock runs: no model essay, sentence frames, outline, graphic organizer, checklist of moves or conferencing on the draft, on paper or on a slide. The teacher circulates for logistics only; a student who is stuck is told to reread the prompt and begin with what they think. The help comes in the lessons after, built from what the essays show.',
+    '- The prompt is fixed and given cold: students meet it in class that day, with nothing on it the day before. It is still open enough for more than one defensible thesis, but the self-chosen thesis arc does not apply, as for a DBQ.',
+    '- Nearly all the period is writing: a short set-up (the prompt, the time, books open or closed, decided before class) and a few minutes to reread and submit. No class starter and no mini-lesson. An exit ticket, if there is time, asks how the writing went, never about the text.',
+    '- In a unit, say whether the cold write opens it (a baseline before teaching) or closes it (to see what transferred): it decides how the teacher reads the results.',
+    '- The suggestions after a cold write never offer help for the writing itself (sentence frames, a model paragraph, an outline for students). Offer other prompts, how to read the essays, or the lesson that follows from what they show.',
+  ];
+}
+
+/**
  * How a text is built (Nov 22): reviewers found a literature deck had almost
  * nothing to look at. A diagram of how a text is organized, and a mark on the
  * words a task is about, help a reader more than a picture beside the words
@@ -1154,6 +1175,7 @@ export function buildLessonPlannerSystemPromptBlocks({
   weekContext = [],
   onStack = false,
   genre = null,
+  coldWrite = false,
 }: {
   teacherName: string | null;
   organizationName: string;
@@ -1199,6 +1221,8 @@ export function buildLessonPlannerSystemPromptBlocks({
   recentArt?: RecentArt[];
   /** Rules by genre (Nov 28; behind lesson_planner_genre_rules): the genre's own set. */
   genre?: Genre | null;
+  /** Cold writes, with the tutor off (Dec 9; behind lesson_planner_cold_write). */
+  coldWrite?: boolean;
 }): CacheableSystemBlock[] {
   const who = teacherName ? `${teacherName}, a teacher` : 'a teacher';
   const intro = `You are the Yawp! Lesson Planner, an instructional design partner for ${who} at ${organizationName}.`;
@@ -1225,6 +1249,7 @@ export function buildLessonPlannerSystemPromptBlocks({
     ...buildCompanionSection(),
     ...(contextTools ? buildTeachingStandardsSection() : []),
     ...(genre ? genreRulesSection(genre) : []),
+    ...(coldWrite ? buildColdWriteSection() : []),
     ...(deckGallery && deckKitV4 && contextTools ? buildContextToolsSection({ foundPictures }) : []),
     ...(deckGallery && deckKitV4 && contextTools ? buildTextStructureSection() : []),
     ...buildSourcesSection(sources, deckChoices, { onStack }),

@@ -2549,3 +2549,45 @@ describe('planner prompt — rules by genre (Nov 28, behind lesson_planner_genre
     expect(text).not.toContain('THIS LESSON IS');
   });
 });
+
+/**
+ * Cold writes (Kevin, Dec 9; `lesson_planner_cold_write`). A pass on three
+ * cold-write requests found the planner never said the tutor was off, offered
+ * sentence frames for the writing, and called one a "Timed essay", a heading
+ * the Create link could not have read.
+ */
+describe('cold writes', () => {
+  const textOf = (coldWrite: boolean) =>
+    buildLessonPlannerSystemPromptBlocks({ teacherName: null, organizationName: 'School', coldWrite })
+      .map((block) => block.text)
+      .join('\n');
+
+  test('off: the planner is told nothing new', () => {
+    expect(textOf(false)).not.toContain('Cold writes:');
+  });
+
+  test('on: what a cold write is, by its other names', () => {
+    const text = textOf(true);
+    expect(text).toContain('Cold writes:');
+    for (const name of ['in-class essay', 'timed write', 'on-demand essay', 'baseline']) expect(text).toContain(name);
+  });
+
+  test('on: the heading and the Write: line Yawp! reads to open it with the tutor off', () => {
+    const text = textOf(true);
+    expect(text).toContain('`## Cold write (');
+    expect(text).toContain('`Write:`');
+    expect(text).toMatch(/tutor[^.]*off/i);
+  });
+
+  test('on: nothing helps students while they write, and no suggestion offers it', () => {
+    const text = textOf(true);
+    expect(text).toContain('sentence frames');
+    expect(text).toContain('model essay');
+    expect(text).toMatch(/suggestions/i);
+  });
+
+  test('on: a cold write is a fixed prompt, so the self-chosen thesis arc does not apply', () => {
+    const section = textOf(true).slice(textOf(true).indexOf('Cold writes:'));
+    expect(section).toContain('self-chosen thesis arc does not apply');
+  });
+});

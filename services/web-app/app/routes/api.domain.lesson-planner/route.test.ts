@@ -313,6 +313,23 @@ describe('api.domain.lesson-planner action', () => {
     expect(jsonResult(response).data.messageId).toBe('msg-assistant');
   });
 
+  test('cold writes (Dec 9): with the flag, the planner is told how to plan one with the tutor off', async () => {
+    getLessonPlannerReviewFlags.mockResolvedValue({ coldWrite: true });
+    getLLMCompletion.mockResolvedValue('ok');
+    prisma.lessonPlanConversation.create.mockResolvedValue({ id: 'plan-1', messages: [] });
+    prisma.lessonPlanConversation.update.mockResolvedValue({});
+    await action({ request: formRequest({ message: 'A cold write on Of Mice and Men' }) } as any);
+    expect(systemText(getLLMCompletion.mock.calls[0][0].system)).toContain('Cold writes:');
+  });
+
+  test('cold writes: without the flag, the planner is told nothing new', async () => {
+    getLLMCompletion.mockResolvedValue('ok');
+    prisma.lessonPlanConversation.create.mockResolvedValue({ id: 'plan-1', messages: [] });
+    prisma.lessonPlanConversation.update.mockResolvedValue({});
+    await action({ request: formRequest({ message: 'A cold write on Of Mice and Men' }) } as any);
+    expect(systemText(getLLMCompletion.mock.calls[0][0].system)).not.toContain('Cold writes:');
+  });
+
   test('without the flag, no pictures are looked for', async () => {
     withResolvedPictures.mockReset();
     getLLMCompletion.mockResolvedValue('ok');
