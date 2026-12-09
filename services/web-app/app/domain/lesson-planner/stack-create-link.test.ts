@@ -293,3 +293,129 @@ describe('builderExitToFromTypePage (Kevin, Dec 3: the prompt never reached the 
     expect(new URL(exitTo, 'http://local').searchParams.get(LESSON_MADE_PARAM)).toBeNull();
   });
 });
+
+/**
+ * A cold write (Kevin, Dec 9): an in-class essay students write on their own,
+ * so the tutor starts off. The steps below are as the planner wrote them in a
+ * pass on three cold-write requests.
+ */
+describe('a cold write starts with the tutor off', () => {
+  const thesisTypes: WritingTypeIds = { ...typeIds, thesis: 'th-type', prewriting: 'pw-type' };
+  const coldWriteStep = {
+    kind: 'step',
+    stepType: 'thesis_essay',
+    title: 'Cold write (36 min)',
+    content: [
+      'Students write in Yawp! as a Thesis-Driven Essay.',
+      '',
+      "Write: At the end of Of Mice and Men, George shoots Lennie by the river. Was George's choice an act of mercy, a betrayal, or something else?",
+      '',
+      '1. Put a rough pacing guide on the board.',
+    ].join('\n'),
+    blockKey: 'st:1',
+    sourceContent: null,
+    typeIds: thesisTypes,
+    conversationId: 'plan-1',
+  };
+  const tutorOf = (href: string) => new URL(href, 'http://local').searchParams.get('tutor');
+
+  test('with the flag on, the link asks for the tutor off and says it is a cold write', () => {
+    const link = stackCreateLink({ ...coldWriteStep, coldWrite: true })!;
+    expect(link.label).toBe('Create this cold write in Yawp!');
+    expect(link.href).toContain('/app/assignment-types/th-type?');
+    expect(tutorOf(link.href)).toBe('off');
+  });
+
+  test('every other type the chooser offers keeps the tutor off too', () => {
+    const link = stackCreateLink({ ...coldWriteStep, coldWrite: true })!;
+    expect(link.options?.length).toBeGreaterThan(0);
+    for (const option of link.options!) expect(tutorOf(option.href)).toBe('off');
+  });
+
+  test('a timed or in-class essay is a cold write by another name', () => {
+    for (const title of ['Timed essay (40 min)', 'In-class essay (45 min)', 'On-demand essay (30 min)', 'Baseline essay (40 min)']) {
+      const link = stackCreateLink({ ...coldWriteStep, title, coldWrite: true })!;
+      expect(tutorOf(link.href)).toBe('off');
+    }
+  });
+
+  test('a short cold write (a quick write) keeps the tutor off as well', () => {
+    const link = stackCreateLink({
+      ...coldWriteStep,
+      stepType: 'activity',
+      title: 'Cold write (15 min)',
+      content: 'Write: What does George owe Lennie? One paragraph, on your own.',
+      coldWrite: true,
+    })!;
+    expect(tutorOf(link.href)).toBe('off');
+  });
+
+  test('a step that only talks about the cold write is not one', () => {
+    const prep = stackCreateLink({
+      ...coldWriteStep,
+      stepType: 'activity',
+      title: "Prep for Friday's cold write (10 min)",
+      content: 'Quick write: which scene would you write about, and why?',
+      coldWrite: true,
+    })!;
+    expect(tutorOf(prep.href)).toBeNull();
+    expect(prep.label).not.toContain('cold write');
+  });
+
+  test('with the flag off, nothing changes: the tutor is left to its default', () => {
+    const link = stackCreateLink(coldWriteStep)!;
+    expect(link.label).toBe('Create this Thesis Essay assignment in Yawp!');
+    expect(tutorOf(link.href)).toBeNull();
+    for (const option of link.options ?? []) expect(tutorOf(option.href)).toBeNull();
+  });
+
+  test('an essay that is not a cold write keeps the tutor on', () => {
+    const link = stackCreateLink({ ...coldWriteStep, title: 'Drafting (30 min)', coldWrite: true })!;
+    expect(tutorOf(link.href)).toBeNull();
+  });
+});
+
+describe('a Thesis Essay step carries its Write: line as the prompt', () => {
+  const step = (content: string) =>
+    stackCreateLink({
+      blockKey: 'st:5',
+      sourceContent: null,
+      conversationId: 'plan-1',
+      kind: 'step',
+      stepType: 'thesis_essay',
+      title: 'Timed essay (40 min)',
+      content,
+      typeIds: { ...typeIds, thesis: 'th-type' },
+    })!;
+  const promptOf = (href: string) => new URL(href, 'http://local').searchParams.get('newPrompt');
+
+  test('the question after "Write:", not the line about where students write', () => {
+    const link = step(
+      'This is a Thesis-Driven Essay in Yawp!, written alone from start to finish.\n\nWrite: Was Proctor’s choice worth what it cost? Take a position.\n\n1. Circulate.'
+    );
+    expect(promptOf(link.href)).toBe('Was Proctor’s choice worth what it cost? Take a position.');
+  });
+
+  test('without the "Write:" label itself, even when it is the first line', () => {
+    const link = step('Write: Was Proctor’s choice worth what it cost?\n\n1. Circulate.');
+    expect(promptOf(link.href)).toBe('Was Proctor’s choice worth what it cost?');
+  });
+
+  test('a bold label reads the same', () => {
+    const link = step('Students draft.\n\n**Write:** Was Proctor’s choice worth what it cost?');
+    expect(promptOf(link.href)).toBe('Was Proctor’s choice worth what it cost?');
+  });
+
+  test('a step with no Write: line keeps its first line, as before', () => {
+    const link = step('Students draft a working claim: what is this book really about?');
+    expect(promptOf(link.href)).toBe('Students draft a working claim: what is this book really about?');
+  });
+});
+
+describe('builderExitToFromTypePage and the tutor', () => {
+  test('drops the tutor request with the prompt, so coming back opens nothing', () => {
+    expect(builderExitToFromTypePage('/app/assignment-types/t1', '?newPrompt=Why%3F&tutor=off')).toBe(
+      '/app/assignment-types/t1'
+    );
+  });
+});
