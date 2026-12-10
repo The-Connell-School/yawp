@@ -322,6 +322,26 @@ describe('api.domain.lesson-planner action', () => {
     expect(systemText(getLLMCompletion.mock.calls[0][0].system)).toContain('Cold writes:');
   });
 
+  test('one class starter (Dec 9): with the flag, the planner offers one with two more on request', async () => {
+    getLessonPlannerReviewFlags.mockResolvedValue({ oneStarter: true });
+    getLLMCompletion.mockResolvedValue('ok');
+    prisma.lessonPlanConversation.create.mockResolvedValue({ id: 'plan-1', messages: [] });
+    prisma.lessonPlanConversation.update.mockResolvedValue({});
+    await action({ request: formRequest({ message: 'A lesson on Night, pages 1-6' }) } as any);
+    const text = systemText(getLLMCompletion.mock.calls[0][0].system);
+    expect(text).toContain('Offer one prompt');
+    expect(text).not.toContain('Offer three, not one.');
+  });
+
+  test('folded steps (Dec 9): with the progressive flag, teacher moves come in short labelled sections', async () => {
+    getLessonPlannerReviewFlags.mockResolvedValue({ progressive: true });
+    getLLMCompletion.mockResolvedValue('ok');
+    prisma.lessonPlanConversation.create.mockResolvedValue({ id: 'plan-1', messages: [] });
+    prisma.lessonPlanConversation.update.mockResolvedValue({});
+    await action({ request: formRequest({ message: 'A lesson on Night, pages 1-6' }) } as any);
+    expect(systemText(getLLMCompletion.mock.calls[0][0].system)).toContain('Teacher moves, broken up:');
+  });
+
   test('how many days (Dec 9): a unit whose length is not said asks for it', async () => {
     getLessonPlannerReviewFlags.mockResolvedValue({ intakeV2: true, unitDays: true });
     getLLMCompletion.mockResolvedValue('ok');

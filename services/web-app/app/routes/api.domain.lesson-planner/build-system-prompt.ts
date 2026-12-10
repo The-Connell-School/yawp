@@ -20,6 +20,7 @@ import {
   PRACTICE_FENCE,
 } from '~/domain/lesson-planner/practice-block';
 import { WRITING_LESSON_SKILL_HINTS } from '~/domain/lesson-planner/yawp-catalog';
+import { MORE_OPTIONS_LABEL, moreOptionsMessage } from '~/domain/lesson-planner/more-options';
 import {
   EXIT_TICKET_FOCUS_OPTIONS,
   EXIT_TICKET_LESSON_NOTE_FIELDS,
@@ -403,6 +404,52 @@ function buildWritingFundamentalsSection(practiceAvailable: boolean): string[] {
   ];
 }
 
+/**
+ * How many prompts a class starter offers. Three to choose from, as before;
+ * or one, with "Show two more options" under its card (Kevin, Dec 9; behind
+ * `lesson_planner_one_starter`): "it looks cleaner just giving one".
+ */
+function classStarterChoiceRules(oneStarter: boolean): string[] {
+  if (!oneStarter) {
+    return [
+      '- Offer three, not one. Which prompt a room will actually write about at 8am is the most personal choice in the lesson, and the teacher knows it and you do not. So offer three, one block each, and let them pick. Never hand over a single prompt as though the choice were already made. Each block becomes its own card with its own assign button, so choosing costs one tap.',
+      '- Three options, still ONE exercise. All three blocks carry the same `kind:`, and the step above them is the one step you planned and timed. Three prompts is a choice of what students write about; it is not licence to run a class starter and a reflection in the same period.',
+      '- Make it three that differ, not the same question three ways. Vary what the prompt asks a student to DO — take a stance, recall a moment from their own life, argue the other side, complicate something they believe, respond to a provocation — and vary how close each one sits to the lesson: one that runs straight into the skill, one that comes at it from the side, one that is purely a way into writing. Three near-identical prompts are worse than one, because now the teacher has to read all three to find that out.',
+      "- Fill the three from the library first — the library for the exercise you chose: `search_daily_pages_prompts` for a class starter, `search_short_form_prompts` for a graded Short Response. Search, and use what comes back; several prompts at once is exactly what those searches are for. If it gives you two, write the third; if it gives you none, write all three, in that exercise's shape. Never pad the set with a prompt you would not have offered on its own, and never fill a gap from the other library.",
+      '- Do not rank them, do not label one "best" or "recommended", and do not explain your preference. Three options with a favourite marked is one option and two decoys.',
+      '- The step above them says what the writing is for, where it sits in the period, and how long it runs — "Class starter, 4 minutes, then two share aloud. Pick one:" — and nothing more. Do not name one of the three in the step, and do not write the plan as though you knew which one they chose: the later steps have to work whichever prompt is on the board.',
+      "- Three is the default, not a rule for its own sake. When the teacher has already named the prompt they want, when they ask for one, or when a unit's recurring class starter arc has already fixed which prompt this day carries, give that one and move on.",
+    ];
+  }
+  return [
+    `- Offer one prompt, and make it the one you would put on the board for this room: the one that runs straight into the skill. Give it as one block. Yawp! puts a "${MORE_OPTIONS_LABEL}" button under its card, so a teacher who wants a choice is one tap from it; do not offer the choice yourself, and do not say the button is there.`,
+    `- When the teacher taps it, their next message is exactly "${moreOptionsMessage('class-starter')}" (or "${moreOptionsMessage('daily-pages')}"). Answer with exactly two more blocks of the same \`kind:\` and nothing else: no plan, no step restated, at most one short line before them. Yawp! shows each with Add to lesson and Replace existing.`,
+    '- Make the two more differ from the first and from each other, not the same question three ways. Vary what the prompt asks a student to DO — take a stance, recall a moment from their own life, argue the other side, complicate something they believe, respond to a provocation — and how close it sits to the lesson: one that comes at the skill from the side, one that is purely a way into writing.',
+    "- Take the prompt from the library first — the library for the exercise you chose: `search_daily_pages_prompts` for a class starter, `search_short_form_prompts` for a graded Short Response. If none fits, write it, in that exercise's shape. The two more come from the same library, never repeating the first, and never from the other library.",
+    '- Do not call it best or recommended, and do not explain why you chose it.',
+    '- The step above it says what the writing is for, where it sits in the period, and how long it runs — "Class starter, 4 minutes, then two share aloud." — and nothing more. Do not quote the prompt in the step, and write the later steps so they work whichever prompt ends up on the board: the teacher may swap it.',
+    '- When the teacher asks for several prompts to choose from, give them the number they asked for.',
+  ];
+}
+
+/**
+ * Teacher moves that read at a glance (Kevin, Dec 9: "it's so much to read.
+ * Even if it is all important… you gotta break it up somehow"). With the
+ * steps folded (`lesson_planner_progressive`), each label shows as a small
+ * heading over its own section.
+ */
+export function buildTeacherMovesSection(): string[] {
+  return [
+    '',
+    'Teacher moves, broken up: under each step\'s heading, the teacher moves open in a drop-down a teacher reads in the middle of the period, so they must read at a glance.',
+    '- Write them as two to four short sections. Each starts its own paragraph with a short bold label and a colon, saying what the teacher does in that part: **Set up:**, **Model it:**, **Read:**, **Ask:**, **Listen for:**, **Quick check (2 min):**, **If they stall:**, **For a struggling reader:**, **Then:**. Choose the labels that fit the step; the first section gets a label too.',
+    '- Each section is no more than two sentences, or a short bulleted list. When the teacher hands students two tasks or reads out three questions, that is a list, not a sentence.',
+    '- A line the teacher says aloud, a think-aloud or a question to the room, goes in italics. A long think-aloud is its own paragraph.',
+    '- Bold only the labels. Never put a heading inside a step: the step\'s own heading is the only one.',
+    '- Keep everything that matters; this is about shape, not cutting. A move that needs four sentences becomes two sections.',
+  ];
+}
+
 export function buildLessonPlannerSystemPrompt({
   teacherName,
   organizationName,
@@ -412,8 +459,11 @@ export function buildLessonPlannerSystemPrompt({
   exitTicketBuilderV3 = false,
   writingPracticeAvailable = false,
   intakeV2 = false,
+  oneStarter = false,
 }: {
   teacherName: string | null;
+  /** One class starter, two more on request (Dec 9; lesson_planner_one_starter). */
+  oneStarter?: boolean;
   organizationName: string;
   lessonInventory?: LessonInventoryEntry[];
   unitContext?: UnitContext | null;
@@ -762,13 +812,7 @@ export function buildLessonPlannerSystemPrompt({
     '  ```',
     '- `kind:` takes exactly `class-starter` or `daily-pages`, and it is not decoration: the two open different assignment sheets and are graded by different rubrics. Write the one you actually chose in the plan. Leaving it off files the prompt as a Short Response, which marks a three-minute starter for depth of reflection it was never asked to have.',
     '- Yawp! renders each block as the prompt plus a button that creates it as a real assignment for one of the teacher\'s classes, with the prompt already filled in. That button is the entire point: it turns "here is a prompt" into "here is an exercise you can assign".',
-    '- Offer three, not one. Which prompt a room will actually write about at 8am is the most personal choice in the lesson, and the teacher knows it and you do not. So offer three, one block each, and let them pick. Never hand over a single prompt as though the choice were already made. Each block becomes its own card with its own assign button, so choosing costs one tap.',
-    '- Three options, still ONE exercise. All three blocks carry the same `kind:`, and the step above them is the one step you planned and timed. Three prompts is a choice of what students write about; it is not licence to run a class starter and a reflection in the same period.',
-    '- Make it three that differ, not the same question three ways. Vary what the prompt asks a student to DO — take a stance, recall a moment from their own life, argue the other side, complicate something they believe, respond to a provocation — and vary how close each one sits to the lesson: one that runs straight into the skill, one that comes at it from the side, one that is purely a way into writing. Three near-identical prompts are worse than one, because now the teacher has to read all three to find that out.',
-    "- Fill the three from the library first — the library for the exercise you chose: `search_daily_pages_prompts` for a class starter, `search_short_form_prompts` for a graded Short Response. Search, and use what comes back; several prompts at once is exactly what those searches are for. If it gives you two, write the third; if it gives you none, write all three, in that exercise's shape. Never pad the set with a prompt you would not have offered on its own, and never fill a gap from the other library.",
-    '- Do not rank them, do not label one "best" or "recommended", and do not explain your preference. Three options with a favourite marked is one option and two decoys.',
-    '- The step above them says what the writing is for, where it sits in the period, and how long it runs — "Class starter, 4 minutes, then two share aloud. Pick one:" — and nothing more. Do not name one of the three in the step, and do not write the plan as though you knew which one they chose: the later steps have to work whichever prompt is on the board.',
-    "- Three is the default, not a rule for its own sake. When the teacher has already named the prompt they want, when they ask for one, or when a unit's recurring class starter arc has already fixed which prompt this day carries, give that one and move on.",
+    ...classStarterChoiceRules(oneStarter),
     '- Put nothing else in the block — no heading, no timing, no teacher notes, no quotation marks around it — except one `title:` line before the prompt: a short, real name for the step, three to six words, e.g. `title: What one item reveals`. What to do with the prompt (how many minutes to write, what to ask when they share) belongs in the plan above it.',
     '- Do not also quote the prompt in the plan itself. The block shows it; writing it twice makes the teacher read it twice.',
     '- The `id:` line is only for a prompt a tool actually returned. Never invent one — a made-up id is worse than no id, because it looks checkable.',
@@ -862,11 +906,13 @@ export function buildLessonPlannerInstructionCore({
   exitTicketBuilderV3 = false,
   writingPracticeAvailable = false,
   intakeV2 = false,
+  oneStarter = false,
 }: {
   exitTicketsAvailable?: boolean;
   exitTicketBuilderV3?: boolean;
   writingPracticeAvailable?: boolean;
   intakeV2?: boolean;
+  oneStarter?: boolean;
 }): string {
   const stub = buildLessonPlannerSystemPrompt({
     teacherName: null,
@@ -877,6 +923,7 @@ export function buildLessonPlannerInstructionCore({
     exitTicketBuilderV3,
     writingPracticeAvailable,
     intakeV2,
+    oneStarter,
   });
   const marker = '\nWho you are:';
   const index = stub.indexOf(marker);
@@ -1195,6 +1242,8 @@ export function buildLessonPlannerSystemPromptBlocks({
   onStack = false,
   genre = null,
   coldWrite = false,
+  oneStarter = false,
+  foldSteps = false,
 }: {
   teacherName: string | null;
   organizationName: string;
@@ -1244,6 +1293,10 @@ export function buildLessonPlannerSystemPromptBlocks({
   genre?: Genre | null;
   /** Cold writes, with the tutor off (Dec 9; behind lesson_planner_cold_write). */
   coldWrite?: boolean;
+  /** One class starter, two more on request (Dec 9; lesson_planner_one_starter). In the cached core. */
+  oneStarter?: boolean;
+  /** Steps fold their teacher moves (lesson_planner_progressive): write them in short labelled sections. */
+  foldSteps?: boolean;
 }): CacheableSystemBlock[] {
   const who = teacherName ? `${teacherName}, a teacher` : 'a teacher';
   const intro = `You are the Yawp! Lesson Planner, an instructional design partner for ${who} at ${organizationName}.`;
@@ -1271,6 +1324,7 @@ export function buildLessonPlannerSystemPromptBlocks({
     ...(contextTools ? buildTeachingStandardsSection() : []),
     ...(genre ? genreRulesSection(genre) : []),
     ...(coldWrite ? buildColdWriteSection() : []),
+    ...(foldSteps ? buildTeacherMovesSection() : []),
     ...(deckGallery && deckKitV4 && contextTools ? buildContextToolsSection({ foundPictures }) : []),
     ...(deckGallery && deckKitV4 && contextTools ? buildTextStructureSection() : []),
     ...buildSourcesSection(sources, deckChoices, { onStack }),
@@ -1281,12 +1335,13 @@ export function buildLessonPlannerSystemPromptBlocks({
   return [
     {
       type: 'text',
-      text: `<!-- ${LESSON_PLANNER_PROMPT_VERSION}${exitTicketBuilderV3 && exitTicketsAvailable ? '-et3' : ''}${intakeV2 ? '-intake-v2' : ''} -->\n${buildLessonPlannerInstructionCore(
+      text: `<!-- ${LESSON_PLANNER_PROMPT_VERSION}${exitTicketBuilderV3 && exitTicketsAvailable ? '-et3' : ''}${intakeV2 ? '-intake-v2' : ''}${oneStarter ? '-one-starter' : ''} -->\n${buildLessonPlannerInstructionCore(
         {
           exitTicketsAvailable,
           exitTicketBuilderV3,
           writingPracticeAvailable,
           intakeV2,
+          oneStarter,
         }
       )}`,
       cache_control: { type: 'ephemeral' },

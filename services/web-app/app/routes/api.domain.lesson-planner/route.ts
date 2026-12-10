@@ -654,6 +654,7 @@ async function turnAction({ request }: ActionFunctionArgs) {
       progressive,
       coldWrite,
       unitDays,
+      oneStarter,
       uploads: uploadsOn,
       teachMySlides,
       refreshMyDeck,
@@ -826,6 +827,9 @@ async function turnAction({ request }: ActionFunctionArgs) {
       weekContext,
       onStack: turn.surface === 'stack',
       coldWrite,
+      oneStarter,
+      // The chat folds each step's moves with this flag on, so they come in short labelled sections.
+      foldSteps: progressive,
     });
 
     const messages: { role: AgentType; content: string; name?: string }[] = [

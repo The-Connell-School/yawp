@@ -115,7 +115,8 @@ import { findWritingExerciseTypeIds } from '~/domain/lesson-planner/yawp-catalog
 import { hidePromptIds } from '~/domain/lesson-planner/prompt-ids';
 import { teacherFacingMarkdown } from '~/domain/lesson-planner/step-type-tags';
 import { overTime, planMinutes } from '~/domain/lesson-planner/plan-timing';
-import { readPlanSteps, readStepHeading, splitAtStepHeadings, splitStepMoves } from '~/domain/lesson-planner/plan-steps';
+import { asksForMoreOptions, moreOptionsMessage, type MoreOptionsKind } from '~/domain/lesson-planner/more-options';
+import { readPlanSteps, readStepHeading, splitAtStepHeadings, splitStepMoves, structureMoves } from '~/domain/lesson-planner/plan-steps';
 import { outlineFromLesson } from '~/domain/lesson-planner/outline-from-lesson';
 import { SegmentToggle } from '~/components/lesson-planner/segment-toggle';
 import { TEMPLATE_DAYS, TEMPLATE_SLOTS, type LessonTemplate } from '~/domain/lesson-planner/lesson-templates';
@@ -1528,6 +1529,7 @@ export default function LessonPlannerRoute() {
                   foldSteps={reviewFlags.progressive}
                   intakeV2={reviewFlags.intakeV2}
                   unitDays={reviewFlags.unitDays}
+                  oneStarter={reviewFlags.oneStarter}
                   deckV2={reviewFlags.deckV2}
                   deckGallery={reviewFlags.deckGallery}
                   deckKitV4={reviewFlags.deckKitV4}
@@ -1916,6 +1918,7 @@ function MessageBubble({
   stackHasPieces = false,
   intakeV2 = false,
   unitDays = false,
+  oneStarter = false,
   teacherClasses = [],
   deckV2 = false,
   deckGallery = false,
@@ -1984,6 +1987,8 @@ function MessageBubble({
   intakeV2?: boolean;
   /** Ask how many days a unit runs, on the intake card (Kevin, Dec 9). */
   unitDays?: boolean;
+  /** One class starter, with "Show two more options" under it (Dec 9). */
+  oneStarter?: boolean;
   teacherClasses?: IntakeClass[];
   /** Deck v2 (E2): Edit on the deck card, and an edited deck shown in place. */
   deckV2?: boolean;
@@ -2118,10 +2123,19 @@ function MessageBubble({
   const deliveredPlan = looksLikeLessonPlan(body, { boldSteps: stackV2 });
   // Brian's run 2 (E1): the reply to "Swap out the class starter prompt"
   // offers each prompt with three choices, one of them "Replace existing".
-  const isSwapReply = stackV2 && asksToSwapStarter(previousUserText);
+  // "Show two more options" (Dec 9) is a swap too: each comes with Replace existing.
+  const isMoreReply = asksForMoreOptions(previousUserText);
+  const isSwapReply = stackV2 && (asksToSwapStarter(previousUserText) || isMoreReply);
   const offersStarter = parts.some(
     (part) => part.kind === 'daily-pages' && part.exercise.kind === 'class-starter'
   );
+  // One prompt offered (Kevin, Dec 9): its card asks for two more. Not on the
+  // answer to that, which already holds the others.
+  const promptKinds = parts.flatMap((part) => (part.kind === 'daily-pages' ? [part.exercise.kind] : []));
+  const moreOptionsFor = (kind: MoreOptionsKind) =>
+    oneStarter && !isSwapReply && promptKinds.filter((each) => each === kind).length === 1
+      ? () => onSuggestion(moreOptionsMessage(kind))
+      : null;
   const planOverBy =
     stackV2 && deliveredPlan ? overTime(planMinutes(body), periodMinutes) : null;
   // Brian's run 2 (A3, A4): the plan's steps, each a piece of its own, and
@@ -2184,7 +2198,8 @@ function MessageBubble({
     asksForMinutes: asks.some((ask) => ask.kind === 'minutes'),
     offerDone: stackV2,
     stackHasPieces: stackV2 && stackHasPieces,
-    offerStarterSwap: stackV2 && offersStarter && !isSwapReply,
+    // The card's "Show two more options" takes the swap chip's place.
+    offerStarterSwap: stackV2 && offersStarter && !isSwapReply && !moreOptionsFor('class-starter'),
   });
 
   const unitCard =
@@ -2248,7 +2263,7 @@ function MessageBubble({
                   {moves ? (
                     <details data-testid="step-moves" className="lp-step-moves">
                       <summary className="cursor-pointer select-none text-sm font-medium text-primary">Teacher moves</summary>
-                      {plain(moves, 'moves')}
+                      {plain(structureMoves(moves), 'moves')}
                     </details>
                   ) : null}
                   {rest.trim() ? plain(rest, 'rest') : null}
@@ -2317,6 +2332,7 @@ function MessageBubble({
               ? () => onReplaceMaterial(message.id!, part.blockKey)
               : null
           }
+          onMoreOptions={moreOptionsFor(part.exercise.kind)}
           disabled={disabled}
           optionCard={optionCard}
         />

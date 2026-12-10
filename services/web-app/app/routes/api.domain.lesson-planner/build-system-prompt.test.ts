@@ -2631,3 +2631,62 @@ describe('asking how many days a unit runs', () => {
     expect(textOf({ askPurpose: { unit: false, companion: true }, askUnitDays: false })).not.toContain('`days`');
   });
 });
+
+/**
+ * One class starter, two more on request (Kevin, Dec 9;
+ * `lesson_planner_one_starter`): "it looks cleaner just giving one".
+ */
+describe('one class starter, two more on request', () => {
+  const blocksOf = (oneStarter?: boolean) =>
+    buildLessonPlannerSystemPromptBlocks({ teacherName: null, organizationName: 'School', oneStarter });
+  const textOf = (oneStarter?: boolean) => blocksOf(oneStarter).map((block) => block.text).join('\n');
+
+  test('off: three prompts to choose from, as before', () => {
+    expect(textOf()).toContain('Offer three, not one.');
+    expect(textOf()).not.toContain('Show two more options');
+  });
+
+  test('on: one prompt, with the button under it that asks for two more', () => {
+    const text = textOf(true);
+    expect(text).not.toContain('Offer three, not one.');
+    expect(text).toContain('Offer one prompt');
+    expect(text).toContain('Show two more options');
+    expect(text).toContain('"Show me two other class starter options"');
+    expect(text).toMatch(/exactly two more/);
+  });
+
+  test('on: the two more differ from the one, and the plan works whichever is used', () => {
+    const text = textOf(true);
+    expect(text).toMatch(/differ from the first/);
+    expect(text).toMatch(/whichever prompt ends up on the board/);
+  });
+
+  test('the cached core is kept apart with the flag on', () => {
+    expect(blocksOf(true)[0]!.text).toContain('-one-starter');
+    expect(blocksOf(false)[0]!.text).not.toContain('-one-starter');
+  });
+});
+
+/**
+ * Teacher moves that read at a glance (Kevin, Dec 9: "it's so much to read…
+ * break it up"): with the steps folded, each step's moves are short labelled
+ * sections.
+ */
+describe('teacher moves in short labelled sections', () => {
+  const textOf = (foldSteps?: boolean) =>
+    buildLessonPlannerSystemPromptBlocks({ teacherName: null, organizationName: 'School', foldSteps })
+      .map((block) => block.text)
+      .join('\n');
+
+  test('off: no such rule', () => {
+    expect(textOf()).not.toContain('Teacher moves, broken up:');
+  });
+
+  test('on: bold labels, short sections, and no headings inside a step', () => {
+    const text = textOf(true);
+    expect(text).toContain('Teacher moves, broken up:');
+    expect(text).toContain('**Model it:**');
+    expect(text).toMatch(/no more than two sentences/);
+    expect(text).toMatch(/Never put a heading inside a step/);
+  });
+});

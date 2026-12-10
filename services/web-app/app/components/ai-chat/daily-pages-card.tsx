@@ -18,7 +18,8 @@ import { Link } from 'react-router';
 import { Button } from '~/components/ui/button';
 import { CreatedInYawp } from '~/components/lesson-planner/created-in-yawp';
 import { withPiece } from '~/domain/lesson-planner/stack-create-link';
-import { Check, PenLine, Plus, Repeat } from 'lucide-react';
+import { Check, ListPlus, PenLine, Plus, Repeat } from 'lucide-react';
+import { MORE_OPTIONS_LABEL } from '~/domain/lesson-planner/more-options';
 import { cn } from '~/utils/misc';
 import {
   dailyPagesCreateHref,
@@ -34,6 +35,7 @@ export function DailyPagesCard({
   added = false,
   onToggle,
   onReplace,
+  onMoreOptions = null,
   disabled = false,
   created = null,
   pieceRef = null,
@@ -63,6 +65,11 @@ export function DailyPagesCard({
    * the stack in place of the class starter already there.
    */
   onReplace?: (() => void) | null;
+  /**
+   * The one prompt a lesson offered (Kevin, Dec 9; lesson_planner_one_starter):
+   * asks the planner for two more. Absent: no button.
+   */
+  onMoreOptions?: (() => void) | null;
   disabled?: boolean;
   /** Created in Yawp! from this piece, in the chat or the stack (Brian's run 3, item 4). */
   created?: { href: string } | null;
@@ -110,7 +117,7 @@ export function DailyPagesCard({
         {exercise.prompt}
       </blockquote>
 
-      {targetTypeId || onToggle ? (
+      {targetTypeId || onToggle || onMoreOptions ? (
         <div className="flex flex-wrap items-center gap-2 border-t border-primary/15 bg-primary/[0.04] px-4 py-2.5">
           {onToggle ? (
             <Button
@@ -157,6 +164,21 @@ export function DailyPagesCard({
                 : `Create this ${targetLabel} exercise for your class`}
             </Link>
           </Button>
+          ) : null}
+          {onMoreOptions ? (
+            <Button
+              type="button"
+              size="sm"
+              wrap
+              variant="ghost"
+              disabled={disabled}
+              onClick={onMoreOptions}
+              data-testid="daily-pages-more"
+              className="text-primary"
+            >
+              <ListPlus size={14} />
+              {MORE_OPTIONS_LABEL}
+            </Button>
           ) : null}
         </div>
       ) : null}
