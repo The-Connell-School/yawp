@@ -193,6 +193,71 @@ describe('api.domain.tutor-response read-only impersonation', () => {
     expect(prisma.setting.findUnique).not.toHaveBeenCalled();
   });
 
+  async function runWithSourcePacket(flagValue: string | null) {
+    getLLMCompletion.mockResolvedValue('Look at Source A again.');
+    prisma.user.findUnique.mockResolvedValue({ isAdmin: false, name: 'Jane Student' });
+    prisma.setting.findUnique.mockResolvedValue(flagValue === null ? null : { value: flagValue });
+    mockCms({
+      assignment: {
+        id: 'assignment-1',
+        title: 'AP Lang Synthesis: Outdoor lighting',
+        prompt: 'Write an essay that develops your position.',
+        tutorEnabled: true,
+        sourcePacket: {
+          version: 1,
+          libraryEntryId: 'p1',
+          title: 'Outdoor lighting',
+          introduction: 'Towns are debating outdoor lighting.',
+          task: 'Write an essay that develops your position.',
+          sources: [
+            {
+              key: 'a',
+              label: 'A',
+              title: 'Park Service',
+              introLine: 'The following is excerpted from a National Park Service page.',
+              citation: 'National Park Service.',
+              mediaType: 'text',
+              body: 'Half of the Earth is in darkness.',
+              origin: 'public-domain',
+            },
+          ],
+        },
+      },
+    });
+    prisma.assignmentModuleSession.findUnique.mockResolvedValueOnce({
+      id: 'cms-1',
+      messages: [],
+      assignmentModule: { instructions: [], assignmentType: { assignmentModules: [] } },
+    });
+    const body = new FormData();
+    body.set('response', 'Can you review this?');
+    body.set('cmsId', 'cms-1');
+    body.set('content', 'Current draft');
+    await action({
+      request: new Request('https://example.com/api/domain/tutor-response', {
+        method: 'POST',
+        body,
+      }),
+    } as any);
+    const completionArgs = getLLMCompletion.mock.calls[0]?.[0] as any;
+    return completionArgs.messages.find(
+      (message: { role: string; content: string }) =>
+        message.role === 'user' && message.content.includes('<assignment_context')
+    ).content as string;
+  }
+
+  test('gives the Tutor the source packet when the assignment has one and the flag is on', async () => {
+    const context = await runWithSourcePacket('true');
+    expect(context).toContain('<source_packet title="Outdoor lighting">');
+    expect(context).toContain('Half of the Earth is in darkness.');
+  });
+
+  test('leaves the source packet out when the flag is off', async () => {
+    const context = await runWithSourcePacket(null);
+    expect(context).not.toContain('<source_packet');
+    expect(context).toContain('<assignment_title>AP Lang Synthesis: Outdoor lighting</assignment_title>');
+  });
+
   test('sends the current document as explicit auditable tutor context', async () => {
     getLLMCompletion.mockResolvedValue('Draft a clearer thesis.');
     prisma.user.findUnique.mockResolvedValue({

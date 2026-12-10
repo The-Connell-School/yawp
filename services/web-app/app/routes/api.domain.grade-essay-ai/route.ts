@@ -1,3 +1,4 @@
+import { assignmentSourcePacketContext } from '~/domain/source-packets/assignment-source-context.server';
 import {
   teacherNotesEnabled as hasTeacherNotes,
   normalizeTeacherNote,
@@ -793,6 +794,7 @@ export async function action({ request }: ActionFunctionArgs) {
             pointValue: true,
             submitForGrade: true,
             exitTicketConfigJson: true,
+            sourcePacket: true,
           },
         },
         classAssignment: {
@@ -1090,7 +1092,11 @@ export async function action({ request }: ActionFunctionArgs) {
       ? buildGalsClaimsGradingContext(submission.text)
       : isExitTicket && !exitTicketGradingV2
         ? buildExitTicketGradingContext(exitTicketConfig)
-        : null;
+        : // The same sources the student read, so the grader can check evidence.
+          await assignmentSourcePacketContext(
+            submission.document.assignment?.sourcePacket,
+            organizationId
+          );
 
   const model = process.env.AI_MODEL ?? DEFAULT_ANTHROPIC_MODEL;
   // llmRetry=fallback is the client half of the provider-failover handshake
