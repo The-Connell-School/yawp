@@ -9,7 +9,7 @@ import {
   getApHistoryLibraryEntryForSnapshot,
 } from '~/domain/ap-history/library.server';
 import { AP_HISTORY_ASSIGNMENT_TYPE_KEY } from '~/domain/ap-history/schema';
-import { AP_LANG_SYNTHESIS_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/ap-lang-synthesis-assignment-type';
+import { isApLangAssignmentTypeKind } from '~/domain/assignment-types/ap-lang-rhetorical-analysis-and-argument-assignment-types';
 import { SOURCE_PACKETS_FLAG } from '~/domain/feature-flags/feature-flags';
 import { isFeatureFlagEnabled } from '~/domain/feature-flags/feature-flags.server';
 import { resolveSourcePacketForNewAssignment } from '~/domain/source-packets/library';
@@ -283,12 +283,13 @@ export async function action({ request }: ActionFunctionArgs) {
     );
   }
 
-  // AP Lang Synthesis grades at one standard level, the AP scale (Brian,
-  // Dec 10): no Beginner or Advanced shift.
-  const gradingAssistantStrictnessLevel =
-    assignmentType.kind === AP_LANG_SYNTHESIS_ASSIGNMENT_TYPE_KIND
-      ? 'intermediate'
-      : postedStrictnessLevel;
+  // AP Lang grades at one standard level, the AP scale (Brian, Dec 10): no
+  // Beginner or Advanced shift, for all three AP Lang types.
+  const gradingAssistantStrictnessLevel = isApLangAssignmentTypeKind(
+    assignmentType.kind
+  )
+    ? 'intermediate'
+    : postedStrictnessLevel;
 
   // Sources a student reads beside the essay, copied from the library so a
   // later library edit never changes a class's assignment. Flag off: ignored.

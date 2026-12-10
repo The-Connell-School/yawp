@@ -38,7 +38,9 @@ export type RubricDisplaySource =
   | 'class-starter-default'
   | 'exit-ticket-default'
   | 'act-writing-default'
-  | 'ap-lang-synthesis-default';
+  | 'ap-lang-synthesis-default'
+  | 'ap-lang-rhetorical-analysis-default'
+  | 'ap-lang-argument-default';
 
 export type RubricDisplayConfig = {
   categories: RubricDisplayCategory[];
@@ -74,6 +76,8 @@ const rubricDisplaySources = new Set<string>([
   'exit-ticket-default',
   'act-writing-default',
   'ap-lang-synthesis-default',
+  'ap-lang-rhetorical-analysis-default',
+  'ap-lang-argument-default',
 ]);
 
 /**

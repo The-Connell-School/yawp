@@ -1508,6 +1508,25 @@ describe('api.assignments.create', () => {
       expect(data.gradingAssistantStrictnessLevel).toBe('intermediate');
     });
 
+    test.each(['ap_lang_rhetorical_analysis', 'ap_lang_argument'])(
+      '%s also grades at one standard level',
+      async (kind) => {
+        mockAssignmentTypeAvailable({ kind });
+        await action({
+          request: requestFor({
+            intent: 'create-assignment',
+            assignmentTypeId: 'at-1',
+            classIds: ['class-1', 'class-2'],
+            prompt: 'Prompt.',
+            gradingAssistantStrictnessLevel: 'advanced',
+          }),
+          params: {},
+        } as any);
+        const { data } = createAssignmentDeployedToClasses.mock.calls[0][0];
+        expect(data.gradingAssistantStrictnessLevel).toBe('intermediate');
+      }
+    );
+
     test('with the flag off, a posted packet is ignored and nothing new is stored', async () => {
       sourcePacketsFlag(false);
       const response = await action({
