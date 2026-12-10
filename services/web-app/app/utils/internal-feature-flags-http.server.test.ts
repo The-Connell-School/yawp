@@ -151,6 +151,7 @@ describe('internal feature-flag endpoints', () => {
       'exit-ticket-class-summary',
       'assignments-grouped-by-type',
       'exit-ticket-grading-v2',
+      'source_packets',
       'document-editor-v2',
     ]);
     expect(body.flags[0]).toMatchObject({ key: FLAG, mode: 'off', orgIds: [], enabled: false });
@@ -259,6 +260,7 @@ describe('internal feature-flag endpoints', () => {
       'exit-ticket-class-summary',
       'assignments-grouped-by-type',
       'exit-ticket-grading-v2',
+      'source_packets',
       'document-editor-v2',
     ]);
   });
