@@ -8,6 +8,7 @@ import {
   ACT_WRITING_SCORING_SCALE,
 } from './act-writing-assignment-type';
 import { parseAssignmentTypeRubricConfig } from './assignment-type-rubric-config';
+import { buildResolvedAssignmentTypeGradingConfig } from './assignment-type-grading-config.server';
 
 /**
  * The ACT Writing Section type never had a rubric of its own, so the Grading
@@ -102,5 +103,29 @@ describe('ACT Writing default rubric', () => {
       expect(text).toContain(category.label.toUpperCase());
       expect(category.description).not.toContain('—');
     }
+  });
+});
+
+describe('ACT title fallback (Dec 10, 2026)', () => {
+  test('a kindless type titled ACT Writing grades with the ACT rubric', () => {
+    const { effectiveActWritingKind, isActWritingTitle } = require('./act-writing-assignment-type');
+    expect(isActWritingTitle('ACT Writing Section ')).toBe(true);
+    expect(isActWritingTitle('Thesis-Driven Essay')).toBe(false);
+    expect(effectiveActWritingKind(null, 'ACT Writing Section ')).toBe('act_writing');
+    expect(effectiveActWritingKind(null, 'Thesis-Driven Essay')).toBeNull();
+    expect(effectiveActWritingKind('thesis', 'ACT Writing Section')).toBe('act_writing');
+    expect(effectiveActWritingKind('daily_pages', 'Short Response')).toBe('daily_pages');
+    const config = buildResolvedAssignmentTypeGradingConfig({
+      assignmentTypeId: 'act-prod',
+      assignmentTypeKind: null,
+      assignmentTypeTitle: 'ACT Writing Section ',
+      row: null,
+    });
+    expect(config.rubricCategories.map((c) => c.key)).toEqual([
+      'ideas_and_analysis',
+      'development_and_support',
+      'organization',
+      'language_use_and_conventions',
+    ]);
   });
 });

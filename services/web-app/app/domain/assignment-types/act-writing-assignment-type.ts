@@ -105,3 +105,21 @@ export const ACT_WRITING_PROMPT_CONFIG: PromptConfigData = {
 
 export const ACT_WRITING_CALIBRATION_NOTES =
   'ACT Writing: four domains scored 1 to 6 like one ACT reader; the app reports the 2 to 12 Writing score (rounded average, doubled).';
+
+/**
+ * The kind to grade with. A type titled "ACT Writing..." grades as ACT even
+ * whatever its kind column holds (Dec 10, 2026: the production type still fell
+ * back to the Thesis rubric after the kind migration, which skips the row if
+ * another type already holds the unique act_writing kind).
+ */
+export function isActWritingTitle(title: string | null | undefined): boolean {
+  return /^act writing\b/i.test((title ?? '').trim());
+}
+
+export function effectiveActWritingKind(
+  kind: string | null | undefined,
+  title: string | null | undefined
+): string | null {
+  if (isActWritingTitle(title)) return ACT_WRITING_ASSIGNMENT_TYPE_KIND;
+  return kind ?? null;
+}
