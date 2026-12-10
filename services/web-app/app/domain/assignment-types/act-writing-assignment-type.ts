@@ -115,7 +115,7 @@ ${ACT_READER_LINES}
 
 ANTI-DRIFT RULES
 1. When torn between two scores, compare the essay to HOW ACT READERS DRAW THE LINES and give the score whose description it fits best. Do not default to the lower score, and do not hold back a score because the essay is a timed first draft with small errors.
-2. A 6 is possible. When an essay shows the 6 markers (a nuanced thesis, strategic concessions, and stylistic control), give the 6. Do not hunt for reasons to hold it back, and do not ask for more than the 6 anchor asks for.
+2. Score to the criteria. Give each score when the essay meets that score's description. The rubric does not require length or flawless mechanics.
 3. Structure is not argument. A clean five-paragraph essay with a fuzzy thesis is still a 3 in Ideas and Analysis.
 4. Engagement over mention. Naming all three perspectives without responding to any of them is a 2 or 3. Responding to their ideas without naming them counts as engagement.
 5. No bias for effort. A long, earnest, off-topic essay is scored by the rubric, not by sympathy.

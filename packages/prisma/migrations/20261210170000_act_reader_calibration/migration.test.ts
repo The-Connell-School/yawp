@@ -41,7 +41,8 @@ describe('ACT reader calibration migration', () => {
   test('the fixture agrees', () => {
     const text = gradeStep.tutorInstructions!;
     expect(text).toContain(readerLines);
-    expect(text).toContain('2. A 6 IS POSSIBLE.');
+    expect(text).toContain('2. SCORE TO THE CRITERIA.');
+    expect(text).not.toContain('A 6 IS POSSIBLE');
     expect(text).not.toContain('A 6 IS RARE');
     expect(text).not.toContain('our anchor set');
     expect(text).not.toContain('GO WITH THE LOWER ONE');

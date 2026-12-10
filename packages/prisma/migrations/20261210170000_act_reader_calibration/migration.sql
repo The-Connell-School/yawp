@@ -1,8 +1,8 @@
 -- ACT reader calibration for the student Grade my Essay! Tutor step (Dec 10, 2026).
 -- Adds "HOW ACT READERS DRAW THE LINES", written in our words from ACT's six
 -- scored samples (no ACT essay text), the same section the Grading Assistant
--- uses. Also says a 6 is possible instead of rare, and stops defaulting to the
--- lower score when torn. Each replace() changes nothing if the text was
+-- uses. Replaces "a 6 is rare" with a neutral score-to-the-criteria rule, and stops
+-- defaulting to the lower score when torn. Each replace() changes nothing if the text was
 -- already edited in the admin, and the section is added only once.
 
 -- tutor-reader-lines
@@ -37,7 +37,7 @@ SET
     replace(
     "tutorInstructions",
     $act$2. A 6 IS RARE. It requires nuanced thesis, strategic concessions, AND stylistic control. If the essay is missing any of these, it is not a 6. Most strong student essays are 4s and 5s.$act$,
-    $act$2. A 6 IS POSSIBLE. When an essay shows the 6 markers (a nuanced thesis, strategic concessions, and stylistic control), give the 6. Do not hunt for reasons to hold it back, and do not ask for more than the 6 anchor asks for.$act$
+    $act$2. SCORE TO THE CRITERIA. Give each score when the essay meets that score's description. The rubric does not require length or flawless mechanics.$act$
   ),
     $act$1. When torn between two scores, GO WITH THE LOWER ONE. A borderline 4-to-5 is a 4. A borderline 5-to-6 is a 5. Reserve the higher score for essays that clearly show the markers of that level.$act$,
     $act$1. When torn between two scores, compare the essay to HOW ACT READERS DRAW THE LINES and give the score whose description it fits best. Do not default to the lower score, and do not hold back a score because the essay is a timed first draft with small errors.$act$

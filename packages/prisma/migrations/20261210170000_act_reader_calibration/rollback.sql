@@ -26,7 +26,7 @@ How to score, the way ACT readers do: read the whole essay first and judge it as
 ANTI-DRIFT RULES (CRITICAL -- the Tutor must resist inflation)$act$,
     $act$ANTI-DRIFT RULES (CRITICAL -- the Tutor must resist inflation)$act$
   ),
-    $act$2. A 6 IS POSSIBLE. When an essay shows the 6 markers (a nuanced thesis, strategic concessions, and stylistic control), give the 6. Do not hunt for reasons to hold it back, and do not ask for more than the 6 anchor asks for.$act$,
+    $act$2. SCORE TO THE CRITERIA. Give each score when the essay meets that score's description. The rubric does not require length or flawless mechanics.$act$,
     $act$2. A 6 IS RARE. It requires nuanced thesis, strategic concessions, AND stylistic control. If the essay is missing any of these, it is not a 6. Most strong student essays are 4s and 5s.$act$
   ),
     $act$1. When torn between two scores, compare the essay to HOW ACT READERS DRAW THE LINES and give the score whose description it fits best. Do not default to the lower score, and do not hold back a score because the essay is a timed first draft with small errors.$act$,
