@@ -72,6 +72,15 @@ test.describe.serial('AP Lang homepage', () => {
       'Outdoor Lighting at Night'
     );
 
+    // Choose a prompt jumps to that essay's prompts; writing your own is a link.
+    await home
+      .getByTestId('ap-lang-essay-ap_lang_rhetorical_analysis')
+      .getByRole('link', { name: 'Choose a prompt' })
+      .click();
+    await expect(page).toHaveURL(/#prompts-ap_lang_rhetorical_analysis$/);
+    await expect(home.getByTestId('ap-lang-library-ap_lang_rhetorical_analysis')).toBeInViewport();
+    await expect(home.getByRole('link', { name: 'Or write your own prompt' })).toHaveCount(3);
+
     const argument = home.getByTestId('ap-lang-library-ap_lang_argument');
     await argument.getByRole('link', { name: 'Use prompt' }).first().click();
     await expect(page).toHaveURL(new RegExp(`/app/(assignment-types/${ids.ap_lang_argument}|assignments/new)`));

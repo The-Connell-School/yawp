@@ -81,6 +81,12 @@ describe('AP Lang homepage loader', () => {
     expect(byKind.ap_lang_argument).toBeGreaterThanOrEqual(10);
     const synthesis = data.library.find((s: { kind: string }) => s.kind === 'ap_lang_synthesis');
     expect(synthesis.entries[0].href).toMatch(/^\/app\/assignment-types\/syn-1\?libraryEntry=/);
+    // The card's main button goes to that essay's prompts (Brian, Dec 10).
+    expect(data.types.map((t: { promptsHref: string }) => t.promptsHref)).toEqual([
+      '#prompts-ap_lang_synthesis',
+      '#prompts-ap_lang_rhetorical_analysis',
+      '#prompts-ap_lang_argument',
+    ]);
   });
 
   test('only lists the essays this teacher has', async () => {
@@ -96,6 +102,7 @@ describe('AP Lang homepage loader', () => {
     isFeatureFlagEnabled.mockImplementation(async (key: string) => key !== 'source_packets');
     const data = await load();
     expect(data.library.map((s: { kind: string }) => s.kind)).toEqual(['ap_lang_argument']);
+    expect(data.types[0].promptsHref).toBeNull();
   });
 
   test('flag off, students, and teachers with no AP Lang essay go to the dashboard', async () => {

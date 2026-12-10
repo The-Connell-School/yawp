@@ -101,6 +101,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
       ...type,
       href: `/app/assignment-types/${type.id}`,
       newHref: `/app/assignment-types/${type.id}?${NEW_ASSIGNMENT_PARAM}=1`,
+      // Brian, Dec 10: teachers start from a prompt, so the card's main
+      // button goes to this essay's prompts; writing your own is a link.
+      promptsHref: library.some((section) => section.kind === type.kind)
+        ? `#prompts-${type.kind}`
+        : null,
     })),
     library,
   };
@@ -147,13 +152,23 @@ export default function ApLangHomepage() {
                   <h3 className="text-base font-semibold">{essay.name}</h3>
                   <p className="text-sm text-muted-foreground">{essay.summary}</p>
                   <p className="text-xs text-muted-foreground">{essay.material}</p>
-                  <div className="mt-auto flex flex-wrap gap-2 pt-2">
-                    <Button asChild size="sm">
-                      <Link to={type.newHref}>New assignment</Link>
-                    </Button>
-                    <Button asChild size="sm" variant="outline">
-                      <Link to={type.href}>Open</Link>
-                    </Button>
+                  <div className="mt-auto flex flex-col gap-2 pt-2">
+                    <div className="flex flex-wrap gap-2">
+                      {type.promptsHref ? (
+                        <Button asChild size="sm">
+                          <a href={type.promptsHref}>Choose a prompt</a>
+                        </Button>
+                      ) : null}
+                      <Button asChild size="sm" variant="outline">
+                        <Link to={type.href}>Open</Link>
+                      </Button>
+                    </div>
+                    <Link
+                      to={type.newHref}
+                      className="text-xs text-link hover:text-link-hover hover:underline"
+                    >
+                      Or write your own prompt
+                    </Link>
                   </div>
                 </div>
               );
@@ -191,7 +206,8 @@ export default function ApLangHomepage() {
             {data.library.map((section) => (
               <div
                 key={section.kind}
-                className="flex flex-col gap-2"
+                id={`prompts-${section.kind}`}
+                className="flex scroll-mt-4 flex-col gap-2"
                 data-testid={`ap-lang-library-${section.kind}`}
               >
                 <h3 className="text-base font-semibold">
