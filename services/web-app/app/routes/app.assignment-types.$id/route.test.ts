@@ -648,6 +648,36 @@ describe('app.assignment-types.$id loader Class Starter prompt library', () => {
     expect(classStarter.data.shortFormPromptLibrary).toBeNull();
   });
 
+  test('AP Lang Argument gets its own prompt library, for teachers only', async () => {
+    getAvailableAssignmentTypesForScopes.mockResolvedValueOnce([
+      withOrganizationAssignment(
+        makeAssignmentType({ title: 'AP Lang: Argument Essay', kind: 'ap_lang_argument' })
+      ),
+    ]);
+    const teacher = (await loader({
+      request: new Request('https://example.test/app/assignment-types/at-1'),
+      params: { id: 'at-1' },
+    } as never)) as any;
+    expect(teacher.data.apLangArgumentLibrary.prompts.length).toBeGreaterThanOrEqual(10);
+    expect(teacher.data.promptLibrary).toBeNull();
+
+    requireMembership.mockResolvedValueOnce({
+      id: 'profile-1',
+      role: 'STUDENT',
+      organization: { id: 'org-1', name: 'Org' },
+    });
+    getAvailableAssignmentTypesForScopes.mockResolvedValueOnce([
+      withOrganizationAssignment(
+        makeAssignmentType({ title: 'AP Lang: Argument Essay', kind: 'ap_lang_argument' })
+      ),
+    ]);
+    const student = (await loader({
+      request: new Request('https://example.test/app/assignment-types/at-1'),
+      params: { id: 'at-1' },
+    } as never)) as any;
+    expect(student.data.apLangArgumentLibrary).toBeNull();
+  });
+
   test('returns all teacher classes for assignment creation', async () => {
     prisma.class.findMany.mockResolvedValueOnce([
       {

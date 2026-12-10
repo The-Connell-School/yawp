@@ -86,6 +86,9 @@ import { DailyPagesPromptGenerator } from './prompts-library/daily-pages-prompt-
 import { ShortFormPromptGenerator } from './short-form-prompts-library/short-form-prompt-generator';
 import { ExitTicketPromptGenerator } from './exit-ticket-prompt-generator/exit-ticket-prompt-generator';
 import { ActPromptsLibrary } from './act-prompts-library/act-prompts-library';
+import { ApLangArgumentLibrary } from './ap-lang-argument-library/ap-lang-argument-library';
+import { AP_LANG_ARGUMENT_PROMPTS } from '~/domain/ap-lang/argument-prompts';
+import { AP_LANG_ARGUMENT_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/ap-lang-rhetorical-analysis-and-argument-assignment-types';
 import { SourcePacketLibrary } from './source-packet-library/source-packet-library';
 import type { ActPrompt } from './act-prompts-library/data';
 import actPromptsRaw from './act-prompts-library/prompts.json';
@@ -748,6 +751,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     isTeacher && assignmentType.kind === ACT_WRITING_ASSIGNMENT_TYPE_KIND
       ? { prompts: ALL_ACT_PROMPTS }
       : null;
+  // AP Lang Argument has no sources: exam-style prompts only (Dec 10).
+  const apLangArgumentLibrary =
+    isTeacher && assignmentType.kind === AP_LANG_ARGUMENT_ASSIGNMENT_TYPE_KIND
+      ? { prompts: AP_LANG_ARGUMENT_PROMPTS }
+      : null;
   // Types with sources (AP Lang Synthesis first): we keep the packets; teachers
   // pick one and it is copied onto the assignment. Behind source_packets.
   const sourcePacketsForKind = sourcePacketLibraryForKind(assignmentType.kind);
@@ -847,6 +855,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     shortFormPromptLibrary,
     thesisPromptLibrary,
     actPromptLibrary,
+    apLangArgumentLibrary,
     sourcePacketLibrary,
     thesisDecks,
     apHistoryLibrary,
@@ -1697,6 +1706,19 @@ export default function AppAssignmentTypesIdRoute() {
             <ActPromptsLibrary
               topNote={landingPage?.libraryNote ?? null}
               prompts={data.actPromptLibrary.prompts}
+              assignmentCreationLocked={creationLocked}
+              onSelectPrompt={({ title, prompt }) => {
+                if (creationLocked) return;
+                beginAssignmentCreation({ title, prompt });
+              }}
+            />
+          </div>
+        ) : null}
+        {data.apLangArgumentLibrary ? (
+          <div className="pb-6" data-tour="type-library">
+            <ApLangArgumentLibrary
+              topNote={landingPage?.libraryNote ?? null}
+              prompts={data.apLangArgumentLibrary.prompts}
               assignmentCreationLocked={creationLocked}
               onSelectPrompt={({ title, prompt }) => {
                 if (creationLocked) return;
