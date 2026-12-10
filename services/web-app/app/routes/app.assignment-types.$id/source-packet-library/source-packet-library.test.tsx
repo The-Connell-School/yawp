@@ -102,4 +102,19 @@ describe('SourcePacketLibrary', () => {
     button('Use prompt')?.click();
     expect(onSelectPacket).not.toHaveBeenCalled();
   });
+
+  it('calls a library of one-passage packets a Passage Library', () => {
+    const passage: SourcePacket = {
+      ...packet,
+      libraryEntryId: 'second-inaugural',
+      title: "Lincoln's Second Inaugural (1865)",
+      sources: [{ ...packet.sources[0], title: 'Second Inaugural Address' }],
+    };
+    render({ packets: [passage] });
+    expect(container.textContent).toContain('Passage Library');
+    expect(container.textContent).toContain('1 passage');
+    expect(container.textContent).toContain('Passage: Second Inaugural Address');
+    expect(container.textContent).not.toContain('Show sources');
+  });
 });
+

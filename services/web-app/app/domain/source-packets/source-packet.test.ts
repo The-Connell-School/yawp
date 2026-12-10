@@ -100,6 +100,15 @@ describe('sourcePacketAssignmentPrompt', () => {
     expect(text).toContain('Source A (Transportation report)');
     expect(text).toContain('Source B (Commuting chart)');
   });
+
+  test('a one-source packet names the passage, with no source letter', () => {
+    const text = sourcePacketAssignmentPrompt({
+      ...packet,
+      sources: [packet.sources[0]],
+    });
+    expect(text).toContain(`Passage: ${packet.sources[0].title}`);
+    expect(text).not.toContain('Source A');
+  });
 });
 
 describe('sourcePacketContextBlock', () => {

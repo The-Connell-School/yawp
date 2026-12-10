@@ -31,10 +31,14 @@ export function SourcePacketLibrary({
   onSelectPacket,
   assignmentCreationLocked = false,
 }: Props) {
+  // Rhetorical Analysis: every packet is one passage (Dec 10).
+  const passages = packets.length > 0 && packets.every((p) => p.sources.length === 1);
   return (
     <Accordion type="single" collapsible defaultValue="library">
       <AccordionItem value="library">
-        <AccordionTrigger className="py-2 text-base">Source Packet Library</AccordionTrigger>
+        <AccordionTrigger className="py-2 text-base">
+          {passages ? 'Passage Library' : 'Source Packet Library'}
+        </AccordionTrigger>
         <AccordionContent>
           {topNote ? (
             <p
@@ -46,8 +50,9 @@ export function SourcePacketLibrary({
           ) : null}
           <div className="flex flex-col gap-3" data-testid="source-packet-library">
             <p className="m-0 text-xs text-muted-foreground">
-              {packets.length} {packets.length === 1 ? 'packet' : 'packets'} · Students
-              read the sources in a column beside their essay.
+              {passages
+                ? `${packets.length} ${packets.length === 1 ? 'passage' : 'passages'} · Students read the passage in a column beside their essay.`
+                : `${packets.length} ${packets.length === 1 ? 'packet' : 'packets'} · Students read the sources in a column beside their essay.`}
             </p>
             <PromptLibraryExpandableTable itemCount={packets.length}>
               {(visibleCount) =>
@@ -75,6 +80,19 @@ export function SourcePacketLibrary({
 function SourcePacketSummary({ packet }: { packet: SourcePacket }) {
   const [open, setOpen] = useState(false);
   const count = packet.sources.length;
+  if (count === 1) {
+    const [passage] = packet.sources;
+    const words = passage.body.split(/\s+/).filter(Boolean).length;
+    return (
+      <div className="flex flex-col gap-1.5">
+        <span className="font-semibold">{packet.title}</span>
+        <span className="text-muted-foreground">{packet.introduction}</span>
+        <span className="text-xs text-muted-foreground">
+          Passage: {passage.title} ({words} words)
+        </span>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-1.5">
       <span className="font-semibold">{packet.title}</span>

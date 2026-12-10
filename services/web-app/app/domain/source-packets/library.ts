@@ -1,4 +1,6 @@
 import { AP_LANG_SYNTHESIS_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/ap-lang-synthesis-assignment-type';
+import { AP_LANG_RHETORICAL_ANALYSIS_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/ap-lang-rhetorical-analysis-and-argument-assignment-types';
+import { AP_LANG_RHETORICAL_ANALYSIS_PACKETS } from './ap-lang-rhetorical-analysis/packets';
 import { AP_LANG_SYNTHESIS_PACKETS } from './ap-lang-synthesis/packets';
 import type { SourcePacket } from './source-packet';
 
@@ -9,6 +11,8 @@ import type { SourcePacket } from './source-packet';
 export const SOURCE_PACKET_LIBRARIES: Record<string, readonly SourcePacket[]> =
   {
     [AP_LANG_SYNTHESIS_ASSIGNMENT_TYPE_KIND]: AP_LANG_SYNTHESIS_PACKETS,
+    [AP_LANG_RHETORICAL_ANALYSIS_ASSIGNMENT_TYPE_KIND]:
+      AP_LANG_RHETORICAL_ANALYSIS_PACKETS,
   };
 
 export function sourcePacketLibraryForKind(

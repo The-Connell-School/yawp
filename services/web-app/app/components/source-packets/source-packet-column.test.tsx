@@ -54,14 +54,21 @@ const packet: SourcePacket = {
 let container: HTMLDivElement;
 let root: Root;
 
-function render() {
+function render(withPacket: SourcePacket = packet) {
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
   act(() =>
-    root.render(<SourcePacketColumn packet={packet} storageKey="doc-1" />)
+    root.render(<SourcePacketColumn packet={withPacket} storageKey="doc-1" />)
   );
 }
+
+/** Rhetorical Analysis: one passage, no source letters (Dec 10). */
+const passagePacket: SourcePacket = {
+  ...packet,
+  libraryEntryId: 'test-passage',
+  sources: [{ ...packet.sources[0], title: 'Second Inaugural Address' }],
+};
 
 function button(name: string | RegExp) {
   const all = Array.from(container.querySelectorAll('button'));
@@ -151,5 +158,21 @@ describe('SourcePacketColumn', () => {
     act(() => button('Source A: Park Service article')!.click());
     const marked = container.querySelector('[data-mark-kind="highlight"]');
     expect(marked?.textContent).toBe('Half');
+  });
+
+  it('calls a one-source packet "the passage" and drops the source letter', () => {
+    render(passagePacket);
+    const tabs = Array.from(container.querySelectorAll('[role="tab"]'));
+    expect(tabs.map((t) => t.getAttribute('aria-label'))).toEqual([
+      'Prompt',
+      'Passage: Second Inaugural Address',
+    ]);
+    expect(container.textContent).toContain('Passage');
+    expect(container.textContent).not.toContain('Source A');
+    act(() => button('Passage: Second Inaugural Address')!.click());
+    expect(container.textContent).toContain(packet.sources[0].citation);
+    act(() => button('Hide passage')!.click());
+    act(() => button('Show passage')!.click());
+    expect(container.textContent).toContain(packet.sources[0].citation);
   });
 });

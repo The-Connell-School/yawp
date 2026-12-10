@@ -109,6 +109,10 @@ export function SourcePacketColumn({
   );
 
   const activeSource = packet.sources.find((s) => s.key === activeTab) ?? null;
+  // A one-source packet (Rhetorical Analysis) is "the passage": no letters.
+  const isPassage = packet.sources.length === 1;
+  const noun = isPassage ? 'passage' : 'sources';
+  const Noun = isPassage ? 'Passage' : 'Sources';
 
   if (collapsed && !fullScreen) {
     return (
@@ -123,14 +127,14 @@ export function SourcePacketColumn({
         <button
           type="button"
           onClick={() => setCollapsed(false)}
-          aria-label="Show sources"
-          title="Show sources"
+          aria-label={`Show ${noun}`}
+          title={`Show ${noun}`}
           className="inline-flex h-8 w-8 items-center justify-center rounded-md border text-muted-foreground transition hover:border-primary hover:text-primary"
         >
           <ChevronRight size={14} />
         </button>
         <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground [writing-mode:vertical-rl]">
-          Sources
+          {Noun}
         </span>
       </aside>
     );
@@ -142,7 +146,7 @@ export function SourcePacketColumn({
       data-collapsed="false"
       role={fullScreen ? 'dialog' : undefined}
       aria-modal={fullScreen ? 'true' : undefined}
-      aria-label={fullScreen ? 'Sources, full screen' : 'Sources'}
+      aria-label={fullScreen ? `${Noun}, full screen` : Noun}
       className={cn(
         'flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-r bg-background',
         fullScreen
@@ -153,7 +157,7 @@ export function SourcePacketColumn({
     >
       <header className="shrink-0 border-b">
         <div className="flex items-center justify-between gap-2 px-3 pb-1 pt-2">
-          <h2 className="text-sm font-semibold">Sources</h2>
+          <h2 className="text-sm font-semibold">{Noun}</h2>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -169,8 +173,8 @@ export function SourcePacketColumn({
               <button
                 type="button"
                 onClick={() => setCollapsed(true)}
-                aria-label="Hide sources"
-                title="Hide sources"
+                aria-label={`Hide ${noun}`}
+                title={`Hide ${noun}`}
                 className="inline-flex h-7 w-7 items-center justify-center rounded-md border text-muted-foreground transition hover:border-primary hover:text-primary"
               >
                 <ChevronLeft size={14} />
@@ -180,7 +184,7 @@ export function SourcePacketColumn({
         </div>
         <div
           role="tablist"
-          aria-label="Sources"
+          aria-label={Noun}
           className="flex items-center gap-1 overflow-x-auto px-2 pb-2"
         >
           <SourceTab
@@ -195,9 +199,13 @@ export function SourcePacketColumn({
             <SourceTab
               key={source.key}
               id={source.key}
-              label={`Source ${source.label}: ${source.title}`}
-              badge={source.label}
-              title={shortTitle(source.title)}
+              label={
+                isPassage
+                  ? `Passage: ${source.title}`
+                  : `Source ${source.label}: ${source.title}`
+              }
+              badge={isPassage ? null : source.label}
+              title={isPassage ? 'Passage' : shortTitle(source.title)}
               active={activeTab === source.key}
               onSelect={setActiveTab}
             />
@@ -210,6 +218,7 @@ export function SourcePacketColumn({
           {activeSource ? (
             <SourceView
               source={activeSource}
+              isPassage={isPassage}
               marks={marks.filter((m) => m.sourceId === activeSource.key)}
               onAddMark={(kind, range) =>
                 updateMarks((prev) => [
@@ -231,7 +240,11 @@ export function SourcePacketColumn({
               }
             />
           ) : (
-            <PromptView packet={packet} onOpenSource={setActiveTab} />
+            <PromptView
+              packet={packet}
+              isPassage={isPassage}
+              onOpenSource={setActiveTab}
+            />
           )}
         </div>
       </div>
@@ -290,9 +303,11 @@ function SourceTab({
 
 function PromptView({
   packet,
+  isPassage,
   onOpenSource,
 }: {
   packet: SourcePacket;
+  isPassage: boolean;
   onOpenSource: (key: string) => void;
 }) {
   return (
@@ -307,7 +322,9 @@ function PromptView({
               onClick={() => onOpenSource(source.key)}
               className="text-left text-link hover:text-link-hover hover:underline"
             >
-              Source {source.label} ({source.title})
+              {isPassage
+                ? `Read the passage: ${source.title}`
+                : `Source ${source.label} (${source.title})`}
             </button>
           </li>
         ))}
@@ -318,11 +335,13 @@ function PromptView({
 
 function SourceView({
   source,
+  isPassage,
   marks,
   onAddMark,
   onRemoveMark,
 }: {
   source: SourcePacketSource;
+  isPassage: boolean;
   marks: TextMark[];
   onAddMark: (kind: MarkKind, range: SelectRange) => void;
   onRemoveMark: (id: string) => void;
@@ -343,9 +362,11 @@ function SourceView({
   return (
     <article className="space-y-3">
       <div className="flex items-start gap-2">
-        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
-          {source.label}
-        </span>
+        {isPassage ? null : (
+          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+            {source.label}
+          </span>
+        )}
         <h3 className="pt-1 text-sm font-semibold">{source.title}</h3>
       </div>
       <p className="text-[13px] italic text-muted-foreground">

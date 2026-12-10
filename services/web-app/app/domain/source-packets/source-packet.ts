@@ -108,9 +108,12 @@ export function parseSourcePacket(raw: unknown): SourcePacket | null {
  * classic editor, exports) still shows the task.
  */
 export function sourcePacketAssignmentPrompt(packet: SourcePacket): string {
-  const sourceList = packet.sources
-    .map((source) => `Source ${source.label} (${source.title})`)
-    .join('\n');
+  const sourceList =
+    packet.sources.length === 1
+      ? `Passage: ${packet.sources[0].title}`
+      : packet.sources
+          .map((source) => `Source ${source.label} (${source.title})`)
+          .join('\n');
   return [packet.introduction.trim(), packet.task.trim(), sourceList].join(
     '\n\n'
   );

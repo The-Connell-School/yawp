@@ -120,3 +120,11 @@ describe('the shipped libraries', () => {
     }
   });
 });
+
+describe('the real library', () => {
+  test('offers Synthesis packets and Rhetorical Analysis passages', () => {
+    expect(sourcePacketLibraryForKind('ap_lang_synthesis').length).toBeGreaterThanOrEqual(3);
+    expect(sourcePacketLibraryForKind('ap_lang_rhetorical_analysis')).toHaveLength(6);
+    expect(sourcePacketLibraryForKind('ap_lang_argument')).toHaveLength(0);
+  });
+});
