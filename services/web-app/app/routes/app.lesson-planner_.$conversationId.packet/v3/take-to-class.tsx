@@ -9,6 +9,7 @@ import { FileText, MonitorPlay, Printer } from 'lucide-react';
 import { HEADING_FONT } from './theme';
 import { OwnDeckRows, type OwnDeck } from './own-deck';
 import { DeckArtImage } from '~/components/lesson-planner/deck-art-image';
+import { PlanPreviewButton } from '~/components/lesson-planner/plan-preview';
 
 export function Row({
   icon,
@@ -50,10 +51,13 @@ export function TakeToClass({
   onBuildDeck = null,
   builtDeck = null,
   ownDecks = [],
+  planPreview = false,
   children,
 }: {
   conversationId: string;
   planExportV2: boolean;
+  /** Preview the lesson plan PDF on the page (Dec 10). */
+  planPreview?: boolean;
   /** The teacher's own decks they chose to teach with (Nov 1). */
   ownDecks?: OwnDeck[];
   stepCount: number;
@@ -111,6 +115,7 @@ export function TakeToClass({
             <a href={`${base}/plan.pdf`} download data-testid="plan-pdf-v3" className={BUTTON}>
               PDF
             </a>
+            {planPreview ? <PlanPreviewButton conversationId={conversationId} className={BUTTON} /> : null}
           </>
         ) : (
           <a href={`${base}/packet.pdf`} download className={BUTTON}>

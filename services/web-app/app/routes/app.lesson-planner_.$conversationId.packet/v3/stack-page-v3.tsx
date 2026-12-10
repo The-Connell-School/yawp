@@ -660,6 +660,7 @@ export function StackPageV3({ data }: { data: StackPageV3Data }) {
               <>
                 <PrintForClass
                   conversationId={conversationId}
+                  planPreview={reviewFlags.planPreview}
                   handoutCount={steps.filter((step) => step.hasHandout).length}
                   deck={v3.deck}
                   ownDecks={v3.ownDecks}
@@ -687,6 +688,7 @@ export function StackPageV3({ data }: { data: StackPageV3Data }) {
             <TakeToClass
               conversationId={conversationId}
               planExportV2={reviewFlags.planExportV2}
+              planPreview={reviewFlags.planPreview}
               deckV2={reviewFlags.deckV2}
               stepCount={steps.length}
               handoutCount={steps.filter((step) => step.hasHandout).length}

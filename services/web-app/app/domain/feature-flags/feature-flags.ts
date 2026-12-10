@@ -121,6 +121,8 @@ export const LESSON_PLANNER_DECK_KIT_V4_FLAG = 'lesson_planner_deck_kit_v4' as c
 export const LESSON_PLANNER_DECK_KIT_V41_FLAG = 'lesson_planner_deck_kit_v41' as const;
 /** "Show me two more options" on the card or set it is about, on any reply (Dec 10). */
 export const LESSON_PLANNER_MORE_OPTIONS_FLAG = 'lesson_planner_more_options' as const;
+/** Preview the lesson plan PDF on the stack page before saving it (Dec 10). Needs plan export v2. */
+export const LESSON_PLANNER_PLAN_PREVIEW_FLAG = 'lesson_planner_plan_preview' as const;
 
 /**
  * The teacher's own deck flags as they apply (Nov 1): keeping the deck needs
@@ -408,6 +410,11 @@ export const FEATURE_FLAGS = {
     label: 'Lesson Planner: two more options on the reply',
     description:
       'A handout, class starter, exit ticket or set of options in a planner reply carries its own “Show me two more options” button, on every reply and not only the last. Clicking it asks for two more of that card by name, as a new turn at the bottom of the chat, and the planner’s own “more options” chip under the reply is not shown. Off: only the planner’s chips under the last reply, as before.',
+  },
+  [LESSON_PLANNER_PLAN_PREVIEW_FLAG]: {
+    label: 'Lesson Planner: preview the lesson plan PDF',
+    description:
+      'On the stack page, the lesson plan row gets a Preview button beside Word, Google Docs and PDF. It opens the lesson plan PDF in a window on the page, to read before downloading or printing, with Download PDF and Open in a new tab. Needs the concise lesson plan export. Off: the plan only downloads, as before.',
   },
   [CLASS_CODE_UNIQUE_FLAG]: {
     label: 'Unique class codes',

@@ -21,6 +21,7 @@ import {
   LESSON_PLANNER_DECK_KIT_V4_FLAG,
   LESSON_PLANNER_DECK_KIT_V41_FLAG,
   LESSON_PLANNER_MORE_OPTIONS_FLAG,
+  LESSON_PLANNER_PLAN_PREVIEW_FLAG,
   deckUploadFlags,
   LESSON_PLANNER_TEACH_NOTES_FLAG,
   LESSON_PLANNER_LIBRARY_V2_FLAG,
@@ -323,6 +324,7 @@ export async function getLessonPlannerReviewFlags(
     deckKitV4,
     deckKitV41,
     moreOptions,
+    planPreview,
   ] = await Promise.all([
     isFeatureFlagEnabled(LESSON_PLANNER_INTAKE_V2_FLAG, orgId),
     isFeatureFlagEnabled(LESSON_PLANNER_STACK_V2_FLAG, orgId),
@@ -345,6 +347,7 @@ export async function getLessonPlannerReviewFlags(
     isFeatureFlagEnabled(LESSON_PLANNER_DECK_KIT_V4_FLAG, orgId),
     isFeatureFlagEnabled(LESSON_PLANNER_DECK_KIT_V41_FLAG, orgId),
     isFeatureFlagEnabled(LESSON_PLANNER_MORE_OPTIONS_FLAG, orgId),
+    isFeatureFlagEnabled(LESSON_PLANNER_PLAN_PREVIEW_FLAG, orgId),
   ]);
   const deckFlags = deckUploadFlags({ uploads, uploadPictures, teachMySlides, refreshMyDeck });
   // The panel shows the stack v2 list; without stack v2 it has nothing to show.
@@ -372,6 +375,8 @@ export async function getLessonPlannerReviewFlags(
     // Spec v4.1 is spec v4 with four changes, so it needs spec v4 on.
     deckKitV41: deckKitV41 && deckKitV4 && deckGallery && deckV2,
     moreOptions,
+    // The preview shows plan.pdf, which only exists with plan export v2.
+    planPreview: planPreview && planExportV2,
   };
 }
 
@@ -415,6 +420,8 @@ export type LessonPlannerReviewFlags = {
   deckKitV41: boolean;
   /** "Show me two more options" on the card it is about (Dec 10). */
   moreOptions: boolean;
+  /** Preview the lesson plan PDF on the stack page (Dec 10); needs planExportV2. */
+  planPreview: boolean;
 };
 
 /** Yawp! Lesson Planner for teachers at the given school. */

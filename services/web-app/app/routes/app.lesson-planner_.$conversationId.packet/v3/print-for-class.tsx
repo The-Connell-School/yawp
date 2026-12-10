@@ -7,6 +7,7 @@
 import { Link } from 'react-router';
 import { FileText, MonitorPlay, Printer } from 'lucide-react';
 import { DownloadLink } from '~/components/lesson-planner/download-link';
+import { PlanPreviewButton } from '~/components/lesson-planner/plan-preview';
 import { ONE_PACKET_CAPTION } from '~/domain/lesson-planner/one-packet';
 import { BUTTON, Row } from './take-to-class';
 import { OwnDeckRows, type OwnDeck } from './own-deck';
@@ -24,9 +25,12 @@ export function PrintForClass({
   onBuildDeck,
   builtDeck = null,
   ownDecks = [],
+  planPreview = false,
   children,
 }: {
   conversationId: string;
+  /** Preview the lesson plan PDF on the page (Dec 10). */
+  planPreview?: boolean;
   handoutCount: number;
   /** The teacher's own decks they chose to teach with (Nov 1). */
   ownDecks?: OwnDeck[];
@@ -54,6 +58,7 @@ export function PrintForClass({
         <DownloadLink href={`${base}/plan.pdf`} testId="plan-pdf-v3" className={BUTTON}>
           PDF
         </DownloadLink>
+        {planPreview ? <PlanPreviewButton conversationId={conversationId} className={BUTTON} /> : null}
       </Row>
 
       {/* "Add my existing slide deck to the stack as is" (Nov 3): with no Yawp! deck in
