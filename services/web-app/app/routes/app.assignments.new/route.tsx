@@ -41,6 +41,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const queryTitle = url.searchParams.get('title') ?? '';
   const queryApHistoryLibraryEntryId =
     url.searchParams.get('apHistoryLibraryEntryId') ?? '';
+  const querySourcePacketEntryId =
+    url.searchParams.get('sourcePacketEntryId') ?? '';
 
   const v3 = await loadAssignmentBuilderV3Data(request);
   // Exit tickets are built in their own builder, on the Exit Ticket page
@@ -144,6 +146,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       dueAt: '',
     },
     apHistoryLibraryEntryId: queryApHistoryLibraryEntryId.trim() || null,
+    sourcePacketEntryId: querySourcePacketEntryId.trim() || null,
   };
 }
 
@@ -171,6 +174,7 @@ export default function NewAssignmentPage() {
           priorAssignmentCount={data.priorAssignmentCount}
           exitTicketBuilderEnabled={data.exitTicketBuilderEnabled}
           apHistoryLibraryEntryId={data.apHistoryLibraryEntryId}
+          sourcePacketEntryId={data.sourcePacketEntryId}
         />
       </div>
     </section>

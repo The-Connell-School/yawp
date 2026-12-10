@@ -117,6 +117,8 @@ export type AssignmentBuilderV3Props = {
   exitTicketBuilderEnabled?: boolean;
   /** AP History library entry to snapshot on create (read-only prompt). */
   apHistoryLibraryEntryId?: string | null;
+  /** A library source packet to copy onto the new assignment (flagged server-side). */
+  sourcePacketEntryId?: string | null;
 };
 
 function strictnessHelper(level: GradingAssistantStrictnessLevel) {
@@ -193,6 +195,7 @@ export function AssignmentBuilderV3({
   priorAssignmentCount = 1,
   exitTicketBuilderEnabled = false,
   apHistoryLibraryEntryId = null,
+  sourcePacketEntryId = null,
 }: AssignmentBuilderV3Props) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -480,6 +483,9 @@ export function AssignmentBuilderV3({
     if (pdfFile) fd.set('promptAttachment', pdfFile);
     if (apHistoryLibraryEntryId?.trim()) {
       fd.set('apHistoryLibraryEntryId', apHistoryLibraryEntryId.trim());
+    }
+    if (sourcePacketEntryId?.trim()) {
+      fd.set('sourcePacketEntryId', sourcePacketEntryId.trim());
     }
     return fd;
   }

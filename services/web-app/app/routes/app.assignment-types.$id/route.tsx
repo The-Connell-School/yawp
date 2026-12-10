@@ -1219,6 +1219,7 @@ export default function AppAssignmentTypesIdRoute() {
     prompt?: string;
     title?: string;
     apHistoryLibraryEntryId?: string;
+    sourcePacketEntryId?: string;
     classId?: string;
   }) {
     if (creationLocked) return;
@@ -1228,6 +1229,7 @@ export default function AppAssignmentTypesIdRoute() {
       prompt: input?.prompt,
       title: input?.title,
       apHistoryLibraryEntryId: input?.apHistoryLibraryEntryId,
+      sourcePacketEntryId: input?.sourcePacketEntryId,
     });
   }
 
@@ -1245,6 +1247,7 @@ export default function AppAssignmentTypesIdRoute() {
     prompt?: string;
     title?: string;
     apHistoryLibraryEntryId?: string;
+    sourcePacketEntryId?: string;
     plannedExitTicket?: ExitTicketPrefill | null;
   }) {
     if (isExitTicketType) {
@@ -1258,6 +1261,7 @@ export default function AppAssignmentTypesIdRoute() {
       prompt: input?.prompt,
       title: input?.title,
       apHistoryLibraryEntryId: input?.apHistoryLibraryEntryId,
+      sourcePacketEntryId: input?.sourcePacketEntryId,
     });
   }
 
