@@ -68,6 +68,20 @@ export const ACT_WRITING_RUBRIC: RubricData = {
   ],
 };
 
+/**
+ * How ACT readers separate each score from the next, written in our words from
+ * ACT's six scored samples on the "Intelligent Machines" prompt (Dec 10, 2026).
+ * ACT's essays are not quoted. The student Grade my Essay! Tutor step gets the
+ * same text through the 20261210170000_act_reader_calibration migration.
+ */
+export const ACT_READER_LINES = `HOW ACT READERS DRAW THE LINES (from ACT's own scored samples)
+1 vs 2: A 2 has at least a narrow position and some attempt at paragraphs. A 1 has neither, and its errors block meaning rather than just slow the reader down.
+2 vs 3: A 3 states a clear position with some real link to a perspective, explains its reasons at least briefly instead of restating them, and keeps a basic structure throughout. Errors in a 3 distract but rarely block meaning.
+3 vs 4: A 3 restates or agrees with the perspectives; a 4 weighs them, conceding some points and pushing back on others. A 3 names its reasons and leaves them to speak for themselves; a 4 reasons through them and shows why they matter (for example, questioning whether a popular belief is actually true).
+4 vs 5: A 4's analysis is clear; a 5 reads the perspectives through one consistent lens, names values in tension, and lets that tension move the argument. A 5 anticipates the reader's "how?" or "so what?" and answers it, then carries the point one step further.
+5 vs 6: A 5 is a well-reasoned case that fairly rebuts a counterargument. A 6 reframes the issue in an insightful way, turns its concessions into support for its own thesis, and makes deliberate style choices (word choice that sets a tone, repetition that builds toward a point) that make the argument land.
+What ACT readers did not require, even at a 6: length, real statistics or research, naming the perspectives by number, or flawless spelling. Hypothetical and everyday examples count as support when they are explained. A few spelling slips do not cap Language Use when the writing is otherwise skillful. A five-paragraph shape is neither rewarded nor punished; what matters is whether a controlling idea connects the paragraphs.`;
+
 const ACT_WRITING_GRADING_INSTRUCTIONS = `You are scoring a practice essay for the ACT Writing test. On test day, students get 40 minutes and one prompt: an issue and three perspectives on it. They write an argumentative essay that develops their own perspective and analyzes how it relates to at least one of the given perspectives. They may adopt one of the three or bring their own. The score never depends on which side they take.
 
 Score each of the four domains from 1 to 6, the way one trained ACT reader would. The app turns the four scores into the 2 to 12 Writing score the ACT reports, so do not compute an overall score yourself. Score each domain on its own.
@@ -88,6 +102,8 @@ IDEAS AND ANALYSIS: the student's own position and how critically it engages the
 DEVELOPMENT AND SUPPORT: reasoning and illustration that show why the argument matters. Higher scores use qualifications and complications to deepen the ideas. Support that is relevant but general or repetitive is a 3; circular or disjointed support is a 2.
 ORGANIZATION: an organizational strategy unified by a controlling idea, ideas grouped and sequenced logically, and transitions within and between paragraphs that clarify how ideas relate. "First," "Second," "In conclusion" alone is a basic structure, a 3.
 LANGUAGE USE AND CONVENTIONS: word choice, sentence variety, and voice and tone suited to an argument, plus control of grammar, usage, and mechanics. Judge the sentences, not the length of the essay. Errors that rarely get in the way of meaning still allow a 4.
+
+${ACT_READER_LINES}
 
 ANTI-DRIFT RULES
 1. When torn between two scores, go with the lower one. Reserve the higher score for essays that clearly show its markers. This keeps your score in line with the student's own Grade my Essay! step.
