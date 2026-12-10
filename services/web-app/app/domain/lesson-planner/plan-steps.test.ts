@@ -228,6 +228,12 @@ describe('structureMoves', () => {
     );
   });
 
+  test('the text under a label starts with a capital', () => {
+    expect(structureMoves('**For a struggling reader:** pair them with a strong reader.')).toBe(
+      '#### For a struggling reader\n\nPair them with a strong reader.'
+    );
+  });
+
   test('a label over a list keeps the list under it', () => {
     expect(structureMoves('**Before you begin:**\n- Underline one moment.\n- Star a surprise.')).toBe(
       '#### Before you begin\n\n- Underline one moment.\n- Star a surprise.'

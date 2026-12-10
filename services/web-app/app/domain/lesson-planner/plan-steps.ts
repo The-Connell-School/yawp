@@ -337,7 +337,8 @@ export function structureMoves(markdown: string): string {
     const label = MOVE_LABEL.exec(text);
     if (label && (label[2] || label[3])) {
       out.push(`#### ${label[1]!.trim()}`);
-      const rest = label[4]!.trim();
+      // On its own line now, so it reads as a sentence.
+      const rest = label[4]!.trim().replace(/^[a-z]/, (letter) => letter.toUpperCase());
       if (rest) out.push(NOT_PROSE.test(rest) ? rest : setApartSpokenLine(rest));
       continue;
     }
