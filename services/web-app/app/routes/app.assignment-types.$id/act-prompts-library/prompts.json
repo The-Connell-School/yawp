@@ -1,0 +1,152 @@
+[
+  {
+    "id": "ACT-001",
+    "title": "Phones in the Classroom",
+    "issue": "Many schools now require students to lock away their phones for the whole school day. Supporters say phones pull attention from learning and fuel conflict that spills into class. Critics point out that phones are also calculators, cameras, translators, and a lifeline to family in an emergency. As more states pass phone bans, it is worth asking what schools gain and lose when the devices disappear.",
+    "perspectives": [
+      "Phones are built to grab attention, and teenagers should not have to fight that pull all day. Removing them gives students the focus and face-to-face time that school is for.",
+      "Banning phones avoids the real lesson. Students will use these devices for the rest of their lives, so school should teach them to manage phones, not pretend phones do not exist.",
+      "The question is safety, not focus. Families need to reach their children, and any rule that cuts off that connection asks parents to trust schools more than many of them do."
+    ],
+    "essayTopic": "phones in school",
+    "themes": [
+      "technology",
+      "school"
+    ]
+  },
+  {
+    "id": "ACT-002",
+    "title": "Machines That Write",
+    "issue": "Software can now draft an essay, summarize a chapter, or answer a homework question in seconds. Some teachers have banned these tools, while others build assignments around them. Employers increasingly expect workers to use them well. The spread of writing software raises a hard question about what students should still learn to do on their own.",
+    "perspectives": [
+      "Writing is how people learn to think. A student who lets software write for them skips the struggle that builds judgment, and no tool can give that back later.",
+      "Calculators did not end math, and writing tools will not end thinking. Students should learn to direct these tools, check their work, and add what the machine cannot.",
+      "The real danger is not the tool but the shortcut. Schools should reward the process of writing, drafts and revisions included, so that students have a reason to do the work themselves."
+    ],
+    "essayTopic": "writing software in school",
+    "themes": [
+      "technology",
+      "school"
+    ]
+  },
+  {
+    "id": "ACT-003",
+    "title": "The Four-Day School Week",
+    "issue": "Hundreds of school districts have moved to a four-day week, often to save money or to attract teachers. Students get a longer weekend, and teachers get a day for planning or rest. Yet the change also means longer school days and a fifth day that families must fill. Whether a shorter week helps or hurts students is a question more communities are facing.",
+    "perspectives": [
+      "Rested students and teachers do better work. A four-day week keeps good teachers from leaving and gives everyone time to recover, which matters more than one extra day in a classroom.",
+      "Less time in school means less learning, and the students who lose the most are those who depend on school for meals, safety, and support.",
+      "The number of days matters less than how they are used. A community should judge any schedule by what students actually do with the time, in school and out."
+    ],
+    "essayTopic": "the four-day school week",
+    "themes": [
+      "school"
+    ]
+  },
+  {
+    "id": "ACT-004",
+    "title": "Paying for Grades",
+    "issue": "Some programs pay students cash for good grades, strong attendance, or passing scores on exams. Adults are paid for their work, the reasoning goes, so why not students? Others worry that money changes why students learn. As schools look for ways to motivate students, rewards like these keep returning to the debate.",
+    "perspectives": [
+      "Money is a fair and honest motivator. Many students work jobs that pull them away from school, and paying them to study recognizes that their time has value.",
+      "Paying for grades teaches students that learning is only worth doing for a reward. When the money stops, so does the effort.",
+      "Rewards work best when they are tied to effort students control, like reading time or attendance, rather than grades that depend on many things beyond their reach."
+    ],
+    "essayTopic": "paying students for school performance",
+    "themes": [
+      "school",
+      "money"
+    ]
+  },
+  {
+    "id": "ACT-005",
+    "title": "One Sport, All Year",
+    "issue": "More young athletes now play a single sport year-round, often on travel teams, in hopes of earning a college scholarship. Coaches and parents see the extra training as the price of competing. Doctors, however, report more overuse injuries and burnout in teenagers. Families must decide how much of childhood to spend chasing one goal.",
+    "perspectives": [
+      "Excellence takes focus. Young people who commit early to one sport learn discipline and earn opportunities that casual players never will.",
+      "Playing many sports builds a healthier body and a broader set of skills. Specializing too early trades long-term growth for short-term results.",
+      "The problem is not the sport but who is choosing. When the drive comes from the athlete, commitment is healthy; when it comes from adults, it becomes pressure."
+    ],
+    "essayTopic": "young athletes specializing in one sport",
+    "themes": [
+      "sports",
+      "health"
+    ]
+  },
+  {
+    "id": "ACT-006",
+    "title": "Required Service",
+    "issue": "Some high schools require students to complete community service hours before they can graduate. Supporters say service connects students to their communities and teaches responsibility. Opponents argue that required service is not really service at all, and that it burdens students who already work or care for family. The debate turns on what schools can, and should, ask of students outside the classroom.",
+    "perspectives": [
+      "Many students would never discover the value of helping others without a push. A requirement opens a door that some students would not have known was there.",
+      "Service that is forced loses its meaning. Students who log hours to meet a rule learn that helping others is a chore to be finished.",
+      "Schools should count the work students already do, like caring for siblings or holding a job, as service. Otherwise the requirement rewards students who have free time."
+    ],
+    "essayTopic": "required community service",
+    "themes": [
+      "community",
+      "school"
+    ]
+  },
+  {
+    "id": "ACT-007",
+    "title": "Later Start Times",
+    "issue": "Sleep researchers have found that teenagers' body clocks shift later during adolescence, making early mornings especially hard. Some states now require high schools to start later in the morning. But later starts can push back sports, jobs, and bus routes, and they can strain families with younger children. Communities must weigh what students' bodies need against how the rest of life is scheduled.",
+    "perspectives": [
+      "Schools should follow the science. Students who sleep more learn more, drive more safely, and are healthier, so start times should change even if schedules are harder to manage.",
+      "The adult world starts early, and school should prepare students for it. Learning to manage sleep is part of growing up.",
+      "One start time cannot fit every student. Schools should offer flexible schedules so students and families can choose what works for them."
+    ],
+    "essayTopic": "school start times",
+    "themes": [
+      "health",
+      "school"
+    ]
+  },
+  {
+    "id": "ACT-008",
+    "title": "Staying or Leaving",
+    "issue": "Many young people grow up expecting to leave their hometowns for college or work in a bigger city. Small towns and many city neighborhoods lose talented graduates every year. Some communities now offer scholarships, loans, or job programs to persuade young people to stay or to return. Whether a person owes anything to the place that raised them is an old question with new stakes.",
+    "perspectives": [
+      "Young people should go where their talents can grow. Leaving home is how people discover what they are capable of.",
+      "Communities only thrive when their most capable people stay to build them. Those who leave take away the very energy their hometowns need.",
+      "Leaving and staying are not opposites. People can gain experience elsewhere and bring it back, and communities should make returning easy."
+    ],
+    "essayTopic": "whether young people should stay in their home communities",
+    "themes": [
+      "community",
+      "work"
+    ]
+  },
+  {
+    "id": "ACT-009",
+    "title": "The Price of Free Apps",
+    "issue": "Most popular apps cost nothing to download. Instead, they collect information about where users go, what they watch, and whom they talk to, and that information is used to sell advertising. Some people see this as a fair trade, while others think it is a hidden cost few users understand. As more of life moves onto apps, the question of who owns personal information grows more pressing.",
+    "perspectives": [
+      "Users get valuable services for free in exchange for data they barely notice losing. It is a fair bargain that anyone can refuse.",
+      "Few people read the terms they agree to, so the trade is not really a choice. Laws should limit what companies may collect, no matter what users click.",
+      "The answer is education, not rules. People who understand how their data is used will make better decisions and push companies to change."
+    ],
+    "essayTopic": "personal data and free apps",
+    "themes": [
+      "technology",
+      "privacy"
+    ]
+  },
+  {
+    "id": "ACT-010",
+    "title": "Cameras Everywhere",
+    "issue": "Cameras now watch many streets, stores, schools, and front doors. Police say video helps solve crimes, and many residents feel safer knowing cameras are present. Others worry that constant recording changes how people behave and gives too much power to whoever holds the footage. As cameras grow cheaper and smarter, communities must decide how much watching they will accept.",
+    "perspectives": [
+      "Cameras protect people. If someone has done nothing wrong, being recorded in public costs them nothing.",
+      "Privacy is part of freedom. People who know they are always watched begin to censor themselves, even when they have done nothing wrong.",
+      "Cameras themselves are neutral. What matters is who can see the footage, how long it is kept, and whether the public has a say in those rules."
+    ],
+    "essayTopic": "public surveillance cameras",
+    "themes": [
+      "technology",
+      "privacy",
+      "community"
+    ]
+  }
+]
