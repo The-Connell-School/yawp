@@ -542,6 +542,11 @@ model Assignment {
   /// Target students per group. Null for whole-class, where the group is the roster.
   collaborationGroupSize          Int?
   apHistorySnapshot               Json?
+  /// The sources students read beside their essay, copied from a library
+  /// packet when the teacher creates the assignment (AP Lang Synthesis first;
+  /// any type with sources later). Null on every assignment without sources.
+  /// See services/web-app/app/domain/source-packets/source-packet.ts.
+  sourcePacket                    Json?
   /// What the teacher answered in the exit ticket form: basic, or specific
   /// with its focus and topic. The composed student-facing prompt is written
   /// to `prompt` as well, so every existing reader keeps working and this
