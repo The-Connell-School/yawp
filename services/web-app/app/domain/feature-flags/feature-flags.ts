@@ -119,6 +119,8 @@ export const LESSON_PLANNER_WRITING_OVERRIDE_FLAG = 'lesson_planner_writing_over
 export const LESSON_PLANNER_DECK_KIT_V4_FLAG = 'lesson_planner_deck_kit_v4' as const;
 /** The Lesson Deck Kit, spec v4.1 (Nov 11): Fraunces headlines, no running head; needs spec v4. */
 export const LESSON_PLANNER_DECK_KIT_V41_FLAG = 'lesson_planner_deck_kit_v41' as const;
+/** "Show me two more options" on the card or set it is about, on any reply (Dec 10). */
+export const LESSON_PLANNER_MORE_OPTIONS_FLAG = 'lesson_planner_more_options' as const;
 
 /**
  * The teacher's own deck flags as they apply (Nov 1): keeping the deck needs
@@ -401,6 +403,11 @@ export const FEATURE_FLAGS = {
     label: 'Lesson Planner: Lesson Deck Kit v4.1',
     description:
       'The Lesson Deck Kit, spec v4.1 (Nov 11), on top of spec v4: titles and headlines in Fraunces Bold (embedded in every PowerPoint export), no running head on any slide, no “Hold this”, “Know this”, “Read” or “Remember” labels, and a title slide that shows the teacher’s name, then the class and date, with no “Yawp! Writing Program” line. Applies to every gallery deck the school opens, in Present, Run the show, PowerPoint, the PDFs and shared links, and the planner writes to the v4.1 instructions. Needs Lesson Deck Kit v4. Off: spec v4, as before.',
+  },
+  [LESSON_PLANNER_MORE_OPTIONS_FLAG]: {
+    label: 'Lesson Planner: two more options on the reply',
+    description:
+      'A handout, class starter, exit ticket or set of options in a planner reply carries its own “Show me two more options” button, on every reply and not only the last. Clicking it asks for two more of that card by name, as a new turn at the bottom of the chat, and the planner’s own “more options” chip under the reply is not shown. Off: only the planner’s chips under the last reply, as before.',
   },
   [CLASS_CODE_UNIQUE_FLAG]: {
     label: 'Unique class codes',

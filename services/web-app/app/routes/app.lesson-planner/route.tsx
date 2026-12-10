@@ -18,11 +18,11 @@ import {
   type SourceDocumentsState,
   type SourceChip,
 } from '~/components/lesson-planner/source-documents';
-import { groupOptionParts } from '~/domain/lesson-planner/option-groups';
+import { groupOptionParts, moreOptionsRequest } from '~/domain/lesson-planner/option-groups';
 import type { ReplyPart } from '~/domain/lesson-planner/reply-parts';
 import { OptionRow } from '~/components/ai-chat/option-row';
 import { isLessonPlannerMonthlyExhausted, lessonPlannerMonthlyUsage } from '~/domain/free-tier/inapp-usage';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import {
   Link,
   redirect,
@@ -51,6 +51,7 @@ import {
   Plus,
   Printer,
   Send,
+  Shuffle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -126,6 +127,7 @@ import {
   lectureSlidesRequest,
   isBuildFromStackRequest,
   isFileActionSuggestion,
+  isMoreOptionsSuggestion,
   looksLikeLessonPlan,
   mentionsRoomPersonality,
   withStandardSuggestions,
@@ -1349,6 +1351,7 @@ export default function LessonPlannerRoute() {
                   deckGallery={reviewFlags.deckGallery}
                   deckKitV4={reviewFlags.deckKitV4}
                   deckKitV41={reviewFlags.deckKitV41}
+                  moreOptions={reviewFlags.moreOptions}
                   editedDeck={selectedConversation?.editedDeck ?? null}
                   periodMinutes={selectedConversation?.periodMinutes ?? null}
                   previousUserText={
@@ -1719,6 +1722,7 @@ function MessageBubble({
   deckGallery = false,
   deckKitV4 = false,
   deckKitV41 = false,
+  moreOptions = false,
   editedDeck = null,
   periodMinutes = null,
   previousUserText = null,
@@ -1787,6 +1791,8 @@ function MessageBubble({
   deckKitV4?: boolean;
   /** The Lesson Deck Kit, spec v4.1; needs deckKitV4. */
   deckKitV41?: boolean;
+  /** "Show me two more options" on the card or set it is about (Dec 10). */
+  moreOptions?: boolean;
   editedDeck?: {
     materialId: string;
     sourceMessageId: string;
@@ -1949,8 +1955,14 @@ function MessageBubble({
     topicSettled: !isOpeningReply,
     planAlreadyWritten: deliveredPlan,
   });
+  const groups = groupOptionParts(parts);
+  // "Show me two more options" on the card or set of options it is about, on
+  // any reply (Kevin, Dec 10), rather than a chip below the last reply only.
+  const moreRequests =
+    moreOptions && message.id ? groups.map((group) => moreOptionsRequest(parts, group)) : [];
+  const offersMoreOnCards = moreRequests.some(Boolean);
   // Library prompt ids never reach a teacher (Brian's run 2, item 21).
-  const suggestions = withStandardSuggestions(modelSuggestions.map(hidePromptIds), {
+  const standardSuggestions = withStandardSuggestions(modelSuggestions.map(hidePromptIds), {
     isOpeningReply,
     teacherRaisedRoomPersonality,
     deliveredPlan,
@@ -1964,6 +1976,10 @@ function MessageBubble({
     stackHasPieces: stackV2 && stackHasPieces,
     offerStarterSwap: stackV2 && offersStarter && !isSwapReply,
   });
+  // The cards ask for more themselves; the chip would be the same ask twice.
+  const suggestions = offersMoreOnCards
+    ? standardSuggestions.filter((suggestion) => !isMoreOptionsSuggestion(suggestion))
+    : standardSuggestions;
 
   const renderPart = (
     part: ReplyPart,
@@ -2162,22 +2178,35 @@ function MessageBubble({
               hands over, then the next step. Everything used to be lifted out
               and stacked below the plan, so the button to assign a warm-up sat
               inches away from the warm-up. */}
-          {groupOptionParts(parts).map((group) =>
-            group.kind === 'single' ? (
-              renderPart(parts[group.index]!, group.index)
-            ) : (
-              // Options side by side, paged with arrows (Kevin's notes).
-              <OptionRow
-                key={`${message.id ?? 'pending'}:options:${group.indexes[0]}`}
-                label={group.label}
-                layout="grid"
-              >
-                {group.indexes.map((index) =>
-                  renderPart(parts[index]!, index, { optionCard: true })
-                )}
-              </OptionRow>
-            )
-          )}
+          {groups.map((group, groupIndex) => {
+            const shown =
+              group.kind === 'single' ? (
+                renderPart(parts[group.index]!, group.index)
+              ) : (
+                // Options side by side, paged with arrows (Kevin's notes).
+                <OptionRow
+                  key={`${message.id ?? 'pending'}:options:${group.indexes[0]}`}
+                  label={group.label}
+                  layout="grid"
+                >
+                  {group.indexes.map((index) =>
+                    renderPart(parts[index]!, index, { optionCard: true })
+                  )}
+                </OptionRow>
+              );
+            const request = moreRequests[groupIndex];
+            if (!request) return shown;
+            const first = group.kind === 'single' ? group.index : group.indexes[0]!;
+            return (
+              <Fragment key={`${message.id}:more:${first}`}>
+                {shown}
+                <MoreOptionsButton
+                  disabled={disabled}
+                  onClick={() => onSuggestion(request)}
+                />
+              </Fragment>
+            );
+          })}
           {multiDay && conversationId ? (
             <DayLessonsCard
               conversationId={conversationId}
@@ -2508,6 +2537,34 @@ function MessageBubble({
           </div>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/**
+ * "Show me two more options", right under the card or set it is about. The
+ * ask goes out as the teacher's next message, so the chat drops to the bottom
+ * and the options come back as a new reply (Kevin, Dec 10).
+ */
+function MoreOptionsButton({
+  onClick,
+  disabled,
+}: {
+  onClick: () => void;
+  disabled: boolean;
+}) {
+  return (
+    <div className="mt-1.5 flex justify-end">
+      <button
+        type="button"
+        data-testid="more-options"
+        disabled={disabled}
+        onClick={onClick}
+        className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-primary transition hover:bg-primary/5 disabled:opacity-50"
+      >
+        <Shuffle size={13} className="opacity-70" />
+        Show me two more options
+      </button>
     </div>
   );
 }

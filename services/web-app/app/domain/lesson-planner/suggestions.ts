@@ -90,6 +90,18 @@ export const DONE_FOR_TODAY_SUGGESTION = "I'm done for today";
  */
 export const SWAP_STARTER_SUGGESTION = 'Swap out the class starter prompt';
 
+/**
+ * A chip asking for more of what the reply just offered ("Show me two more
+ * options"). With the button on the reply's own cards, the chip under the
+ * reply is the same ask twice (Kevin, Dec 10).
+ */
+const MORE_OPTIONS =
+  /\b(?:more|other|different|alternative)\s+(?:[\w-]+\s+){0,2}?(?:options?|choices|ideas|alternatives)\b/i;
+
+export function isMoreOptionsSuggestion(suggestion: string): boolean {
+  return MORE_OPTIONS.test(suggestion);
+}
+
 /** Is this teacher message asking for a slide deck to be built? */
 export function asksForDeck(message: string): boolean {
   return (

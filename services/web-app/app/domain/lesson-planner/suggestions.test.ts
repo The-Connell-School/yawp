@@ -6,6 +6,7 @@ import {
   asksForDeck,
   asksToSwapStarter,
   isFileActionSuggestion,
+  isMoreOptionsSuggestion,
   lectureSlidesRequest,
   looksLikeLessonPlan,
   SWAP_STARTER_SUGGESTION,
@@ -498,5 +499,35 @@ describe('lectureSlidesRequest: slides for one lecture, from the stack page', ()
 
   test('with a deck already, it replaces that deck rather than adding a second', () => {
     expect(lectureSlidesRequest('Lecture', { hasDeck: true })).toContain('replacing the one in it');
+  });
+});
+
+describe('isMoreOptionsSuggestion: the chip the reply now carries itself', () => {
+  test('knows "two more options" however the planner words it', () => {
+    for (const chip of [
+      'Show me two more options',
+      'Show me 2 more options',
+      'Give me a few more class starter options',
+      'Show me some other options',
+      'Show me different choices',
+      'Two more handout ideas',
+      'More options like this',
+    ]) {
+      expect(isMoreOptionsSuggestion(chip)).toBe(true);
+    }
+  });
+
+  test('leaves every other next step alone', () => {
+    for (const chip of [
+      SWAP_STARTER_SUGGESTION,
+      FOLLOW_ON_SUGGESTIONS.deck,
+      FOLLOW_ON_SUGGESTIONS.handout,
+      DONE_FOR_TODAY_SUGGESTION,
+      'Make another handout for struggling readers',
+      'Add more time for the discussion',
+      'What other books pair well with Night?',
+    ]) {
+      expect(isMoreOptionsSuggestion(chip)).toBe(false);
+    }
   });
 });

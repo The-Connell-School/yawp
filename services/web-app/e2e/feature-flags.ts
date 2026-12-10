@@ -156,6 +156,7 @@ export type LessonPlannerReviewFlag = Extract<
   | 'lesson_planner_writing_override'
   | 'lesson_planner_deck_kit_v4'
   | 'lesson_planner_deck_kit_v41'
+  | 'lesson_planner_more_options'
 >;
 
 export async function setLessonPlannerReviewFlag(
