@@ -44,11 +44,13 @@ describe('ACT reader calibration migration', () => {
     expect(text).toContain('2. A 6 IS POSSIBLE.');
     expect(text).not.toContain('A 6 IS RARE');
     expect(text).not.toContain('our anchor set');
+    expect(text).not.toContain('GO WITH THE LOWER ONE');
   });
 
   test('the rollback takes the section out and restores the old rule', () => {
     expect(rollbackSql).toContain(readerLines);
     expect(rollbackSql).toContain('2. A 6 IS RARE.');
+    expect(rollbackSql).toContain('GO WITH THE LOWER ONE');
     expect(rollbackSql).toContain(`WHERE "id" = '${GRADE_STEP_ID}'`);
   });
 });
