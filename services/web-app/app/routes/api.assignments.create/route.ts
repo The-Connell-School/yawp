@@ -9,6 +9,11 @@ import {
   getApHistoryLibraryEntryForSnapshot,
 } from '~/domain/ap-history/library.server';
 import { AP_HISTORY_ASSIGNMENT_TYPE_KEY } from '~/domain/ap-history/schema';
+import { AP_LANG_SYNTHESIS_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/ap-lang-synthesis-assignment-type';
+import { SOURCE_PACKETS_FLAG } from '~/domain/feature-flags/feature-flags';
+import { isFeatureFlagEnabled } from '~/domain/feature-flags/feature-flags.server';
+import { resolveSourcePacketForNewAssignment } from '~/domain/source-packets/library';
+import { sourcePacketAssignmentPrompt } from '~/domain/source-packets/source-packet';
 import {
   DEFAULT_GRADING_ASSISTANT_STRICTNESS_LEVEL,
   parseGradingAssistantStrictnessLevel,
@@ -104,6 +109,8 @@ export async function action({ request }: ActionFunctionArgs) {
   const apHistoryLibraryEntryIdRaw =
     formData.get('apHistoryLibraryEntryId')?.toString() ?? '';
   const strictnessRaw = formData.get('gradingAssistantStrictnessLevel');
+  const sourcePacketEntryId =
+    formData.get('sourcePacketEntryId')?.toString().trim() ?? '';
 
   const prompt = promptRaw.trim();
   const parsedTitle = (await import('~/utils/assignment-title-validation'))
@@ -116,7 +123,7 @@ export async function action({ request }: ActionFunctionArgs) {
   }
   const title = parsedTitle.title;
   const apHistoryLibraryEntryId = apHistoryLibraryEntryIdRaw.trim();
-  const gradingAssistantStrictnessLevel = strictnessRaw
+  const postedStrictnessLevel = strictnessRaw
     ? parseGradingAssistantStrictnessLevel(strictnessRaw)
     : DEFAULT_GRADING_ASSISTANT_STRICTNESS_LEVEL;
 
@@ -132,7 +139,7 @@ export async function action({ request }: ActionFunctionArgs) {
       { status: 400 }
     );
   }
-  if (!gradingAssistantStrictnessLevel) {
+  if (!postedStrictnessLevel) {
     return dataResponse(
       {
         success: false,
@@ -275,6 +282,36 @@ export async function action({ request }: ActionFunctionArgs) {
       { status: 400 }
     );
   }
+
+  // AP Lang Synthesis grades at one standard level, the AP scale (Brian,
+  // Dec 10): no Beginner or Advanced shift.
+  const gradingAssistantStrictnessLevel =
+    assignmentType.kind === AP_LANG_SYNTHESIS_ASSIGNMENT_TYPE_KIND
+      ? 'intermediate'
+      : postedStrictnessLevel;
+
+  // Sources a student reads beside the essay, copied from the library so a
+  // later library edit never changes a class's assignment. Flag off: ignored.
+  const sourcePacketResolution = resolveSourcePacketForNewAssignment({
+    entryId: sourcePacketEntryId,
+    assignmentTypeKind: assignmentType.kind,
+    enabled: sourcePacketEntryId
+      ? await isFeatureFlagEnabled(SOURCE_PACKETS_FLAG, profile.organization?.id)
+      : false,
+  });
+  if (sourcePacketResolution.kind === 'error') {
+    return dataResponse(
+      { success: false, message: sourcePacketResolution.message },
+      { status: 400 }
+    );
+  }
+  const sourcePacketData =
+    sourcePacketResolution.kind === 'packet'
+      ? {
+          sourcePacket:
+            sourcePacketResolution.packet as unknown as Prisma.InputJsonValue,
+        }
+      : {};
 
   const gradingIntent = parseAssignmentGradingIntent(formData, {
     kind: assignmentType.kind,
@@ -443,7 +480,11 @@ export async function action({ request }: ActionFunctionArgs) {
   // wording. Every other assignment type keeps the prompt it posted.
   const resolvedPrompt = resolveAssignmentPrompt({
     assignmentTypeKind: assignmentType.kind,
-    postedPrompt: prompt,
+    postedPrompt:
+      prompt ||
+      (sourcePacketResolution.kind === 'packet'
+        ? sourcePacketAssignmentPrompt(sourcePacketResolution.packet)
+        : prompt),
     formData,
   });
   if (!resolvedPrompt.success) {
@@ -506,6 +547,7 @@ export async function action({ request }: ActionFunctionArgs) {
         ...collaboration,
         ...promptAttachmentData,
         ...(exitTicketConfigJson ? { exitTicketConfigJson } : {}),
+        ...sourcePacketData,
         ...(gradingIntent?.success
           ? {
               submitForGrade: gradingIntent.data.submitForGrade,

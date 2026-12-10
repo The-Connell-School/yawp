@@ -83,6 +83,29 @@ mock.module('~/domain/assignments/saved-assignments.server', () => ({
   saveAssignmentForReuse,
 }));
 
+const TEST_PACKET = {
+  version: 1 as const,
+  libraryEntryId: 'test-packet',
+  title: 'Test packet',
+  introduction: 'Many towns are debating an issue.',
+  task: 'Write an essay that develops your position on the issue.',
+  sources: [
+    {
+      key: 'a',
+      label: 'A',
+      title: 'Agency report',
+      introLine: 'The following is excerpted from a federal report.',
+      citation: 'A federal agency, 2024.',
+      mediaType: 'text' as const,
+      body: 'Report text.',
+      origin: 'public-domain' as const,
+    },
+  ],
+};
+mock.module('~/domain/source-packets/ap-lang-synthesis/packets', () => ({
+  AP_LANG_SYNTHESIS_PACKETS: [TEST_PACKET],
+}));
+
 const { data: dataResponse } = await import('react-router');
 const { action } = await import('./route');
 const {
@@ -1417,6 +1440,125 @@ describe('api.assignments.create', () => {
           quotaOrganization: expect.anything(),
         })
       );
+    });
+  });
+
+  describe('source packets (AP Lang Synthesis)', () => {
+    function sourcePacketsFlag(on: boolean) {
+      prisma.setting.findUnique.mockImplementation(async ({ where }: any) =>
+        on && where?.name === 'feature_flag.source_packets'
+          ? { value: JSON.stringify({ mode: 'everyone', orgIds: [] }) }
+          : null
+      );
+    }
+
+    beforeEach(() => {
+      mockAssignmentTypeAvailable({ kind: 'ap_lang_synthesis' });
+    });
+
+    test('copies the chosen packet onto the assignment', async () => {
+      sourcePacketsFlag(true);
+      const response = await action({
+        request: requestFor({
+          intent: 'create-assignment',
+          assignmentTypeId: 'at-1',
+          classIds: ['class-1', 'class-2'],
+          prompt: 'The prompt the teacher saw.',
+          sourcePacketEntryId: 'test-packet',
+        }),
+        params: {},
+      } as any);
+      expect((await readBody(response)).success).toBe(true);
+      const { data } = createAssignmentDeployedToClasses.mock.calls[0][0];
+      expect(data.sourcePacket).toEqual(TEST_PACKET);
+      expect(data.prompt).toBe('The prompt the teacher saw.');
+    });
+
+    test('writes the packet prompt when none was posted', async () => {
+      sourcePacketsFlag(true);
+      await action({
+        request: requestFor({
+          intent: 'create-assignment',
+          assignmentTypeId: 'at-1',
+          classIds: ['class-1', 'class-2'],
+          prompt: '',
+          sourcePacketEntryId: 'test-packet',
+        }),
+        params: {},
+      } as any);
+      const { data } = createAssignmentDeployedToClasses.mock.calls[0][0];
+      expect(data.prompt).toContain(TEST_PACKET.task);
+      expect(data.prompt).toContain('Source A (Agency report)');
+    });
+
+    test('grades at one standard level, whatever level was posted', async () => {
+      sourcePacketsFlag(true);
+      await action({
+        request: requestFor({
+          intent: 'create-assignment',
+          assignmentTypeId: 'at-1',
+          classIds: ['class-1', 'class-2'],
+          prompt: 'Prompt.',
+          gradingAssistantStrictnessLevel: 'beginner',
+          sourcePacketEntryId: 'test-packet',
+        }),
+        params: {},
+      } as any);
+      const { data } = createAssignmentDeployedToClasses.mock.calls[0][0];
+      expect(data.gradingAssistantStrictnessLevel).toBe('intermediate');
+    });
+
+    test('with the flag off, a posted packet is ignored and nothing new is stored', async () => {
+      sourcePacketsFlag(false);
+      const response = await action({
+        request: requestFor({
+          intent: 'create-assignment',
+          assignmentTypeId: 'at-1',
+          classIds: ['class-1', 'class-2'],
+          prompt: 'Prompt.',
+          sourcePacketEntryId: 'test-packet',
+        }),
+        params: {},
+      } as any);
+      expect((await readBody(response)).success).toBe(true);
+      const { data } = createAssignmentDeployedToClasses.mock.calls[0][0];
+      expect('sourcePacket' in data).toBe(false);
+    });
+
+    test('an unknown packet is refused before anything is created', async () => {
+      sourcePacketsFlag(true);
+      const response = await action({
+        request: requestFor({
+          intent: 'create-assignment',
+          assignmentTypeId: 'at-1',
+          classIds: ['class-1', 'class-2'],
+          prompt: 'Prompt.',
+          sourcePacketEntryId: 'not-a-packet',
+        }),
+        params: {},
+      } as any);
+      expect(responseStatus(response)).toBe(400);
+      expect((await readBody(response)).message).toBe(
+        'That source packet is not available for this assignment type.'
+      );
+      expect(createAssignmentDeployedToClasses).not.toHaveBeenCalled();
+    });
+
+    test('other types never store a packet', async () => {
+      sourcePacketsFlag(true);
+      mockAssignmentTypeAvailable({ kind: null });
+      const response = await action({
+        request: requestFor({
+          intent: 'create-assignment',
+          assignmentTypeId: 'at-1',
+          classIds: ['class-1', 'class-2'],
+          prompt: 'Prompt.',
+          sourcePacketEntryId: 'test-packet',
+        }),
+        params: {},
+      } as any);
+      expect(responseStatus(response)).toBe(400);
+      expect(createAssignmentDeployedToClasses).not.toHaveBeenCalled();
     });
   });
 
