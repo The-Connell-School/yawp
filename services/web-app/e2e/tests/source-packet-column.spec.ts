@@ -42,7 +42,8 @@ async function setPacketOnEditedDocument(documentId: string, packet: unknown) {
     if (!doc.assignmentId) throw new Error('Seeded document has no assignment');
     await prisma.assignment.update({
       where: { id: doc.assignmentId },
-      data: { sourcePacket: packet === null ? null : (packet as object) },
+      // Plain null clears the column here; the generated type wants Prisma.DbNull.
+      data: { sourcePacket: (packet === null ? null : packet) as never },
     });
   } finally {
     await prisma.$disconnect();

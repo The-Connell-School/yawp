@@ -53,7 +53,7 @@ function render(props: Partial<Parameters<typeof SourcePacketLibrary>[0]> = {}) 
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
-  const onSelectPacket = props.onSelectPacket ?? mock(() => {});
+  const onSelectPacket = (props.onSelectPacket ?? mock(() => {})) as ReturnType<typeof mock>;
   act(() =>
     root.render(
       <SourcePacketLibrary packets={[packet]} onSelectPacket={onSelectPacket} {...props} />
