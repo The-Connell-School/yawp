@@ -138,7 +138,12 @@ export type LandingSection = {
 };
 
 /** Which existing library renders under the page, if any. */
-export type LandingLibrary = 'thesis' | 'open-ended' | 'short-form' | 'ap-history';
+export type LandingLibrary =
+  | 'thesis'
+  | 'open-ended'
+  | 'short-form'
+  | 'ap-history'
+  | 'act';
 
 export type LandingPage = {
   key: LandingPageKey;
@@ -695,7 +700,7 @@ const ACT_WRITING: LandingPage = {
       heading: 'How it works',
       blocks: [
         p(
-          'Click **New** above and add your prompt: an issue and three perspectives, just like the real test.'
+          'Click **New** above and add your own prompt (an issue and three perspectives, just like the real test), or pick one from the library below.'
         ),
         p(
           `**Tutor on or off?** With the tutor on, students get feedback as they plan and write: questions that sharpen their position and push them to take on the other side. ${TUTOR_NEVER_WRITES} Turn it off for a true test-day run.`
@@ -706,8 +711,11 @@ const ACT_WRITING: LandingPage = {
       ],
     },
   ],
-  libraryNote: null,
-  library: null,
+  // Original prompts in the ACT format; ACT's own sample is linked in the
+  // library rather than copied (Brian, Dec 10).
+  libraryNote:
+    'Every prompt here is written in the ACT format: an issue, three perspectives, and the essay task. Click **Use prompt** to open one in the Assignment Builder and edit it however you like.',
+  library: 'act',
 };
 
 const WELCOME_TO_YAWP: LandingPage = {
