@@ -4,13 +4,15 @@
  * A writing piece in the stack should become a real assignment from right
  * there, the same choice the chat offers, rather than only a handout.
  */
-import { dailyPagesCreateHref } from './daily-pages-block';
+import { dailyPagesCreateHref, FROM_LESSON_PARAM } from './daily-pages-block';
 import { exitTicketCreateHref, readPlannedExitTickets } from './exit-ticket-block';
 import { EXIT_TICKET_BLOCK_KEY } from './lesson-material';
 import { createdWhere, materialRef, type CreatedFrom } from './assignment-links';
 import { lessonPlaceHref, readLessonPlace } from './lesson-return';
 import { hidePromptIds } from './prompt-ids';
 import { isTeacherTalk, studentWritingTask } from './step-types';
+import { isColdWriteStep, withTutorOff } from './cold-write';
+import { TUTOR_PARAM } from '~/domain/free-tier/new-assignment-page-url';
 
 export type WritingTypeIds = {
   dailyPages: string | null;
@@ -104,9 +106,47 @@ export function withPiece(href: string, pieceRef?: string | null): string {
   return `${url.pathname}?${url.searchParams}`;
 }
 
+/**
+ * Set on the way back from the full-page builder when the assignment was made
+ * from a lesson piece, so the type page can record it and return to the lesson.
+ */
+export const LESSON_MADE_PARAM = 'lessonMade';
+
+/**
+ * Where the full-page builder returns to once a planner prompt handed to the
+ * type page is made (Kevin, Dec 3): the same type page, without the prompt
+ * (or it would open the builder again), and marked as made when it came from
+ * a lesson piece.
+ */
+export function builderExitToFromTypePage(pathname: string, search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete('newPrompt');
+  params.delete(TUTOR_PARAM);
+  params.delete(LESSON_MADE_PARAM);
+  if (params.get(FROM_LESSON_PARAM) && params.get(FROM_PIECE_PARAM)) {
+    params.set(LESSON_MADE_PARAM, '1');
+  }
+  const query = params.toString();
+  return query ? `${pathname}?${query}` : pathname;
+}
+
 /** What students write in a step written as prose: the one rule in step-types (Brian, Nov 4). */
 export function proseWritingTask(title: string, content: string, stepType?: string | null) {
   return studentWritingTask(title, hidePromptIds(content), stepType);
+}
+
+/**
+ * The question students answer, from its `Write:` line (Dec 9): the planner
+ * often opens an essay step with a line about where students write ("Students
+ * write in Yawp! as a Thesis-Driven Essay."), and that line went to the
+ * builder as the prompt. Without a `Write:` line, the first line, as before.
+ */
+const WRITE_LINE = /^[\s>*-]*(?:\*\*|__)?write\s*[:—–]\s*(?:\*\*|__)?\s*(\S.*)$/im;
+
+function essayPrompt(text: string): string {
+  const written = WRITE_LINE.exec(text)?.[1]?.replace(/(?:\*\*|__)\s*$/, '').trim();
+  // Students see the prompt as plain text: no stars around a title.
+  return (written || firstLine(text)).replace(/(\*\*|\*|__)(\S(?:[^*\n]*?\S)?)\1/g, '$2');
 }
 
 function firstLine(text: string): string {
@@ -137,8 +177,14 @@ export function stackCreateLink({
   conversationId,
   materialId = null,
   created = null,
+  coldWrite = false,
 }: {
   kind: string;
+  /**
+   * `lesson_planner_cold_write` (Kevin, Dec 9): a step headed as a cold write
+   * opens its assignment with the tutor off.
+   */
+  coldWrite?: boolean;
   /** The piece's title, which can say what students do ("Quick write"). */
   title?: string;
   /** The planner's type for a step, e.g. a Thesis Essay module. */
@@ -160,8 +206,10 @@ export function stackCreateLink({
   }
   const link = createLinkFor({ kind, title, stepType, content, blockKey, sourceContent, typeIds, conversationId });
   if (!link) return null;
+  // An exit ticket's own builder starts the tutor off already.
+  const cold = coldWrite && kind === 'step' && link.type !== 'exit-ticket' && isColdWriteStep(title);
   const fromStack = (href: string) => {
-    const url = new URL(withPiece(href, materialId ? materialRef(materialId) : null), 'http://local');
+    const url = new URL(withPiece(cold ? withTutorOff(href) : href, materialId ? materialRef(materialId) : null), 'http://local');
     url.searchParams.set(BACK_PARAM, 'stack');
     return `${url.pathname}?${url.searchParams}`;
   };
@@ -176,7 +224,12 @@ export function stackCreateLink({
           href: fromStack(dailyPagesCreateHref(candidate.id, prompt, conversationId)),
         }))
     : [];
-  return { ...rest, href: fromStack(link.href), ...(options.length ? { options } : {}) };
+  return {
+    ...rest,
+    ...(cold ? { label: 'Create this cold write in Yawp!' } : {}),
+    href: fromStack(link.href),
+    ...(options.length ? { options } : {}),
+  };
 }
 
 /** A link with what made it: the type it goes to and the prompt it carries. */
@@ -209,9 +262,9 @@ function createLinkFor({
     if (!typeIds.thesis || !prompt) return null;
     return {
       type: 'thesis-statement',
-      prompt: firstLine(prompt),
+      prompt: essayPrompt(prompt),
       label: 'Create this Thesis Essay assignment in Yawp!',
-      href: dailyPagesCreateHref(typeIds.thesis, firstLine(prompt), conversationId),
+      href: dailyPagesCreateHref(typeIds.thesis, essayPrompt(prompt), conversationId),
     };
   }
   if (kind === 'step') {

@@ -221,6 +221,26 @@ describe('app.assignments.new route gate', () => {
     expect(result.defaults.title).toBe('Copy of Essay');
   });
 
+  test('tutor=off starts the tutor off, for a cold write from the planner (Dec 9)', async () => {
+    const result = await loader({
+      request: new Request(
+        'http://localhost/app/assignments/new?assignmentTypeId=type-1&prompt=Argue%20for%20mercy&tutor=off'
+      ),
+      params: {},
+      context: {} as never,
+    } as never);
+    expect(result.defaults.tutorEnabled).toBe(false);
+  });
+
+  test('without tutor=off the tutor starts on, as before', async () => {
+    const result = await loader({
+      request: new Request('http://localhost/app/assignments/new?assignmentTypeId=type-1&tutor=on'),
+      params: {},
+      context: {} as never,
+    } as never);
+    expect(result.defaults.tutorEnabled).toBe(true);
+  });
+
   test('apHistoryLibraryEntryId query is passed through to the builder', async () => {
     const result = await loader({
       request: new Request(

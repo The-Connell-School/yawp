@@ -17,28 +17,10 @@ const SELECT_ALL_SHORTCUT =
 async function expectPlannerPromptOnFullPageBuilder(
   page: import('@playwright/test').Page,
   promptPattern: RegExp,
-  promptText: string
+  _promptText: string
 ) {
-  if (!page.url().includes('/app/assignments/new')) {
-    const current = new URL(page.url());
-    const typeId = current.pathname.split('/').filter(Boolean).pop() ?? '';
-    const params = new URLSearchParams(current.search);
-    const prompt =
-      params.get('newPrompt')?.trim() ||
-      params.get('prompt')?.trim() ||
-      promptText;
-    if (typeId && prompt) {
-      params.delete('newPrompt');
-      params.set('prompt', prompt);
-      params.set('assignmentTypeId', typeId);
-      await page.goto(`/app/assignments/new?${params.toString()}`);
-    } else {
-      await page.getByRole('button', { name: /^New/ }).click();
-      await page
-        .getByRole('menuitem', { name: 'Assignment', exact: true })
-        .click();
-    }
-  }
+  // The planner's button lands on the builder with its prompt filled in, on
+  // its own: no manual hop (Kevin, Dec 3 — it used to stop on the type page).
   await expect(page).toHaveURL(/\/app\/assignments\/new/, { timeout: 20_000 });
   await expect(page.locator('#abv3-prompt')).toHaveValue(promptPattern, {
     timeout: 15_000,
@@ -2783,9 +2765,8 @@ test.describe('Yawp! Lesson Planner', () => {
     await expect(card).toHaveAttribute('data-exercise-kind', 'class-starter');
     await card.getByTestId('daily-pages-create').click();
     await expect(page).toHaveURL(
-      new RegExp(
-        `/app/assignment-types/${e2eContext.classStarterAssignmentTypeId}`
-      )
+      new RegExp(`assignmentTypeId=${e2eContext.classStarterAssignmentTypeId}`),
+      { timeout: 20_000 }
     );
     await expectPlannerPromptOnFullPageBuilder(
       page,
@@ -2794,17 +2775,39 @@ test.describe('Yawp! Lesson Planner', () => {
     );
 
     // Embedding a creator in a plan means the button is a door out of the
-    // planner; the way back has to still be there after the builder closes,
-    // not only in the moment it opens.
-    await page.goBack();
-    const back = page.getByTestId('back-to-lesson');
-    await expect(back).toBeVisible();
-    await back.click();
+    // planner; the builder's Back returns to the lesson, not to a type page
+    // that would send the teacher straight back into the builder.
+    await page.getByTestId('assignment-builder-v3').getByRole('link', { name: 'Back' }).click();
     await expect(page).toHaveURL(
       new RegExp(`/app/lesson-planner\\?c=${conversationId}`)
     );
     // And the lesson is the one they left, not a blank planner.
     await expect(page.getByTestId('daily-pages-card')).toBeVisible();
+  });
+
+  test('a warm-up made in the builder comes back to the lesson as made (Kevin, Dec 3)', async ({
+    page,
+    signIn,
+    e2eContext,
+  }) => {
+    const { conversationId } = await seedWrittenWarmUp(e2eContext);
+    await signIn(e2eContext.teacherEmail, TEACHER_PASSWORD);
+    await page.goto(`/app/lesson-planner?c=${conversationId}`);
+    const card = page.getByTestId('daily-pages-card');
+    await card.getByTestId('daily-pages-create').click();
+    await expectPlannerPromptOnFullPageBuilder(
+      page,
+      /Think of the last time you tried to convince someone/,
+      'Think of the last time you tried to convince someone'
+    );
+    await page.locator('#abv3-title').fill(`Planner warm-up ${Date.now()}`);
+    await page.getByRole('button', { name: 'Create assignment' }).click();
+    // Back on the type page, the lesson piece is recorded as made (the trip on
+    // to the lesson itself is behind the teach-notes review flag).
+    await expect(page).toHaveURL(/\/app\/assignment-types\/.+fromLesson=/, { timeout: 20_000 });
+    await expect(page).not.toHaveURL(/lessonMade=/);
+    await page.goto(`/app/lesson-planner?c=${conversationId}`);
+    await expect(page.getByTestId('daily-pages-card').getByTestId('created-in-yawp')).toBeVisible();
   });
 
   test('offers three warm-ups, each assignable on its own', async ({
@@ -2846,9 +2849,8 @@ test.describe('Yawp! Lesson Planner', () => {
     // The one they pick is the one that reaches the assignment sheet.
     await cards.nth(2).getByTestId('daily-pages-create').click();
     await expect(page).toHaveURL(
-      new RegExp(
-        `/app/assignment-types/${e2eContext.classStarterAssignmentTypeId}`
-      )
+      new RegExp(`assignmentTypeId=${e2eContext.classStarterAssignmentTypeId}`),
+      { timeout: 20_000 }
     );
     await expectPlannerPromptOnFullPageBuilder(
       page,
@@ -2898,9 +2900,8 @@ test.describe('Yawp! Lesson Planner', () => {
     // mark a four-minute entry for depth of reflection nobody asked for.
     await starter.getByTestId('daily-pages-create').click();
     await expect(page).toHaveURL(
-      new RegExp(
-        `/app/assignment-types/${e2eContext.classStarterAssignmentTypeId}`
-      )
+      new RegExp(`assignmentTypeId=${e2eContext.classStarterAssignmentTypeId}`),
+      { timeout: 20_000 }
     );
     await expectPlannerPromptOnFullPageBuilder(
       page,
@@ -2912,9 +2913,8 @@ test.describe('Yawp! Lesson Planner', () => {
     await page.goto(`/app/lesson-planner?c=${conversationId}`);
     await cards.nth(1).getByTestId('daily-pages-create').click();
     await expect(page).toHaveURL(
-      new RegExp(
-        `/app/assignment-types/${e2eContext.dailyPagesAssignmentTypeId}`
-      )
+      new RegExp(`assignmentTypeId=${e2eContext.dailyPagesAssignmentTypeId}`),
+      { timeout: 20_000 }
     );
   });
 

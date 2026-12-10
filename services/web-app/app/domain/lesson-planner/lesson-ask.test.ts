@@ -1,17 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  ASK_FENCE,
-  asksWorthShowing,
-  composeAskReply,
-  LESSON_ACTIVITIES,
-  LESSON_MINUTES_MAX,
-  LESSON_MINUTES_MIN,
-  LESSON_MINUTES_STEP,
-  PLANNER_PICKS_ACTIVITIES,
-  readLessonAsks,
-  type LessonAsk,
-  composeIntakeReply,
-} from './lesson-ask';
+import { UNIT_DAYS_MAX, UNIT_DAYS_MIN, unitLengthSaid, unitDaysToAsk, withUnitDaysAsk } from './lesson-ask';
+import { ASK_FENCE, LESSON_ACTIVITIES, LESSON_MINUTES_MAX, LESSON_MINUTES_MIN, LESSON_MINUTES_STEP, NO_COMPANION, PLANNER_PICKS_ACTIVITIES, PLANNER_PICKS_COMPANION, asksWorthShowing, companionOnlyOffered, composeAskReply, composeIntakeReply, purposeToAsk, readLessonAsks, type LessonAsk } from './lesson-ask';
 
 function fenced(body: string): string {
   return `\`\`\`${ASK_FENCE}\n${body}\n\`\`\``;
@@ -382,5 +371,168 @@ describe('a unit asks about each class period (Kevin, Oct 25, note 1)', () => {
     expect(composeIntakeReply({ classes: [{ title: 'English 10', minutes: 60 }], choice: null, activityIds: [], severalDays: true })).toContain(
       'For English 10, 60 minutes each class period.'
     );
+  });
+});
+
+describe('what the lesson is for (Kevin, Nov 26)', () => {
+  const reply = [
+    'A few quick choices before I build the unit.',
+    '```yawp-ask',
+    'goal: Make and defend a claim about when the law should be defied',
+    'goal: Read a Greek tragedy aloud and follow who is speaking',
+    'balance',
+    'leads',
+    'companion: “If We Must Die” — Claude McKay, poem, 1919: justice',
+    'companion: “Invictus” — William Ernest Henley, poem, 1888: free will',
+    '```',
+  ].join('\n');
+
+  test('the planner’s candidates and the bare questions are read as their own steps', () => {
+    const { asks, body } = readLessonAsks(reply);
+    expect(body).toBe('A few quick choices before I build the unit.');
+    expect(asks).toEqual([
+      { kind: 'goal', options: ['Make and defend a claim about when the law should be defied', 'Read a Greek tragedy aloud and follow who is speaking'] },
+      { kind: 'balance' },
+      { kind: 'leads' },
+      { kind: 'companion', options: ['“If We Must Die” — Claude McKay, poem, 1919: justice', '“Invictus” — William Ernest Henley, poem, 1888: free will'] },
+    ]);
+  });
+
+  test('asked on the first reply when the subject is named, never under a written plan', () => {
+    const { asks } = readLessonAsks(reply);
+    expect(asksWorthShowing(asks, { topicSettled: false }).map((ask) => ask.kind)).toEqual(['goal', 'balance', 'leads', 'companion']);
+    expect(asksWorthShowing(asks, { topicSettled: true, planAlreadyWritten: true })).toEqual([]);
+  });
+
+  test('the answers in the teacher’s voice', () => {
+    expect(
+      composeIntakeReply({
+        classes: [{ title: 'English 10', minutes: 50 }],
+        choice: null,
+        activityIds: [],
+        severalDays: true,
+        goal: 'Make and defend a claim about when the law should be defied',
+        balance: 'writing',
+        leads: 'essay',
+        companion: '“If We Must Die” — Claude McKay, poem, 1919: justice',
+      })
+    ).toBe(
+      'For English 10, 50 minutes each class period. If they leave with one thing: Make and defend a claim about when the law should be defied. Lean it toward writing. It leads to an essay. Pair it with “If We Must Die” — Claude McKay, poem, 1919: justice.'
+    );
+    expect(composeIntakeReply({ classes: [], choice: null, activityIds: [], companion: NO_COMPANION, justBuild: true })).toBe(
+      'No companion text. Just build it: choose the rest yourself and say in one line what you assumed.'
+    );
+  });
+});
+
+describe('when to ask what the work is for (Nov 26: the Antigone unit was built without asking)', () => {
+  test('a unit, or a pairing, whose purpose is not said: asked, on its first turn only', () => {
+    expect(purposeToAsk("Plan a 6-day unit on Sophocles' Antigone for 10th grade, 50-minute periods.", { firstTurn: true })).toEqual({ unit: true, companion: false });
+    expect(purposeToAsk('Plan a 50-minute lesson pairing Macbeth Act 5, scene 5 with a poem on the same topic.', { firstTurn: true })).toEqual({ unit: false, companion: true });
+    expect(purposeToAsk("Plan a 6-day unit on Antigone.", { firstTurn: false })).toBeNull();
+  });
+
+  test('not when the request already says what it is for, and never for an ordinary lesson', () => {
+    expect(purposeToAsk('Plan a 6-day unit on Antigone so that students can write a thesis about civil disobedience.', { firstTurn: true })).toBeNull();
+    expect(purposeToAsk('Plan a unit on Gatsby. I want them to leave able to write a theme statement.', { firstTurn: true })).toBeNull();
+    expect(purposeToAsk('Plan a 50-minute lesson on Macbeth Act 1, scene 3.', { firstTurn: true })).toBeNull();
+  });
+});
+
+describe('a companion text is the teacher’s choice (Kevin, Nov 26)', () => {
+  test('"Just build", or the question left unanswered, says so in the teacher’s words', () => {
+    expect(composeIntakeReply({ classes: [], choice: null, activityIds: [], justBuild: true })).toContain('No companion text unless I choose one.');
+    expect(composeIntakeReply({ classes: [], choice: null, activityIds: [], balance: 'writing', companionAsked: true })).toBe('Lean it toward writing. No companion text unless I choose one.');
+    expect(composeIntakeReply({ classes: [], choice: null, activityIds: [], companionAsked: true, companion: PLANNER_PICKS_COMPANION })).toBe('You choose a companion text.');
+  });
+
+  test('then the work is built without one, and one may only be offered', () => {
+    expect(companionOnlyOffered('Just build it: choose the rest yourself and say in one line what you assumed. No companion text unless I choose one.', { firstTurn: false })).toBe(true);
+    expect(companionOnlyOffered('Lean it toward writing. No companion text unless I choose one.', { firstTurn: false })).toBe(true);
+    // A unit whose request said what it is for: the card never asked.
+    expect(companionOnlyOffered('Plan a 6-day unit on Antigone so that students can write a thesis.', { firstTurn: true })).toBe(true);
+    // Chosen, handed to the planner, or declined: nothing to offer.
+    expect(companionOnlyOffered('Pair it with “Ozymandias” — Percy Bysshe Shelley, poem, 1818.', { firstTurn: false })).toBe(false);
+    expect(companionOnlyOffered('You choose a companion text.', { firstTurn: false })).toBe(false);
+    expect(companionOnlyOffered('It leads to an essay. No companion text.', { firstTurn: false })).toBe(false);
+    expect(companionOnlyOffered('Plan a 50-minute lesson on Macbeth 1.3.', { firstTurn: true })).toBe(false);
+  });
+});
+
+/**
+ * How many days a unit runs (Kevin, Dec 9): the planner built an 11-day map
+ * for "Introducing Night" without asking, after a card that asked the class,
+ * the goal and a companion. The length decides every day of the map.
+ */
+describe('how many days a unit runs (Kevin, Dec 9)', () => {
+  test('a bare `days` line asks for it, unset', () => {
+    const { asks } = readLessonAsks(fenced('goal: Explain the context\ndays'));
+    expect(asks).toContainEqual({ kind: 'days', defaultDays: null });
+  });
+
+  test('`days: 8` starts it at 8; a number out of range is held to the range', () => {
+    expect(readLessonAsks(fenced('days: 8')).asks).toEqual([{ kind: 'days', defaultDays: 8 }]);
+    expect(readLessonAsks(fenced('days: 400')).asks).toEqual([{ kind: 'days', defaultDays: UNIT_DAYS_MAX }]);
+    expect(readLessonAsks(fenced('days: 0')).asks).toEqual([{ kind: 'days', defaultDays: UNIT_DAYS_MIN }]);
+  });
+
+  test('the answer says how many class periods, after the classes', () => {
+    const reply = composeIntakeReply({
+      classes: [{ title: 'English 10 – Period 3', minutes: 50 }],
+      severalDays: true,
+      days: 11,
+      choice: null,
+      activityIds: [],
+      goal: 'Explain the historical context of the memoir',
+    });
+    expect(reply).toBe(
+      'For English 10 – Period 3, 50 minutes each class period. It runs 11 class periods. If they leave with one thing: Explain the historical context of the memoir.'
+    );
+    expect(composeIntakeReply({ classes: [], days: 1, choice: null, activityIds: [] })).toBe('It runs 1 class period.');
+  });
+
+  test('not asked under a map that is already written', () => {
+    const asks: LessonAsk[] = [{ kind: 'days', defaultDays: null }];
+    expect(asksWorthShowing(asks, { topicSettled: false })).toEqual(asks);
+    expect(asksWorthShowing(asks, { topicSettled: true, planAlreadyWritten: true })).toEqual([]);
+  });
+
+  test('a request that says its length has said it', () => {
+    for (const request of [
+      'Plan an 8-day unit on Antigone',
+      'A unit on Night, ten class periods',
+      'two weeks on The Crucible',
+      'a week-long unit on poetry',
+      'a unit on Gatsby over 12 days',
+      'Plan a 3 week unit on argument',
+    ]) {
+      expect(unitLengthSaid(request)).toBe(true);
+    }
+    for (const request of ['Plan a unit introducing Night', 'Build me a unit plan on The Odyssey', 'a unit on day-to-day life']) {
+      expect(unitLengthSaid(request)).toBe(false);
+    }
+  });
+
+  test('asked for a unit whose length is not said, never for a single lesson', () => {
+    expect(unitDaysToAsk('Plan a unit introducing Night')).toBe(true);
+    expect(unitDaysToAsk('Plan an 8-day unit on Antigone')).toBe(false);
+    expect(unitDaysToAsk('Plan a lesson on the opening of Night')).toBe(false);
+    expect(unitDaysToAsk(null)).toBe(false);
+  });
+
+  test('the card asks it even when the planner left it out', () => {
+    const asks: LessonAsk[] = [{ kind: 'goal', options: ['Explain the context'] }, { kind: 'companion', options: [] }];
+    const withDays = withUnitDaysAsk(asks, 'Plan a unit introducing Night');
+    expect(withDays.map((ask) => ask.kind)).toEqual(['goal', 'companion', 'days']);
+  });
+
+  test('…but not twice, not when the length was said, and not on a card that is not about the unit', () => {
+    const asked: LessonAsk[] = [{ kind: 'goal', options: [] }, { kind: 'days', defaultDays: 5 }];
+    expect(withUnitDaysAsk(asked, 'Plan a unit introducing Night')).toEqual(asked);
+    const goal: LessonAsk[] = [{ kind: 'goal', options: [] }];
+    expect(withUnitDaysAsk(goal, 'Plan a 6-day unit on Night')).toEqual(goal);
+    expect(withUnitDaysAsk([], 'Plan a unit introducing Night')).toEqual([]);
+    const activities: LessonAsk[] = [{ kind: 'activities' }];
+    expect(withUnitDaysAsk(activities, 'Plan a unit introducing Night')).toEqual(activities);
   });
 });

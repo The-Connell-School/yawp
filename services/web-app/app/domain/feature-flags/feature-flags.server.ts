@@ -20,6 +20,15 @@ import {
   LESSON_PLANNER_WRITING_OVERRIDE_FLAG,
   LESSON_PLANNER_DECK_KIT_V4_FLAG,
   LESSON_PLANNER_DECK_KIT_V41_FLAG,
+  LESSON_PLANNER_DECK_STUDIO_FLAG,
+  LESSON_PLANNER_DECK_CHAT_FLAG,
+  LESSON_PLANNER_CONTEXT_TOOLS_FLAG,
+  LESSON_PLANNER_FOUND_PICTURES_FLAG,
+  LESSON_PLANNER_GENRE_RULES_FLAG,
+  LESSON_PLANNER_PROGRESSIVE_FLAG,
+  LESSON_PLANNER_COLD_WRITE_FLAG,
+  LESSON_PLANNER_UNIT_DAYS_FLAG,
+  LESSON_PLANNER_ONE_STARTER_FLAG,
   deckUploadFlags,
   LESSON_PLANNER_TEACH_NOTES_FLAG,
   LESSON_PLANNER_LIBRARY_V2_FLAG,
@@ -321,6 +330,15 @@ export async function getLessonPlannerReviewFlags(
     writingOverride,
     deckKitV4,
     deckKitV41,
+    deckStudio,
+    deckChat,
+    contextTools,
+    foundPictures,
+    genreRules,
+    progressive,
+    coldWrite,
+    unitDays,
+    oneStarter,
   ] = await Promise.all([
     isFeatureFlagEnabled(LESSON_PLANNER_INTAKE_V2_FLAG, orgId),
     isFeatureFlagEnabled(LESSON_PLANNER_STACK_V2_FLAG, orgId),
@@ -342,6 +360,15 @@ export async function getLessonPlannerReviewFlags(
     isFeatureFlagEnabled(LESSON_PLANNER_WRITING_OVERRIDE_FLAG, orgId),
     isFeatureFlagEnabled(LESSON_PLANNER_DECK_KIT_V4_FLAG, orgId),
     isFeatureFlagEnabled(LESSON_PLANNER_DECK_KIT_V41_FLAG, orgId),
+    isFeatureFlagEnabled(LESSON_PLANNER_DECK_STUDIO_FLAG, orgId),
+    isFeatureFlagEnabled(LESSON_PLANNER_DECK_CHAT_FLAG, orgId),
+    isFeatureFlagEnabled(LESSON_PLANNER_CONTEXT_TOOLS_FLAG, orgId),
+    isFeatureFlagEnabled(LESSON_PLANNER_FOUND_PICTURES_FLAG, orgId),
+    isFeatureFlagEnabled(LESSON_PLANNER_GENRE_RULES_FLAG, orgId),
+    isFeatureFlagEnabled(LESSON_PLANNER_PROGRESSIVE_FLAG, orgId),
+    isFeatureFlagEnabled(LESSON_PLANNER_COLD_WRITE_FLAG, orgId),
+    isFeatureFlagEnabled(LESSON_PLANNER_UNIT_DAYS_FLAG, orgId),
+    isFeatureFlagEnabled(LESSON_PLANNER_ONE_STARTER_FLAG, orgId),
   ]);
   const deckFlags = deckUploadFlags({ uploads, uploadPictures, teachMySlides, refreshMyDeck });
   // The panel shows the stack v2 list; without stack v2 it has nothing to show.
@@ -368,6 +395,23 @@ export async function getLessonPlannerReviewFlags(
     deckKitV4: deckKitV4 && deckGallery && deckV2,
     // Spec v4.1 is spec v4 with four changes, so it needs spec v4 on.
     deckKitV41: deckKitV41 && deckKitV4 && deckGallery && deckV2,
+    // The studio edits the kit's own layout, so it needs spec v4 on.
+    deckStudio: deckStudio && deckKitV4 && deckGallery && deckV2,
+    // The chat lives in the studio.
+    deckChat: deckChat && deckStudio && deckKitV4 && deckGallery && deckV2,
+    // A timeline and a map are drawn by the kit's v4 layout.
+    contextTools: contextTools && deckKitV4 && deckGallery && deckV2,
+    // Pictures go on the context slides.
+    foundPictures: foundPictures && contextTools && deckKitV4 && deckGallery && deckV2,
+    // Rules by genre (Nov 28): needs nothing else.
+    genreRules,
+    // The outline first, and what it finds while it writes (Dec 1): needs nothing else.
+    progressive,
+    // Cold writes (Dec 9): needs nothing else.
+    coldWrite,
+    // How many days (Dec 9): asked on the intake v2 card.
+    unitDays: unitDays && intakeV2,
+    oneStarter,
   };
 }
 
@@ -409,6 +453,24 @@ export type LessonPlannerReviewFlags = {
   deckKitV4: boolean;
   /** The Lesson Deck Kit, spec v4.1 (Nov 11); needs deckKitV4. */
   deckKitV41: boolean;
+  /** The deck studio: edit on the slide (Nov 19); needs deckKitV4. */
+  deckStudio: boolean;
+  /** Ask Yawp! in the deck studio (Nov 19); needs deckStudio. */
+  deckChat: boolean;
+  /** Timelines and maps for introducing a text (Nov 19); needs deckKitV4. */
+  contextTools: boolean;
+  /** Pictures that belong (Nov 21); needs contextTools. */
+  foundPictures: boolean;
+  /** Rules for every lesson, plus its genre's own set (Nov 28). */
+  genreRules: boolean;
+  /** The outline first, and what it finds while it writes (Dec 1). */
+  progressive: boolean;
+  /** Cold writes, with the tutor off (Dec 9). */
+  coldWrite: boolean;
+  /** Ask how many days a unit runs (Dec 9); needs intakeV2. */
+  unitDays: boolean;
+  /** One class starter, two more on request (Dec 9). */
+  oneStarter: boolean;
 };
 
 /** Yawp! Lesson Planner for teachers at the given school. */

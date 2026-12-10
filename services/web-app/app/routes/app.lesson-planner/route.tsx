@@ -40,6 +40,7 @@ import {
 } from '~/components/free-tier/free-tier-teacher-page-chrome';
 import { TeachingAccessLessonPlannerSkeleton } from '~/components/free-tier/teaching-access-lesson-planner-skeleton';
 import {
+  ArrowUp,
   BookmarkCheck,
   BookmarkPlus,
   CornerDownRight,
@@ -79,7 +80,7 @@ import {
   printAssistantMessage,
 } from '~/components/ai-chat/assistant-markdown';
 import { SlideDeckCard } from '~/components/ai-chat/slide-deck-card';
-import { hasSlideDeck, readSlideDeck } from '~/domain/lesson-planner/slide-deck';
+import { hasSlideDeck, readSlideDeck, type Slide } from '~/domain/lesson-planner/slide-deck';
 import { blockRef, createdFor, linksByToken, type PieceCreated } from '~/domain/lesson-planner/assignment-links';
 import {
   DECK_SLOT,
@@ -89,9 +90,11 @@ import { MaterialCard } from '~/components/ai-chat/material-card';
 import { LessonAskCard } from '~/components/ai-chat/lesson-ask-card';
 import {
   asksWorthShowing,
+  withUnitDaysAsk,
   readLessonAsks,
   plansSeveralDays,
 } from '~/domain/lesson-planner/lesson-ask';
+import { splitCareNote } from '~/domain/lesson-planner/care-notes';
 import {
   partsSummary,
   splitReplyParts,
@@ -111,7 +114,9 @@ import { findWritingExerciseTypeIds } from '~/domain/lesson-planner/yawp-catalog
 import { hidePromptIds } from '~/domain/lesson-planner/prompt-ids';
 import { teacherFacingMarkdown } from '~/domain/lesson-planner/step-type-tags';
 import { overTime, planMinutes } from '~/domain/lesson-planner/plan-timing';
-import { readPlanSteps, readStepHeading, splitAtStepHeadings } from '~/domain/lesson-planner/plan-steps';
+import { asksForMoreOptions, moreOptionsMessage, type MoreOptionsKind } from '~/domain/lesson-planner/more-options';
+import { readPlanSteps, readStepHeading, splitAtStepHeadings, splitStepMoves, structureMoves } from '~/domain/lesson-planner/plan-steps';
+import { outlineFromLesson } from '~/domain/lesson-planner/outline-from-lesson';
 import { SegmentToggle } from '~/components/lesson-planner/segment-toggle';
 import { TEMPLATE_DAYS, TEMPLATE_SLOTS, type LessonTemplate } from '~/domain/lesson-planner/lesson-templates';
 import { TemplateChip, TemplateList } from './template-picker';
@@ -119,7 +124,7 @@ import { FULL_LESSON_FRAMING, stripPlanPreamble } from '~/domain/lesson-planner/
 import { announceStackChange, useStackChanges } from '~/components/lesson-planner/stack-channel';
 import { DayLessonsCard } from '~/components/lesson-planner/day-lessons-card';
 import { readPlanDays, readWeekFramework } from '~/domain/lesson-planner/plan-days';
-import { pieceKeysInReply, segmentInStack, stepBlockKeys, stepSegments, stepsOfferingChoice } from '~/domain/lesson-planner/reply-pieces';
+import { keepAllPlan, segmentInStack, stepBlockKeys, stepSegments, stepsOfferingChoice } from '~/domain/lesson-planner/reply-pieces';
 import {
   asksToSwapStarter,
   BUILD_FROM_STACK_REQUESTS,
@@ -138,7 +143,12 @@ import {
   PlanningProgressBar,
   type PlanningProgressState,
 } from '~/components/ai-chat/planning-progress-bar';
+import { LessonOutlineCard, type LessonOutlineView } from '~/components/ai-chat/lesson-outline-card';
+import type { LivePicture } from '~/domain/lesson-planner/live-pictures';
+import { LiveDeckStrip, withLivePicture, withLiveSlide, type LiveDeck } from '~/components/ai-chat/live-deck-strip';
+import { PlanningFoundTicker } from '~/components/ai-chat/planning-found-ticker';
 import { PLANNING_PROGRESS_START } from '~/domain/lesson-planner/planning-progress';
+import { SHORT_TURN_GRACE_MS, showLoadingScreen } from '~/domain/lesson-planner/loading-screen';
 import { cleanLessonTitle } from '~/domain/lesson-planner/lesson-title';
 
 type PacketAudience = 'teacher' | 'student';
@@ -146,6 +156,15 @@ type PacketAudience = 'teacher' | 'student';
 /** Shown when the turn never made it back — distinct from one the server refused. */
 const PLANNER_UNREACHABLE =
   'That lesson did not come back. Please check your connection and try again.';
+/** The planner answered, then stopped before the lesson was done. */
+const PLANNER_UNFINISHED =
+  'This lesson stopped before it reached you. It may still appear in your lessons in a minute; if not, please try again.';
+/**
+ * The planner answers at once (round 3, Nov 22): a request that has heard
+ * nothing in this long never reached it, and is sent once more, with the same
+ * request id, so it is never counted or built twice.
+ */
+const FIRST_LINE_MS = 30_000;
 
 type ChatMessage = {
   /** 'stack': asked on the stack page, shown here as one compact line (run 3). */
@@ -491,6 +510,31 @@ type LessonPlannerActionData = {
   filed?: string[];
 };
 
+/**
+ * A reply's prose, with its care note folded (Kevin, Dec 9): the sentence
+ * that says what the work holds stays in view, and how to handle it opens on
+ * a click, like a step's teacher moves. Off: the note as a paragraph.
+ */
+function PlannerMarkdown({ content, foldCareNote = false }: { content: string; foldCareNote?: boolean }) {
+  const markdown = (text: string) => (
+    <MarkdownContent content={text} codeAsText markdownClassName={LESSON_PLANNER_MARKDOWN_CLASS} />
+  );
+  const care = foldCareNote ? splitCareNote(content) : null;
+  if (!care) return markdown(content);
+  return (
+    <>
+      {care.before ? markdown(care.before) : null}
+      <details data-testid="care-note" className="lp-care-note my-3 rounded-lg border border-amber-300/60 bg-amber-50/60 px-3 py-2">
+        <summary className="cursor-pointer select-none text-sm">
+          <span className="font-semibold">Care note:</span> {care.summary}
+        </summary>
+        <div className="mt-1">{markdown(care.body)}</div>
+      </details>
+      {care.after ? markdown(care.after) : null}
+    </>
+  );
+}
+
 export default function LessonPlannerRoute() {
   const navigation = useNavigation();
   const { locked: teachingLocked, loading: teachingLoading } =
@@ -525,6 +569,16 @@ export default function LessonPlannerRoute() {
     null
   );
   const [progress, setProgress] = useState<PlanningProgressState | null>(null);
+  // Something to see while it writes (Dec 1): what it found, and the outline,
+  // from which the teacher opens the full lesson when it is ready.
+  const [foundItems, setFoundItems] = useState<string[]>([]);
+  const [outline, setOutline] = useState<{ view: LessonOutlineView; messageId: string | null; open: boolean } | null>(null);
+  // The slides as they are written, drawn small while it loads (Dec 2).
+  const [liveDeck, setLiveDeck] = useState<LiveDeck | null>(null);
+  // The loading screen only when the wait is long (Dec 2): what the server
+  // said about this turn, and whether a quick one has run past its grace.
+  const [expectLong, setExpectLong] = useState<boolean | null>(null);
+  const [graceOver, setGraceOver] = useState(false);
 
   const [messages, setMessages] = useState<ChatMessage[]>(
     selectedConversation?.messages ?? []
@@ -949,6 +1003,17 @@ export default function LessonPlannerRoute() {
   // is used, so a reload does not ask a second time.
   // "Rework it in the planner" from the stack page (run 3): the step is named
   // in the box, ready for the teacher to say what to change.
+  // "Change" beside a unit's "Built for" (I4, F4; Nov 30): the purpose in the box, ready to edit and rebuild.
+  const purposeToChange = searchParams.get('purpose');
+  useEffect(() => {
+    if (purposeToChange === null) return;
+    setInput(`Rebuild this unit for: ${purposeToChange.slice(0, 200)}`);
+    const next = new URLSearchParams(searchParams);
+    next.delete('purpose');
+    setSearchParams(next, { replace: true, preventScrollReset: true });
+    // Once per click.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [purposeToChange]);
   const reworkStep = searchParams.get('rework');
   useEffect(() => {
     if (!reworkStep) return;
@@ -1041,11 +1106,12 @@ export default function LessonPlannerRoute() {
     message: string,
     unitDay?: { day: number; title: string; display?: string }
   ) {
+    const requestId = crypto.randomUUID();
     const body = new URLSearchParams({
       intent: 'chat',
       message,
       stream: '1',
-      requestId: crypto.randomUUID(),
+      requestId,
       ...(conversationId ? { conversationId } : {}),
       ...(!conversationId && seed
         ? { originClassAssignmentId: seed.classAssignmentId }
@@ -1061,14 +1127,54 @@ export default function LessonPlannerRoute() {
     });
 
     setProgress(PLANNING_PROGRESS_START);
+    setFoundItems([]);
+    setOutline(null);
+    setLiveDeck(null);
+    setExpectLong(null);
+    setGraceOver(false);
+    const grace = setTimeout(() => setGraceOver(true), SHORT_TURN_GRACE_MS);
     let landed: LessonPlannerActionData | null = null;
+    let heard = false;
     try {
-      const response = await fetch('/api/domain/lesson-planner', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: body.toString(),
-      });
-      if (!response.body) throw new Error('no stream');
+      let response: Response | null = null;
+      for (let attempt = 1; attempt <= 2 && !response; attempt += 1) {
+        const controller = new AbortController();
+        const silence = setTimeout(() => controller.abort(), FIRST_LINE_MS);
+        try {
+          const sent = await fetch('/api/domain/lesson-planner', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: body.toString(),
+            signal: controller.signal,
+          });
+          if (!sent.body) throw new Error('no stream');
+          // The first line, or nothing: only then is the wait handed to the stream.
+          const reader = sent.body.getReader();
+          const first = await reader.read();
+          clearTimeout(silence);
+          heard = true;
+          response = new Response(
+            new ReadableStream<Uint8Array>({
+              start(c) {
+                if (first.value) c.enqueue(first.value);
+                if (first.done) c.close();
+              },
+              async pull(c) {
+                const next = await reader.read();
+                if (next.done) c.close();
+                else c.enqueue(next.value);
+              },
+            })
+          );
+        } catch (error) {
+          clearTimeout(silence);
+          // Nothing heard: the request never reached the planner (it answers
+          // at once), so sending it again cannot build the lesson twice.
+          if (attempt === 2) throw error;
+          setProgress({ label: 'Reaching the planner again…', fraction: PLANNING_PROGRESS_START.fraction });
+        }
+      }
+      if (!response?.body) throw new Error('no stream');
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -1091,6 +1197,19 @@ export default function LessonPlannerRoute() {
           }
           if (event.type === 'progress') {
             setProgress({ label: event.label, fraction: event.fraction });
+          } else if (event.type === 'found' && typeof event.text === 'string') {
+            const text: string = event.text;
+            setFoundItems((items) => [...items, text]);
+          } else if (event.type === 'outline' && event.outline && Array.isArray(event.outline.steps)) {
+            setOutline({ view: event.outline as LessonOutlineView, messageId: null, open: false });
+          } else if (event.type === 'slide' && typeof event.index === 'number' && event.slide && event.deck) {
+            const next = event as { index: number; slide: Slide; deck: LiveDeck['deck'] };
+            setLiveDeck((current) => withLiveSlide(current, next));
+          } else if (event.type === 'slide-picture' && typeof event.key === 'string' && typeof event.picture?.url === 'string') {
+            const found = { key: event.key as string, picture: event.picture as LivePicture };
+            setLiveDeck((current) => withLivePicture(current, found));
+          } else if (event.type === 'expect' && typeof event.long === 'boolean') {
+            setExpectLong(event.long);
           } else if (event.type === 'done') {
             landed = event.payload as LessonPlannerActionData;
           }
@@ -1101,13 +1220,68 @@ export default function LessonPlannerRoute() {
       // gets a sentence rather than a bar that never finishes.
       landed = { error: PLANNER_UNREACHABLE };
     } finally {
+      clearTimeout(grace);
       setProgress(null);
+      setLiveDeck(null);
     }
 
-    setStreamed(landed ?? { error: PLANNER_UNREACHABLE });
+    // The outline opens the lesson it previewed; a reply that is a question
+    // card, or no lesson at all, leaves no outline behind (Dec 1).
+    const outlined = landed?.reply && landed.messageId && !/```yawp-ask\b/.test(landed.reply) ? landed.messageId : null;
+    // The sketch becomes the lesson's own title and steps, so each step opens
+    // exactly that step.
+    const reply = landed?.reply ?? '';
+    setOutline((current) => (current && outlined ? { ...current, view: outlineFromLesson(current.view, reply), messageId: outlined } : null));
+    // Heard from, then no lesson: the planner stopped, not the connection.
+    setStreamed(landed ?? { error: heard ? PLANNER_UNFINISHED : PLANNER_UNREACHABLE });
     // The loader owns the lesson list and which unit days are built, and the
     // fetcher would have refreshed both for us.
     if (landed?.reply || landed?.conversationId) revalidator.revalidate();
+  }
+
+  /**
+   * Open the lesson the outline previewed, at a step when one is given: the
+   * first heading in the lesson that starts like the step's title, or the top.
+   */
+  function openFromOutline(messageId: string, step?: string) {
+    setOutline((current) => (current ? { ...current, open: true } : current));
+    const words = (step ?? '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter((word) => word.length > 2).slice(0, 3);
+    window.requestAnimationFrame(() =>
+      window.requestAnimationFrame(() => {
+        const box = document.getElementById(`lp-message-${messageId}`);
+        if (!box) return;
+        // The step's own heading (the outline takes the lesson's step titles
+        // when it lands), then a heading with its words, then anything bold.
+        const wanted = (step ?? '').trim().toLowerCase();
+        const exact = wanted
+          ? Array.from(box.querySelectorAll('h2, h3, [data-testid="unit-day-title"]')).find((heading) => (heading.textContent ?? '').trim().toLowerCase() === wanted)
+          : undefined;
+        const find = (selector: string) =>
+          Array.from(box.querySelectorAll(selector)).find((heading) => {
+            const text = (heading.textContent ?? '').toLowerCase();
+            return words.every((word) => text.includes(word));
+          });
+        const match = exact ?? (words.length ? (find('h2, h3') ?? find('h1, h4, strong')) : null);
+        const target = (match ?? box.firstElementChild) as HTMLElement | null;
+        // Pictures and cards above the step settle after the lesson opens and
+        // push it down, so the scroll is set again once they have.
+        // Never once the teacher scrolls for themselves.
+        let moved = false;
+        const stop = () => {
+          moved = true;
+        };
+        for (const kind of ['wheel', 'touchstart', 'keydown'] as const) window.addEventListener(kind, stop, { once: true, passive: true });
+        const go = () => {
+          if (!moved) target?.scrollIntoView({ block: 'start' });
+        };
+        go();
+        window.setTimeout(go, 400);
+        window.setTimeout(() => {
+          go();
+          for (const kind of ['wheel', 'touchstart', 'keydown'] as const) window.removeEventListener(kind, stop);
+        }, 1_200);
+      })
+    );
   }
 
   const hasMessages = messages.length > 0;
@@ -1321,9 +1495,13 @@ export default function LessonPlannerRoute() {
                 sources={sources}
               />
             ) : (
-              messages.map((message, index) => (
+              messages.map((message, index) =>
+                // The lesson that just landed waits behind its outline until the teacher opens it (Dec 1).
+                reviewFlags.progressive && outline && !outline.open && message.id && outline.messageId === message.id ? (
+                  <LessonOutlineCard key={message.id} outline={outline.view} ready onOpen={() => openFromOutline(message.id!)} />
+                ) : (
+                <div key={message.id ?? index} id={message.id ? `lp-message-${message.id}` : undefined} className="contents">
                 <MessageBubble
-                  key={message.id ?? index}
                   message={message}
                   isLast={index === messages.length - 1}
                   isOpeningReply={index === firstAssistantIndex}
@@ -1344,7 +1522,10 @@ export default function LessonPlannerRoute() {
                   onSuggestion={send}
                   onKeep={setKept}
                   stackV2={reviewFlags.stackV2}
+                  foldSteps={reviewFlags.progressive}
                   intakeV2={reviewFlags.intakeV2}
+                  unitDays={reviewFlags.unitDays}
+                  oneStarter={reviewFlags.oneStarter}
                   deckV2={reviewFlags.deckV2}
                   deckGallery={reviewFlags.deckGallery}
                   deckKitV4={reviewFlags.deckKitV4}
@@ -1364,7 +1545,9 @@ export default function LessonPlannerRoute() {
                   stackHasPieces={keptCount > 0}
                   disabled={isSending}
                 />
-              ))
+                </div>
+                )
+              )
             )}
             {/* "Rework it, or keep it as is?" for an uploaded deck, in the
                 conversation under the planner's reply (Brian, Nov 4). */}
@@ -1381,8 +1564,22 @@ export default function LessonPlannerRoute() {
             ) : null}
             {isSending &&
             pendingSubmission?.conversationKey === conversationKey ? (
-              progress ? (
-                <PlanningProgressBar progress={progress} />
+              progress &&
+              (!reviewFlags.progressive ||
+                showLoadingScreen({ expectLong, hasOutline: Boolean(outline) || Boolean(liveDeck), graceOver })) ? (
+                <div className="flex w-full flex-col gap-3">
+                  <PlanningProgressBar progress={progress} />
+                  {reviewFlags.progressive ? <PlanningFoundTicker items={foundItems} /> : null}
+                  {reviewFlags.progressive && outline ? <LessonOutlineCard outline={outline.view} ready={false} /> : null}
+                  {reviewFlags.progressive && liveDeck ? (
+                    <LiveDeckStrip
+                      live={liveDeck}
+                      deckGallery={Boolean(reviewFlags.deckGallery)}
+                      deckKitV4={Boolean(reviewFlags.deckKitV4)}
+                      deckKitV41={Boolean(reviewFlags.deckKitV41)}
+                    />
+                  ) : null}
+                </div>
               ) : (
                 <div
                   className="lp-status-planning flex items-center"
@@ -1390,7 +1587,8 @@ export default function LessonPlannerRoute() {
                   aria-live="polite"
                 >
                   <Loader2 size={18} className="animate-spin text-[#1F4A39]" />
-                  Planning the lesson…
+                  {/* A quick turn says so quietly (Dec 2). */}
+                  {reviewFlags.progressive ? 'Thinking…' : 'Planning the lesson…'}
                 </div>
               )
             ) : null}
@@ -1712,8 +1910,11 @@ function MessageBubble({
   onSuggestion,
   onKeep,
   stackV2 = false,
+  foldSteps = false,
   stackHasPieces = false,
   intakeV2 = false,
+  unitDays = false,
+  oneStarter = false,
   teacherClasses = [],
   deckV2 = false,
   deckGallery = false,
@@ -1771,6 +1972,8 @@ function MessageBubble({
    * and a plan says plainly that the teacher can take just the pieces.
    */
   stackV2?: boolean;
+  /** Each step's teacher moves in a drop-down, its options below (Dec 2). */
+  foldSteps?: boolean;
   /** Something is filed in this lesson's stack. */
   stackHasPieces?: boolean;
   /**
@@ -1778,6 +1981,10 @@ function MessageBubble({
    * teacher's real list, no pre-filled length.
    */
   intakeV2?: boolean;
+  /** Ask how many days a unit runs, on the intake card (Kevin, Dec 9). */
+  unitDays?: boolean;
+  /** One class starter, with "Show two more options" under it (Dec 9). */
+  oneStarter?: boolean;
   teacherClasses?: IntakeClass[];
   /** Deck v2 (E2): Edit on the deck card, and an edited deck shown in place. */
   deckV2?: boolean;
@@ -1879,8 +2086,18 @@ function MessageBubble({
   // A unit map is a board with a way into every day, not a table of prose.
   // Like a deck, a map that failed the schema still gets its JSON stripped.
   const unitOutcome = readUnitPlan(withoutDeck);
+  // The map where the reply put it (rules test, Nov 23: the reply led with the
+  // map, and the page still drew it under every paragraph). A short lead-in,
+  // then the map, then the rest; a reply with its prose first keeps that order.
+  const unitAt = unitOutcome.kind === 'unit' ? withoutDeck.indexOf(unitOutcome.block) : -1;
+  const unitLead = unitAt > 0 ? withoutDeck.slice(0, unitAt) : '';
+  const unitFirst =
+    unitOutcome.kind === 'unit' &&
+    unitAt >= 0 &&
+    unitLead.trim().length <= 400 &&
+    unitOutcome.body.startsWith(unitLead);
   const withMaterials =
-    unitOutcome.kind === 'none' ? withoutDeck : unitOutcome.body;
+    unitOutcome.kind === 'none' ? withoutDeck : unitFirst ? unitOutcome.body.slice(unitLead.length).trim() : unitOutcome.body;
   // A period length and a set of activities are a slider and a checklist, not a
   // sentence the teacher has to type between classes.
   const { asks: requestedAsks, body: withParts } =
@@ -1902,10 +2119,19 @@ function MessageBubble({
   const deliveredPlan = looksLikeLessonPlan(body, { boldSteps: stackV2 });
   // Brian's run 2 (E1): the reply to "Swap out the class starter prompt"
   // offers each prompt with three choices, one of them "Replace existing".
-  const isSwapReply = stackV2 && asksToSwapStarter(previousUserText);
+  // "Show two more options" (Dec 9) is a swap too: each comes with Replace existing.
+  const isMoreReply = asksForMoreOptions(previousUserText);
+  const isSwapReply = stackV2 && (asksToSwapStarter(previousUserText) || isMoreReply);
   const offersStarter = parts.some(
     (part) => part.kind === 'daily-pages' && part.exercise.kind === 'class-starter'
   );
+  // One prompt offered (Kevin, Dec 9): its card asks for two more. Not on the
+  // answer to that, which already holds the others.
+  const promptKinds = parts.flatMap((part) => (part.kind === 'daily-pages' ? [part.exercise.kind] : []));
+  const moreOptionsFor = (kind: MoreOptionsKind) =>
+    oneStarter && !isSwapReply && promptKinds.filter((each) => each === kind).length === 1
+      ? () => onSuggestion(moreOptionsMessage(kind))
+      : null;
   const planOverBy =
     stackV2 && deliveredPlan ? overTime(planMinutes(body), periodMinutes) : null;
   // Brian's run 2 (A3, A4): the plan's steps, each a piece of its own, and
@@ -1935,9 +2161,12 @@ function MessageBubble({
   };
   // Inline buttons go on the plan's own headings, matched in reply order.
   let stepCursor = 0;
+  // Inside a step: the text that follows is its teacher moves (Dec 2).
+  let inStep = false;
   const framePlan = stackV2 && deliveredPlan && Boolean(message.id);
   const replyPieceKeys =
-    stackV2 && deliveredPlan && !multiDay ? pieceKeysInReply(message.content) : [];
+    // What "Add everything" files: one option per choice, one exit ticket (Nov 22).
+    stackV2 && deliveredPlan && !multiDay ? keepAllPlan(message.content).keys : [];
   const everythingIn =
     Boolean(message.id) &&
     replyPieceKeys.length > 0 &&
@@ -1945,10 +2174,13 @@ function MessageBubble({
   // The slider belongs in the intake batch and nowhere else: not on the
   // opening reply, where the subject is still open, and not under a finished
   // plan, where every step has already been timed.
-  const asks = asksWorthShowing(requestedAsks, {
+  const shownAsks = asksWorthShowing(requestedAsks, {
     topicSettled: !isOpeningReply,
     planAlreadyWritten: deliveredPlan,
   });
+  // A unit's card asks how many days it runs, even when the planner left it
+  // out (Kevin, Dec 9: an 11-day map nobody asked for).
+  const asks = unitDays && intakeV2 ? withUnitDaysAsk(shownAsks, previousUserText) : shownAsks;
   // Library prompt ids never reach a teacher (Brian's run 2, item 21).
   const suggestions = withStandardSuggestions(modelSuggestions.map(hidePromptIds), {
     isOpeningReply,
@@ -1962,8 +2194,32 @@ function MessageBubble({
     asksForMinutes: asks.some((ask) => ask.kind === 'minutes'),
     offerDone: stackV2,
     stackHasPieces: stackV2 && stackHasPieces,
-    offerStarterSwap: stackV2 && offersStarter && !isSwapReply,
+    // The card's "Show two more options" takes the swap chip's place.
+    offerStarterSwap: stackV2 && offersStarter && !isSwapReply && !moreOptionsFor('class-starter'),
   });
+
+  const unitCard =
+    unitOutcome.kind === 'unit' ? (
+      <div className="mt-3">
+              <UnitPlanCard
+                unit={unitOutcome.unit}
+                onBuildDay={onSuggestion}
+                builtDays={builtDays}
+                disabled={disabled}
+              />
+              {savedUnit ? (
+                <p data-testid="unit-saved" className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+                  <span>
+                    Saved to your library as <strong className="font-semibold text-foreground">{savedUnit.title}</strong>. Build the days
+                    whenever you're ready.
+                  </span>
+                  <Link to={`/app/lesson-planner/library/unit/${savedUnit.id}`} className="font-medium text-link underline underline-offset-2">
+                    Open the unit
+                  </Link>
+                </p>
+              ) : null}
+            </div>
+    ) : null;
 
   const renderPart = (
     part: ReplyPart,
@@ -1978,11 +2234,7 @@ function MessageBubble({
       if (!planSteps.length) {
         return (
           <div key={key} className={index > 0 ? 'mt-3' : undefined}>
-            <MarkdownContent
-              content={text}
-              codeAsText
-              markdownClassName={LESSON_PLANNER_MARKDOWN_CLASS}
-            />
+            <PlannerMarkdown content={text} foldCareNote={foldSteps} />
           </div>
         );
       }
@@ -1994,21 +2246,34 @@ function MessageBubble({
         <div key={key} className={index > 0 ? 'mt-3' : undefined}>
           {chunks.map((chunk, chunkIndex) => {
             if (chunk.kind === 'markdown') {
+              const plain = (content: string, at: string | number = chunkIndex) => (
+                <PlannerMarkdown key={at} content={content} foldCareNote={foldSteps} />
+              );
+              if (!foldSteps || !inStep) return plain(chunk.text);
+              // The step's activity is its heading; what the teacher does is
+              // one click away, and its options show below (Kevin, Dec 2).
+              const { moves, rest } = splitStepMoves(chunk.text);
+              if (rest.trim()) inStep = false;
               return (
-                <MarkdownContent
-                  key={chunkIndex}
-                  content={chunk.text}
-                  codeAsText
-                  markdownClassName={LESSON_PLANNER_MARKDOWN_CLASS}
-                />
+                <div key={chunkIndex}>
+                  {moves ? (
+                    <details data-testid="step-moves" className="lp-step-moves">
+                      <summary className="cursor-pointer select-none text-sm font-medium text-primary">Teacher moves</summary>
+                      {plain(structureMoves(moves), 'moves')}
+                    </details>
+                  ) : null}
+                  {rest.trim() ? plain(rest, 'rest') : null}
+                </div>
               );
             }
+            inStep = true;
             const step = planSteps[chunk.index]!;
             const keys = segmentKeys(step.key);
             return (
               <div
                 key={chunkIndex}
                 data-testid="plan-segment"
+                data-step-key={step.key}
                 // Each step its own section, easy to find at a glance (Kevin's
                 // notes): a number, a title that reads as a heading, the time.
                 className="lp-plan-segment flex"
@@ -2063,6 +2328,7 @@ function MessageBubble({
               ? () => onReplaceMaterial(message.id!, part.blockKey)
               : null
           }
+          onMoreOptions={moreOptionsFor(part.exercise.kind)}
           disabled={disabled}
           optionCard={optionCard}
         />
@@ -2162,15 +2428,23 @@ function MessageBubble({
               hands over, then the next step. Everything used to be lifted out
               and stacked below the plan, so the button to assign a warm-up sat
               inches away from the warm-up. */}
+          {unitFirst ? (
+            <>
+              {unitLead.trim() ? (
+                <MarkdownContent content={teacherFacingMarkdown(unitLead.trim())} codeAsText markdownClassName={LESSON_PLANNER_MARKDOWN_CLASS} />
+              ) : null}
+              {unitCard}
+            </>
+          ) : null}
           {groupOptionParts(parts).map((group) =>
             group.kind === 'single' ? (
               renderPart(parts[group.index]!, group.index)
             ) : (
-              // Options side by side, paged with arrows (Kevin's notes).
+              // Options in a row, one mostly in view, paged with arrows (Kevin's notes; Nov 21)
               <OptionRow
                 key={`${message.id ?? 'pending'}:options:${group.indexes[0]}`}
                 label={group.label}
-                layout="grid"
+                layout="carousel"
               >
                 {group.indexes.map((index) =>
                   renderPart(parts[index]!, index, { optionCard: true })
@@ -2190,27 +2464,7 @@ function MessageBubble({
               disabled={disabled}
             />
           ) : null}
-          {unitOutcome.kind === 'unit' ? (
-            <div className="mt-3">
-              <UnitPlanCard
-                unit={unitOutcome.unit}
-                onBuildDay={onSuggestion}
-                builtDays={builtDays}
-                disabled={disabled}
-              />
-              {savedUnit ? (
-                <p data-testid="unit-saved" className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-                  <span>
-                    Saved to your library as <strong className="font-semibold text-foreground">{savedUnit.title}</strong>. Build the days
-                    whenever you're ready.
-                  </span>
-                  <Link to={`/app/lesson-planner/library/unit/${savedUnit.id}`} className="font-medium text-link underline underline-offset-2">
-                    Open the unit
-                  </Link>
-                </p>
-              ) : null}
-            </div>
-          ) : null}
+          {unitOutcome.kind === 'unit' && !unitFirst ? unitCard : null}
           {unitOutcome.kind === 'unreadable' ? (
             <p
               className={cn('text-sm text-muted-foreground', body && 'mt-3')}
@@ -2339,9 +2593,34 @@ function MessageBubble({
                       </span>
                     ) : null}
                     {choice ? (
-                      <span data-testid="plan-step-choice" className="shrink-0 text-xs text-muted-foreground">
-                        Pick an option below
-                      </span>
+                      // This list sits under the whole lesson, so the options
+                      // are above it: the button goes to them (Kevin, Dec 3).
+                      [...addedMaterials].some((token) =>
+                        optionKeysUnder(step.key).some((key) => token === `${message.id}:${key}`)
+                      ) ? (
+                        <span
+                          data-testid="plan-step-choice"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
+                        >
+                          <BookmarkCheck size={12} />
+                          In your lesson
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          data-testid="plan-step-choice"
+                          onClick={() => {
+                            document
+                              .getElementById(`lp-message-${message.id}`)
+                              ?.querySelector(`[data-step-key="${CSS.escape(step.key)}"]`)
+                              ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                          }}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-primary/40 px-2 py-0.5 text-xs font-medium text-primary transition hover:bg-primary/5"
+                        >
+                          <ArrowUp size={12} />
+                          Choose one above
+                        </button>
+                      )
                     ) : (
                       <button
                         type="button"

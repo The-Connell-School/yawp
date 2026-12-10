@@ -14,6 +14,7 @@ import { CLASS_STARTER_DEFAULT_POINT_VALUE } from '~/domain/assignments/new-assi
 import { isExitTicketAssignmentType } from '~/domain/assignment-types/exit-ticket';
 import { exitTicketBuilderHref } from '~/domain/assignment-types/exit-ticket-builder-href';
 import { isExitTicketGradingV2RolloutEnabled } from '~/domain/assignment-types/exit-ticket-grading-v2-gate.server';
+import { tutorOffRequested } from '~/domain/free-tier/new-assignment-page-url';
 
 export const FIRST_ASSIGNMENT_PAGE_TITLE = 'Create your first assignment';
 export const FIRST_ASSIGNMENT_INTRO =
@@ -142,6 +143,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
         ? String(FIRST_ASSIGNMENT_DEFAULT_POINT_VALUE)
         : '',
       dueAt: '',
+      // A cold write from the Lesson Planner starts with the tutor off (Dec 9).
+      tutorEnabled: !tutorOffRequested(url.searchParams),
     },
     apHistoryLibraryEntryId: queryApHistoryLibraryEntryId.trim() || null,
   };
