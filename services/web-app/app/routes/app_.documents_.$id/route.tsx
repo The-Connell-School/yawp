@@ -68,6 +68,9 @@ import { prisma } from '~/utils/db.server';
 import { hasEffectivePlatformAdmin } from '~/utils/preview-access.server';
 import { redirectWithToast } from '~/utils/toast.server';
 import { ensureAssignmentModuleSessionsForDocument } from '~/domain/documents.server';
+import { SOURCE_PACKETS_FLAG } from '~/domain/feature-flags/feature-flags';
+import { isFeatureFlagEnabled } from '~/domain/feature-flags/feature-flags.server';
+import { parseSourcePacket } from '~/domain/source-packets/source-packet';
 import { collaborationRoomWhere } from '~/domain/collaboration/room.server';
 import { documentReadWhereForProfile } from '~/utils/document-access.server';
 import {
@@ -297,6 +300,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
           prompt: true,
           promptAttachmentName: true,
           apHistorySnapshot: true,
+          sourcePacket: true,
           tutorEnabled: true,
           assignmentType: { select: { systemKey: true, kind: true } },
         },
@@ -555,6 +559,13 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   // Free classroom teachers get a tour of the writing page.
   const guidedTours = await loadGuidedTours(userId, profile, request);
 
+  // The sources column beside the essay (source_packets flag).
+  const sourcePacket =
+    doc.assignment?.sourcePacket != null &&
+    (await isFeatureFlagEnabled(SOURCE_PACKETS_FLAG, profile.organization?.id))
+      ? parseSourcePacket(doc.assignment.sourcePacket)
+      : null;
+
   const isPlatformAdmin = isStaffForDocumentEditorOverride(user?.isAdmin);
   const documentEditorStaffOptOut = isDocumentEditorV2StaffOptOut(
     request,
@@ -615,6 +626,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       profile.role === 'STUDENT' &&
       !hasEffectivePlatformAdmin(user?.isAdmin),
     documentNavigation,
+    sourcePacket,
     isTeacherAssignmentPreview:
       doc.artifactKind === 'TEACHER_ASSIGNMENT_PREVIEW',
     },

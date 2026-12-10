@@ -147,7 +147,7 @@ export function SourcePacketColumn({
         'flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-r bg-background',
         fullScreen
           ? 'fixed inset-0 z-50 w-auto border-0'
-          : 'w-[min(440px,38vw)]',
+          : 'w-[min(440px,34vw)]',
         className
       )}
     >
