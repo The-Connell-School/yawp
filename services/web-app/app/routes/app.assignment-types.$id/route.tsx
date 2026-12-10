@@ -48,7 +48,12 @@ import {
 } from '~/utils/assignment-type-access.server';
 import { loadAssignmentCreationQuotasForTypes } from '~/utils/assignment-quota.server';
 import { resolveAssignmentTypeGradingConfig } from '~/domain/assignment-types/assignment-type-grading-config.server';
-import { THESIS_ESSAY_DECKS_FLAG } from '~/domain/feature-flags/feature-flags';
+import {
+  SOURCE_PACKETS_FLAG,
+  THESIS_ESSAY_DECKS_FLAG,
+} from '~/domain/feature-flags/feature-flags';
+import { sourcePacketLibraryForKind } from '~/domain/source-packets/library';
+import { sourcePacketAssignmentPrompt } from '~/domain/source-packets/source-packet';
 import { isFeatureFlagEnabled } from '~/domain/feature-flags/feature-flags.server';
 import { ThesisDeckLinks } from '~/components/thesis-essay-decks/thesis-deck-links';
 import {
@@ -81,6 +86,7 @@ import { DailyPagesPromptGenerator } from './prompts-library/daily-pages-prompt-
 import { ShortFormPromptGenerator } from './short-form-prompts-library/short-form-prompt-generator';
 import { ExitTicketPromptGenerator } from './exit-ticket-prompt-generator/exit-ticket-prompt-generator';
 import { ActPromptsLibrary } from './act-prompts-library/act-prompts-library';
+import { SourcePacketLibrary } from './source-packet-library/source-packet-library';
 import type { ActPrompt } from './act-prompts-library/data';
 import actPromptsRaw from './act-prompts-library/prompts.json';
 import { ACT_WRITING_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/act-writing-assignment-type';
@@ -742,6 +748,15 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     isTeacher && assignmentType.kind === ACT_WRITING_ASSIGNMENT_TYPE_KIND
       ? { prompts: ALL_ACT_PROMPTS }
       : null;
+  // Types with sources (AP Lang Synthesis first): we keep the packets; teachers
+  // pick one and it is copied onto the assignment. Behind source_packets.
+  const sourcePacketsForKind = sourcePacketLibraryForKind(assignmentType.kind);
+  const sourcePacketLibrary =
+    isTeacher &&
+    sourcePacketsForKind.length > 0 &&
+    (await isFeatureFlagEnabled(SOURCE_PACKETS_FLAG, profile.organization.id))
+      ? { packets: sourcePacketsForKind }
+      : null;
   let apHistoryLibrary = null;
   if (isApHistory) {
     if (profile.role === 'TEACHER' && assignmentEnabledTeacherClasses.length > 0) {
@@ -832,6 +847,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     shortFormPromptLibrary,
     thesisPromptLibrary,
     actPromptLibrary,
+    sourcePacketLibrary,
     thesisDecks,
     apHistoryLibrary,
     // Teacher-facing guidance, so it follows the same role gate the other
@@ -1685,6 +1701,23 @@ export default function AppAssignmentTypesIdRoute() {
               onSelectPrompt={({ title, prompt }) => {
                 if (creationLocked) return;
                 beginAssignmentCreation({ title, prompt });
+              }}
+            />
+          </div>
+        ) : null}
+        {data.sourcePacketLibrary ? (
+          <div className="pb-6" data-tour="type-library">
+            <SourcePacketLibrary
+              topNote={landingPage?.libraryNote ?? null}
+              packets={data.sourcePacketLibrary.packets}
+              assignmentCreationLocked={creationLocked}
+              onSelectPacket={(packet) => {
+                if (creationLocked) return;
+                beginAssignmentCreation({
+                  title: packet.title,
+                  prompt: sourcePacketAssignmentPrompt(packet),
+                  sourcePacketEntryId: packet.libraryEntryId,
+                });
               }}
             />
           </div>
