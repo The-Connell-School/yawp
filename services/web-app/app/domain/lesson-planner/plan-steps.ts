@@ -351,7 +351,13 @@ function setApartSpokenLine(text: string): string {
   const match = SPOKEN_LINE.exec(text);
   if (!match) return text;
   const start = match.index + match[1]!.length;
-  const before = text.slice(0, start).trim();
-  const after = text.slice(start + match[2]!.length + 2).trim();
+  let before = text.slice(0, start).trim();
+  let after = text.slice(start + match[2]!.length + 2).trim();
+  // "name the idea (*…*)." — the quote takes the brackets with it.
+  if (before.endsWith('(') && after.startsWith(')')) {
+    before = `${before.slice(0, -1).trimEnd()}:`;
+    after = after.slice(1).trim();
+  }
+  if (/^[.,;:!?]*$/.test(after)) after = '';
   return [before, `> *${match[2]!.trim()}*`, after].filter(Boolean).join('\n\n');
 }

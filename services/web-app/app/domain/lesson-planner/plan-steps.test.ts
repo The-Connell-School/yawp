@@ -253,6 +253,13 @@ describe('structureMoves', () => {
     );
   });
 
+  test('a quote in brackets leaves no stray brackets behind', () => {
+    const script = 'So believing it would have meant doing something about it. Hold onto that, because it is going to matter today.';
+    expect(structureMoves(`Name the idea you hear in it (*"${script}"*).`)).toBe(
+      `Name the idea you hear in it:\n\n> *"${script}"*`
+    );
+  });
+
   test('a short question in italics stays in its sentence', () => {
     const text = 'Then ask: *What did you underline?* Take three responses.';
     expect(structureMoves(text)).toBe(text);
