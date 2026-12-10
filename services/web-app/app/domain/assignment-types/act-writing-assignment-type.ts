@@ -1,0 +1,107 @@
+import type {
+  PromptConfigData,
+  RubricData,
+  ScoringScaleData,
+} from '~/domain/assignment-types/assignment-type-rubric.shared';
+
+/**
+ * The ACT Writing Section (Brian, May 2026; rubric added Dec 9, 2026).
+ *
+ * The platform already treats `act_writing` as this type's identity (see the
+ * site-license locked tiles). The production row had no kind and no rubric, so
+ * the Grading Assistant fell back to the Thesis-Driven Essay rubric and a
+ * percent. This is the default it gets instead: the four ACT domains, each
+ * scored 1 to 6 the way one ACT reader scores it, reported as the 2 to 12
+ * Writing score on a real ACT score report.
+ *
+ * The level anchors and anti-drift rules come from Brian's "ACT Grading
+ * Assistant Prompt" doc (June 2026), which until now only lived in the
+ * student Grade my Essay! step; the domain notes follow the official ACT
+ * Writing rubric.
+ *
+ * Checked against ACT's own description of the test on Dec 9, 2026. The
+ * Enhanced ACT (2025) did not change the Writing test: still optional, still
+ * one 40-minute essay on an issue with three perspectives, still four domains
+ * and a 2 to 12 score.
+ */
+export const ACT_WRITING_ASSIGNMENT_TYPE_KIND = 'act_writing';
+
+export const ACT_WRITING_SCORING_SCALE: ScoringScaleData = {
+  type: 'act_writing_2_12',
+  minScore: 1,
+  maxScore: 6,
+  step: 1,
+  compositeMin: 2,
+  compositeMax: 12,
+};
+
+export const ACT_WRITING_RUBRIC: RubricData = {
+  categories: [
+    {
+      key: 'ideas_and_analysis',
+      label: 'Ideas and Analysis',
+      weight: 0.25,
+      description:
+        'Takes a clear position on the issue and engages critically with the perspectives in the prompt. The essay shows how its own view relates to at least one of them, instead of only naming them.',
+    },
+    {
+      key: 'development_and_support',
+      label: 'Development and Support',
+      weight: 0.25,
+      description:
+        'Explains and supports its ideas with reasoning and specific examples, and works through implications so the reader sees why the argument holds.',
+    },
+    {
+      key: 'organization',
+      label: 'Organization',
+      weight: 0.25,
+      description:
+        'Arranges the essay with a clear purpose. Ideas follow a logical order, and transitions show how each part connects to the argument.',
+    },
+    {
+      key: 'language_use_and_conventions',
+      label: 'Language Use and Conventions',
+      weight: 0.25,
+      description:
+        'Uses clear, precise words and varied sentences in a tone that suits the argument. Errors in grammar, usage, and mechanics do not get in the way of meaning.',
+    },
+  ],
+};
+
+const ACT_WRITING_GRADING_INSTRUCTIONS = `You are scoring a practice essay for the ACT Writing test. On test day, students get 40 minutes and one prompt: an issue and three perspectives on it. They write an argumentative essay that develops their own perspective and analyzes how it relates to at least one of the given perspectives. They may adopt one of the three or bring their own. The score never depends on which side they take.
+
+Score each of the four domains from 1 to 6, the way one trained ACT reader would. The app turns the four scores into the 2 to 12 Writing score the ACT reports, so do not compute an overall score yourself. Score each domain on its own.
+
+Read the essay as a first draft written against the clock. Do not take points off for length alone, for a missing title, or for small errors that do not get in the reader's way. Examples can come from the student's own life, reading, school, or a well-built hypothetical. The ACT does not check facts, so judge whether an example is specific and relevant, not whether it can be verified.
+
+CALIBRATION ANCHORS (Brian's ACT anchors, June 2026)
+1: No thesis, or a thesis so unclear the reader can't tell what the writer is arguing. Ideas float disconnected. Pervasive errors interfere with clarity.
+2: A thesis exists but is narrow and weakly connected to the prompt's perspectives. Reasons are loosely related, not a coherent case. Development is circular: claims repeated, not developed. Imprecise word choice and unclear sentences sometimes get in the way.
+3: The "five-paragraph trap." A clear five-paragraph structure with a thesis, but the thesis is imprecise and doesn't lend itself to debate ("there are ups and downs," "both sides have merit"). The writer affirms perspectives instead of critiquing or engaging them. Structural control without argumentative control. Language is basic.
+4: A clear thesis that actively engages multiple perspectives with a pattern of concession and critique. Development shows clear reasoning chains: the writer thinks through implications instead of listing. Organization is clear with effective transitions. Language is competent.
+5: A thoughtful context for analysis: a framework or lens for weighing the perspectives. Hypotheticals anticipate questions and deepen the argument. Focused throughout on one purpose. The counterargument is acknowledged and rebutted, not just mentioned. Precise word choice and varied sentences.
+6: An insightful context that produces a nuanced, precise thesis. Concessions are used strategically to strengthen the writer's case. Word choice, sentence patterns, and structure all serve the argument. Prose is largely free of errors. The writer is in control at every level.
+The rubric measures how much the writer is in control of the argument. At a 3, structural control without argumentative control. At a 6, control at every level.
+
+WHAT EACH DOMAIN LOOKS AT (from the official ACT rubric)
+IDEAS AND ANALYSIS: the student's own position and how critically it engages the given perspectives. Higher scores set up a context for analysis and examine implications, tensions, or underlying values and assumptions. Restating the issue and the perspectives is a 2.
+DEVELOPMENT AND SUPPORT: reasoning and illustration that show why the argument matters. Higher scores use qualifications and complications to deepen the ideas. Support that is relevant but general or repetitive is a 3; circular or disjointed support is a 2.
+ORGANIZATION: an organizational strategy unified by a controlling idea, ideas grouped and sequenced logically, and transitions within and between paragraphs that clarify how ideas relate. "First," "Second," "In conclusion" alone is a basic structure, a 3.
+LANGUAGE USE AND CONVENTIONS: word choice, sentence variety, and voice and tone suited to an argument, plus control of grammar, usage, and mechanics. Judge the sentences, not the length of the essay. Errors that rarely get in the way of meaning still allow a 4.
+
+ANTI-DRIFT RULES
+1. When torn between two scores, go with the lower one. Reserve the higher score for essays that clearly show its markers. This keeps your score in line with the student's own Grade my Essay! step.
+2. A 6 is rare. It needs a nuanced thesis, strategic concessions, and stylistic control. Most strong student essays are 4s and 5s.
+3. Structure is not argument. A clean five-paragraph essay with a fuzzy thesis is still a 3 in Ideas and Analysis.
+4. Engagement over mention. Naming all three perspectives without responding to any of them is a 2 or 3.
+5. No bias for effort. A long, earnest, off-topic essay is scored by the rubric, not by sympathy.
+
+FEEDBACK
+For each domain, write two or three sentences to the student: what earned the score, pointing to a specific sentence or move in the essay, and the one change that would raise it a level. In the overall comment, open with the strongest thing the essay does, then give the one highest-leverage next step for the next practice essay. Write in plain text. Never rewrite the student's sentences for them.`;
+
+export const ACT_WRITING_PROMPT_CONFIG: PromptConfigData = {
+  gradingInstructions: ACT_WRITING_GRADING_INSTRUCTIONS,
+};
+
+export const ACT_WRITING_CALIBRATION_NOTES =
+  'ACT Writing: four domains scored 1 to 6 like one ACT reader; the app reports the 2 to 12 Writing score (rounded average, doubled).';

@@ -572,6 +572,15 @@ describe('5-Paragraph Essay How to Teach It (Brian, Nov 17)', () => {
     if (!act || act.type !== 'steps') throw new Error('no steps');
     expect(stepDescription(act, 'Introduction')).toBeNull();
   });
+
+  test('ACT Writing matches the real test: 40 minutes and a 2–12 Writing score', () => {
+    const text = JSON.stringify(LANDING_PAGES['act-writing']);
+    expect(text).toContain('40 minutes, the time they get on test day');
+    expect(text).toContain('write an argumentative essay, the same task');
+    expect(text).toContain(
+      'a 1–6 score in each of the four ACT domains and an overall Writing score from 2–12'
+    );
+  });
 });
 
 describe('The CER Paragraph (Brian, Nov 24)', () => {

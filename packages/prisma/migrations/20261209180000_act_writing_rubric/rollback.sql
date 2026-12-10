@@ -1,0 +1,44 @@
+-- Puts the ACT Writing Section back the way it was before Dec 9, 2026: no
+-- kind (so it grades with the Thesis-Driven Essay default again) and the 1-6
+-- overall in the student Grade my Essay Tutor.
+UPDATE "AssignmentType"
+SET "kind" = NULL, "updatedAt" = NOW()
+WHERE "id" = 'cmpphw7w303lh01l15z0pr6nd'
+  AND "kind" = 'act_writing';
+
+UPDATE "AssignmentModuleInstruction"
+SET
+  "tutorInstructions" = replace(
+    replace("tutorInstructions", $act$5. OVERALL WRITING SCORE: 2-12, the scale the real ACT reports. Average the four domain scores, double the average, and round to the nearest whole number (round a half up). Example: 4, 4, 3, and 3 average 3.5, which doubles to 7.
+
+Each domain is scored 1-6, the way one ACT reader scores it. On the real test two readers score each domain and their scores are added, which is why the ACT reports 2-12. Our overall lands on that same 2-12 scale, so students can compare it to a real score report.$act$, $act$5. OVERALL: 1-6 (the rounded average of the four domain scores)
+
+Round half-numbers up to the nearest whole. The overall is reported as 1-6, NOT as the 2-12 the actual ACT uses (since we're working in 1-6 throughout). The student is told this is calibrated to the ACT's 1-6 domain rubric.$act$),
+    $act$Overall Writing score: [score]/12
+
+(Each domain is scored 1-6, the way one ACT reader scores it. The overall is on the same 2-12 scale as a real ACT Writing score.)$act$,
+    $act$Overall: [score]/6
+
+(This is calibrated to the ACT's 1-6 domain scale. The actual ACT reports a 2-12 overall, which would be roughly double this.)$act$
+  ),
+  "prompt" = replace("prompt", $act$You'll get five scores:
+Ideas and Analysis (1-6)
+Development and Support (1-6)
+Organization (1-6)
+Language Use and Conventions (1-6)
+Overall Writing score (2-12, the same scale as your real ACT score report)
+$act$, $act$You'll get five scores:
+Ideas and Analysis
+Development and Support
+Organization
+Language Use and Conventions
+Overall
+$act$),
+  "updatedAt" = NOW()
+WHERE "id" = 'cmpq453dw001e01l6iyz58orb';
+
+UPDATE "AssignmentModuleInstruction"
+SET
+  "prompt" = replace("prompt", $act$thoughtful, organized essay instead$act$, $act$thoughful, organized essay  instead$act$),
+  "updatedAt" = NOW()
+WHERE "id" = 'cmpq4s0dy001h01l6ry8o5sgo';
