@@ -52,6 +52,8 @@ export function GradingAssistantSplitButton({
   const isAiRetrying = headerState?.isAiRetrying === true;
   const isBusy = isGenerating || headerState?.isBusy === true;
   const hasDraftToReplace = headerState?.hasDraftToReplace === true;
+  // ACT grades at one standard level: no strictness menu (Dec 10).
+  const standardGrading = headerState?.standardGrading === true;
   const gradingAssistantStrictnessLevel =
     headerState?.gradingAssistantStrictnessLevel ?? 'intermediate';
   const generateAiSuggestions =
@@ -107,7 +109,7 @@ export function GradingAssistantSplitButton({
           type="button"
           size="sm"
           variant="outline"
-          className="rounded-r-none border-r-0"
+          className={standardGrading ? undefined : 'rounded-r-none border-r-0'}
           data-testid="grading-assistant-generate"
           disabled={isBusy || !headerState}
           onClick={() => runWithOptionalConfirm(generateAiSuggestions)}
@@ -115,6 +117,7 @@ export function GradingAssistantSplitButton({
           {buttonLabel}
         </Button>
 
+        {standardGrading ? null : (
         <DropdownMenu
           open={strictnessMenuOpen}
           onOpenChange={setStrictnessMenuOpen}
@@ -167,6 +170,7 @@ export function GradingAssistantSplitButton({
             </div>
           </DropdownMenuContent>
         </DropdownMenu>
+        )}
       </div>
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>

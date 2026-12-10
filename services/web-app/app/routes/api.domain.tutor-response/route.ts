@@ -2,6 +2,11 @@ import { data as dataResponse, type ActionFunctionArgs } from 'react-router';
 import { parseFormData, validationError } from '@rvf/react-router';
 import { z } from 'zod';
 import { DEFAULT_ANTHROPIC_MODEL } from '~/config/default-anthropic-model';
+import {
+  isStandardGradingTutorStep,
+  STANDARD_GRADING_MAX_TOKENS,
+  STANDARD_GRADING_MODEL,
+} from '~/domain/grading/standard-grading';
 import { prisma } from '~/utils/db.server';
 import { AgentType, getLLMCompletion } from '~/utils/getLLMCompletion';
 import crypto from 'node:crypto';
@@ -126,6 +131,10 @@ function buildAssignmentContextMessage({
     .join('\n');
 }
 
+
+/** Room for a full Tutor reply, such as a four-domain ACT score report. */
+export const TUTOR_MAX_OUTPUT_TOKENS = 1500;
+
 export async function action({ request }: ActionFunctionArgs) {
   // Kept ahead of requireUserId so a read-only impersonation session still gets its
   // explicit 403 rather than a login redirect.
@@ -203,6 +212,8 @@ export async function action({ request }: ActionFunctionArgs) {
 	            assignmentType: {
 	              select: {
 	                id: true,
+	                kind: true,
+	                title: true,
 	                gradingAssistantVersion: true,
 	                rubricJson: true,
 	                // The assignment-level General Tutor Instructions, edited in
@@ -421,6 +432,10 @@ export async function action({ request }: ActionFunctionArgs) {
         },
       ]);
 
+    const actGradeStep = isStandardGradingTutorStep(
+      cms.assignmentModule.assignmentType,
+      instruction?.title
+    );
     let completion: string;
     // llmRetry=fallback completes the provider-failover handshake (202
     // {retrying:true} -> client re-posts with it). Ignoring it would leave the
@@ -428,10 +443,18 @@ export async function action({ request }: ActionFunctionArgs) {
     const forceFallback = data.llmRetry === 'fallback';
     try {
       completion = await getLLMCompletion({
-        model: (process.env.AI_MODEL as any) ?? DEFAULT_ANTHROPIC_MODEL,
+        // ACT's Grade my Essay! step scores on the same model as the Grading
+        // Assistant, so the two land as close as possible (Brian, Dec 10, 2026).
+        model: actGradeStep
+          ? STANDARD_GRADING_MODEL
+          : ((process.env.AI_MODEL as any) ?? DEFAULT_ANTHROPIC_MODEL),
         messages,
         system,
-        maxTokens: 500,
+        // 500 cut off long steps like ACT Grade my Essay! mid-sentence (Brian,
+        // Dec 10, 2026). The step's own instructions still set the length.
+        maxTokens: actGradeStep
+          ? STANDARD_GRADING_MAX_TOKENS
+          : TUTOR_MAX_OUTPUT_TOKENS,
         forceFallback,
         signalFallbackRetry: !forceFallback,
         metadata: {

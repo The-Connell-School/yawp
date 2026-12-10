@@ -1168,7 +1168,8 @@ describe('api.domain.grade-essay-ai', () => {
     expect(prompt).toContain('ACT Writing');
     expect(prompt).toContain('Assignment type grading config: ACT Writing');
     expect(prompt).not.toContain('Grading assistant template:');
-    expect(prompt).toContain('Grading assistant strictness: Advanced');
+    // ACT grades at one standard level whatever the assignment says (Dec 10, 2026).
+    expect(prompt).toContain('Grading assistant strictness: Intermediate');
     expect(prompt).toContain('Ideas and Analysis (25%)');
     expect(prompt).not.toContain('Thesis/Content');
     expect(
@@ -1180,8 +1181,8 @@ describe('api.domain.grade-essay-ai', () => {
       'organization',
       'language_use_and_conventions',
     ]);
-    expect(payload.overallScore).toBe(9);
-    expect(payload.score).toBe('9/12');
+    expect(payload.overallScore).toBe(10);
+    expect(payload.score).toBe('10/12');
     expect(updateCall.data.aiMeta).toMatchObject({
       gradingConfigSource: 'assignment-type',
       assignmentTypeRubricSource: 'assignment-type',
@@ -1189,7 +1190,7 @@ describe('api.domain.grade-essay-ai', () => {
       assignmentTypeGradingLabel: 'ACT Writing',
       assignmentTypeSourceTemplateId: 'template-act',
       assignmentTypeSourceTemplateSlug: 'act-writing-four-domain',
-      gradingAssistantStrictnessLevel: 'advanced',
+      gradingAssistantStrictnessLevel: 'intermediate',
       rubricCategoryKeys: [
         'ideas_and_analysis',
         'development_and_support',
@@ -1216,7 +1217,7 @@ describe('api.domain.grade-essay-ai', () => {
       assignmentTypeGradingLabel: 'ACT Writing',
       assignmentTypeRubricSource: 'assignment-type',
       assignmentTypeSourceTemplateSlug: 'act-writing-four-domain',
-      gradingAssistantStrictnessLevel: 'advanced',
+      gradingAssistantStrictnessLevel: 'intermediate',
       assignmentId: 'assignment-act',
       rubricCategoryKeys: [
         'ideas_and_analysis',

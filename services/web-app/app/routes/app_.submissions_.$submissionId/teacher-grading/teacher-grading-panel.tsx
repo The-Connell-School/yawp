@@ -149,6 +149,8 @@ export type TeacherGradingPanelHeaderState = {
   isSavingDraft: boolean;
   gradingAssistantStrictnessLevel: GradingAssistantStrictnessLevel;
   gradingAssistantStrictnessLabel: string;
+  /** ACT grades at one standard level; hide the strictness choice. */
+  standardGrading?: boolean;
   setGradingAssistantStrictnessLevel: (
     level: GradingAssistantStrictnessLevel
   ) => void;
@@ -215,6 +217,7 @@ export function TeacherGradingPanel({
   initialGradingAssistantStrictnessLevel,
   hideHeader = false,
   onHeaderStateChange,
+  standardGrading = false,
   gradingRubricSummary = null,
 }: {
   documentId: string;
@@ -257,6 +260,8 @@ export function TeacherGradingPanel({
   initialGradingAssistantStrictnessLevel?: string | null;
   hideHeader?: boolean;
   onHeaderStateChange?: (state: TeacherGradingPanelHeaderState) => void;
+  /** ACT grades at one standard level (Dec 10, 2026). */
+  standardGrading?: boolean;
   gradingRubricSummary?: GradingRubricSummary | null;
 }) {
   const aiFetcher = useFetcher();
@@ -968,6 +973,7 @@ export function TeacherGradingPanel({
 
   const headerStateSnapshot = useMemo(
     () => ({
+      standardGrading,
       gradeDisplay,
       gradeBadgeClassName,
       hasUnsavedChanges,
@@ -995,6 +1001,7 @@ export function TeacherGradingPanel({
       resolvedNumericPercentage,
       rubricScaleGrade,
       manualScaleScore,
+      standardGrading,
     ]
   );
 
@@ -1043,6 +1050,7 @@ export function TeacherGradingPanel({
               {gradeDisplay}
             </Badge>
             <div className="flex items-center gap-2">
+              {standardGrading ? null : (
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
@@ -1098,6 +1106,7 @@ export function TeacherGradingPanel({
                   </div>
                 </PopoverContent>
               </Popover>
+              )}
               {hasDraftToReplace ? (
                 <ConfirmationDialog
                   title="Replace Existing Grading Feedback?"
