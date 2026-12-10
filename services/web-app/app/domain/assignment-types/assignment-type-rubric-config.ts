@@ -16,6 +16,13 @@ import {
   ACT_WRITING_RUBRIC,
   ACT_WRITING_SCORING_SCALE,
 } from './act-writing-assignment-type';
+import {
+  AP_LANG_SYNTHESIS_ASSIGNMENT_TYPE_KIND,
+  AP_LANG_SYNTHESIS_CALIBRATION_NOTES,
+  AP_LANG_SYNTHESIS_PROMPT_CONFIG,
+  AP_LANG_SYNTHESIS_RUBRIC,
+  AP_LANG_SYNTHESIS_SCORING_SCALE,
+} from './ap-lang-synthesis-assignment-type';
 import { DAILY_PAGES_ASSIGNMENT_TYPE_KIND } from './daily-pages-rubric';
 import {
   CLASS_STARTER_ASSIGNMENT_TYPE_KIND,
@@ -86,7 +93,8 @@ export type AssignmentTypeRubricConfigSource =
   | 'exit-ticket-default'
   | 'gals-claims-default'
   | 'strode-autobiography-default'
-  | 'act-writing-default';
+  | 'act-writing-default'
+  | 'ap-lang-synthesis-default';
 
 export type AssignmentTypeRubricConfigInput = {
   /**
@@ -259,6 +267,17 @@ const actWritingConfig: AssignmentTypeRubricConfig = {
   defaultLabel: 'ACT Writing',
 };
 
+const apLangSynthesisConfig: AssignmentTypeRubricConfig = {
+  source: 'ap-lang-synthesis-default',
+  scoringScale: AP_LANG_SYNTHESIS_SCORING_SCALE,
+  rubric: AP_LANG_SYNTHESIS_RUBRIC,
+  promptConfig: AP_LANG_SYNTHESIS_PROMPT_CONFIG,
+  outputSchema: { ...DEFAULT_OUTPUT_SCHEMA_JSON },
+  calibrationNotes: AP_LANG_SYNTHESIS_CALIBRATION_NOTES,
+  rubricIncomplete: false,
+  defaultLabel: 'AP Lang Synthesis',
+};
+
 const defaultRubricConfigsByKind: Record<string, AssignmentTypeRubricConfig> = {
   [DAILY_PAGES_ASSIGNMENT_TYPE_KIND]: dailyPagesEngagementConfig,
   [CLASS_STARTER_ASSIGNMENT_TYPE_KIND]: classStarterConfig,
@@ -279,6 +298,7 @@ const defaultRubricConfigsByKind: Record<string, AssignmentTypeRubricConfig> = {
   [CLAIM_EVIDENCE_REASONING_ASSIGNMENT_TYPE_KIND]: claimEvidenceReasoningConfig,
   [STRODE_AUTOBIOGRAPHY_ASSIGNMENT_TYPE_KIND]: strodeAutobiographyConfig,
   [ACT_WRITING_ASSIGNMENT_TYPE_KIND]: actWritingConfig,
+  [AP_LANG_SYNTHESIS_ASSIGNMENT_TYPE_KIND]: apLangSynthesisConfig,
 };
 
 function getDefaultRubricConfig(

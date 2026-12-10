@@ -1,4 +1,8 @@
 import { ACT_WRITING_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/act-writing-assignment-type';
+import {
+  AP_LANG_SYNTHESIS_ASSIGNMENT_TYPE_KIND,
+  AP_LANG_SYNTHESIS_DEFAULT_POINT_VALUE,
+} from '~/domain/assignment-types/ap-lang-synthesis-assignment-type';
 import { CLASS_STARTER_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/class-starter-rubric';
 import { GALS_CLAIMS_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/gals-claims-rubric';
 import { DAILY_PAGES_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/daily-pages-rubric';
@@ -42,6 +46,9 @@ export function defaultPointValueForNewAssignment(
   }
   if (context.kind === ACT_WRITING_ASSIGNMENT_TYPE_KIND) {
     return ACT_WRITING_DEFAULT_POINT_VALUE;
+  }
+  if (context.kind === AP_LANG_SYNTHESIS_ASSIGNMENT_TYPE_KIND) {
+    return AP_LANG_SYNTHESIS_DEFAULT_POINT_VALUE;
   }
   if (context.kind === GALS_CLAIMS_ASSIGNMENT_TYPE_KIND) {
     return GALS_CLAIMS_DEFAULT_POINT_VALUE;

@@ -37,7 +37,8 @@ export type RubricDisplaySource =
   | 'daily-pages-short-form-default'
   | 'class-starter-default'
   | 'exit-ticket-default'
-  | 'act-writing-default';
+  | 'act-writing-default'
+  | 'ap-lang-synthesis-default';
 
 export type RubricDisplayConfig = {
   categories: RubricDisplayCategory[];
@@ -72,6 +73,7 @@ const rubricDisplaySources = new Set<string>([
   'class-starter-default',
   'exit-ticket-default',
   'act-writing-default',
+  'ap-lang-synthesis-default',
 ]);
 
 /**

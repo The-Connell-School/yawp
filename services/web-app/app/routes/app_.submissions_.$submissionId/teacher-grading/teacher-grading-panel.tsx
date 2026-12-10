@@ -43,7 +43,10 @@ import {
   type RubricDisplayConfig,
   type RubricScore,
 } from '~/domain/grading/rubric-display';
-import { rubricScaleGradeFieldsFromScores } from '~/domain/grading/recorded-grade';
+import {
+  AP_SIX_POINT_SCORING_TYPE,
+  rubricScaleGradeFieldsFromScores,
+} from '~/domain/grading/recorded-grade';
 import { isHolisticTierScoringMode } from '~/domain/grading/scoring-mode';
 import {
   getCategoryScoreBand,
@@ -301,7 +304,10 @@ export function TeacherGradingPanel({
       ) ?? DEFAULT_GRADING_ASSISTANT_STRICTNESS_LEVEL
     );
   const [savedSnapshot, setSavedSnapshot] = useState<string | null>(null);
-  const isRawPoints = isPointsScaleScoringType(activeRubricConfig.scoringType) || activeRubricConfig.scoringType === 'act_writing_2_12';
+  const isRawPoints =
+    isPointsScaleScoringType(activeRubricConfig.scoringType) ||
+    activeRubricConfig.scoringType === 'act_writing_2_12' ||
+    activeRubricConfig.scoringType === AP_SIX_POINT_SCORING_TYPE;
   const isHolisticTier = isHolisticTierScoringMode(activeRubricConfig.scoringMode);
   const suppressPercentAndLetter = isRawPoints || isHolisticTier;
   const computedNumericPercentage = useMemo(() => {

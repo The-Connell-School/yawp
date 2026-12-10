@@ -91,6 +91,38 @@ describe('rubricScaleGradeFields', () => {
     ).toMatchObject({ overallScore: 9, score: '9/12' });
   });
 
+  test('reports an AP score as the sum of the rubric rows, out of 6', () => {
+    expect(
+      rubricScaleGradeFields({
+        categories: [{ score: 1 }, { score: 3 }, { score: 0 }],
+        scoringType: 'ap_6_point',
+        maxScore: 6,
+      })
+    ).toEqual({
+      overallScore: 4,
+      score: '4/6',
+      numericPercentage: null,
+      letterGrade: null,
+    });
+  });
+
+  test('an AP total of zero is a real score, and the total never passes 6', () => {
+    expect(
+      rubricScaleGradeFields({
+        categories: [{ score: 0 }, { score: 0 }, { score: 0 }],
+        scoringType: 'ap_6_point',
+        maxScore: 6,
+      })
+    ).toMatchObject({ overallScore: 0, score: '0/6' });
+    expect(
+      rubricScaleGradeFields({
+        categories: [{ score: 1 }, { score: 5 }, { score: 1 }],
+        scoringType: 'ap_6_point',
+        maxScore: 6,
+      })
+    ).toMatchObject({ overallScore: 6, score: '6/6' });
+  });
+
   test('leaves percentage scales to the weighted percentage', () => {
     expect(
       rubricScaleGradeFields({
