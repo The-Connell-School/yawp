@@ -33,6 +33,7 @@ import {
   HOW_TO_TEACH_IT_FLAG,
   DOCUMENT_EDITOR_V2_FLAG,
   EXIT_TICKET_GRADING_V2_FLAG,
+  SOURCE_PACKETS_FLAG,
   FEATURE_FLAGS,
   FEATURE_FLAG_KEYS,
   type FeatureFlagKey,
@@ -95,7 +96,8 @@ function runtimeDefaultOn(key: FeatureFlagKey, env: Record<string, string | unde
     key === ASSIGNMENT_TYPE_LESSON_PLANS_FLAG ||
     key === HOW_TO_TEACH_IT_FLAG ||
     key === DOCUMENT_EDITOR_V2_FLAG ||
-    key === EXIT_TICKET_GRADING_V2_FLAG
+    key === EXIT_TICKET_GRADING_V2_FLAG ||
+    key === SOURCE_PACKETS_FLAG
   );
 }
 

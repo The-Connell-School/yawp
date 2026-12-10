@@ -278,6 +278,16 @@ export const EXIT_TICKET_GRADING_V2_FLAG = 'exit-ticket-grading-v2' as const;
 export const DOCUMENT_EDITOR_V2_FLAG = 'document-editor-v2' as const;
 
 /**
+ * Source packets (Brian, Dec 10, 2026): the sources column beside the essay in
+ * the document editor, the AP Lang Synthesis packet library on the type page,
+ * and the sources given to the Tutor and Grading Assistant. One view for every
+ * assignment type that has sources. Off: no column, no library, and nothing
+ * new is stored on an assignment. Default off on production; on by default on
+ * demo and PR previews.
+ */
+export const SOURCE_PACKETS_FLAG = 'source_packets' as const;
+
+/**
  * Legacy Internal API / Setting names aliased to {@link FREE_TIER_FLAG}. Runtime
  * reads only `feature_flag.free_tier`; these rows are not OR-merged.
  */
@@ -486,6 +496,11 @@ export const FEATURE_FLAGS = {
     label: 'Exit ticket grading v2',
     description:
       'Grades exit tickets with the Reflection and Check for understanding assistants (whole points out of the assignment total). Global only: off or everyone — no school targeting. Off on production by default; demo and PR previews default on.',
+  },
+  [SOURCE_PACKETS_FLAG]: {
+    label: 'Source packets (AP Lang Synthesis)',
+    description:
+      "Students read an assignment's sources in a column beside their essay (tabs for each source, full screen, highlight and underline), teachers pick AP Lang Synthesis packets from the type page, and the Tutor and Grading Assistant read the same sources. Off: no column, no library, and new assignments store no sources. Default off on production; demo and PR previews default on.",
   },
   [DOCUMENT_EDITOR_V2_FLAG]: {
     label: 'Document editor v2',
