@@ -88,6 +88,10 @@ import { ExitTicketPromptGenerator } from './exit-ticket-prompt-generator/exit-t
 import { ActPromptsLibrary } from './act-prompts-library/act-prompts-library';
 import { ApLangArgumentLibrary } from './ap-lang-argument-library/ap-lang-argument-library';
 import { AP_LANG_ARGUMENT_PROMPTS } from '~/domain/ap-lang/argument-prompts';
+import {
+  LIBRARY_ENTRY_PARAM,
+  libraryEntrySelection,
+} from '~/domain/ap-lang/library-entry';
 import { AP_LANG_ARGUMENT_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/ap-lang-rhetorical-analysis-and-argument-assignment-types';
 import { SourcePacketLibrary } from './source-packet-library/source-packet-library';
 import type { ActPrompt } from './act-prompts-library/data';
@@ -1142,6 +1146,29 @@ export default function AppAssignmentTypesIdRoute() {
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openNewAssignment, setSearchParams, creationLocked]);
+
+  // The AP Lang homepage sends `?libraryEntry=<id>`: open the creation sheet
+  // on that packet or prompt once, then drop the param (Dec 10).
+  const incomingLibraryEntry = searchParams.get(LIBRARY_ENTRY_PARAM);
+  useEffect(() => {
+    if (!incomingLibraryEntry) return;
+    const selection = libraryEntrySelection(incomingLibraryEntry, {
+      packets: data.sourcePacketLibrary?.packets,
+      argumentPrompts: data.apLangArgumentLibrary?.prompts,
+    });
+    if (selection && !creationLocked) {
+      beginAssignmentCreation(selection);
+    }
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete(LIBRARY_ENTRY_PARAM);
+        return next;
+      },
+      { replace: true, preventScrollReset: true }
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incomingLibraryEntry, setSearchParams, creationLocked]);
 
   // The Teacher's Lounge sends a teacher here to reuse another teacher's
   // shared assignment. Same door as the planner's: open the sheet on the

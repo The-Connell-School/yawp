@@ -39,6 +39,10 @@ import {
 } from '~/utils/assignment-quota.server';
 import { getAvailableAssignmentTypesForScopes } from '~/utils/assignment-type-access.server';
 import { AP_HISTORY_ASSIGNMENT_TYPE_KEY } from '~/domain/ap-history/schema';
+import { groupApLangDashboardTiles } from '~/domain/ap-lang/dashboard-tile';
+import { isApLangAssignmentTypeKind } from '~/domain/assignment-types/ap-lang-rhetorical-analysis-and-argument-assignment-types';
+import { AP_LANG_PRACTICE_FLAG } from '~/domain/feature-flags/feature-flags';
+import { isFeatureFlagEnabled } from '~/domain/feature-flags/feature-flags.server';
 import type { TeacherClassCardData } from '~/components/teacher-class-card';
 import { StudentClassCard } from '~/components/student-class-card';
 import { getTeacherClassCardStatsByClassIds } from '~/utils/teacher-class-card-stats.server';
@@ -356,6 +360,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
     gradesGrammar: gradesGrammarIds.has(type.id),
     ...quotaByTypeId.get(type.id),
   }));
+  // One AP Lang tile opening the AP Lang homepage, in place of three (Dec 10).
+  // The flag is read only when the teacher has an AP Lang type at all.
+  const assignmentTileTypes = groupApLangDashboardTiles(
+    assignmentCreationTypes,
+    assignmentCreationTypes.some((type) => isApLangAssignmentTypeKind(type.kind)) &&
+      (await isFeatureFlagEnabled(AP_LANG_PRACTICE_FLAG, profile.organization.id))
+  );
   // Pending teachers see the site-license tiles grayed out too (Brian, Nov 28).
   const siteLicenseLockedAssignmentTiles =
     await loadSiteLicenseLockedAssignmentTiles(profile.organization);
@@ -459,6 +470,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       name: formatClassLabel(klass),
     })),
     assignmentCreationTypes,
+    assignmentTileTypes,
     siteLicenseLockedAssignmentTiles,
     firstAssignmentCelebrationPreview,
   });
@@ -657,7 +669,7 @@ export default function AppRoute() {
             {assignmentsEnabled ? (
               <FreeAssignmentTiles
                 usage={freeUsage}
-                types={data.assignmentCreationTypes}
+                types={data.assignmentTileTypes}
                 siteLicenseLockedAssignmentTiles={
                   data.siteLicenseLockedAssignmentTiles
                 }

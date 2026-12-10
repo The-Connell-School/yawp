@@ -46,6 +46,7 @@ import {
   EXIT_TICKET_GRADING_V2_FLAG,
   DOCUMENT_EDITOR_V2_FLAG,
   SOURCE_PACKETS_FLAG,
+  AP_LANG_PRACTICE_FLAG,
   FOLDED_FREE_TIER_LEGACY_SETTINGS,
   isFreeTierGloballyEnabled,
   featureFlagSettingName,
@@ -140,6 +141,7 @@ describe('feature flag registry', () => {
       ASSIGNMENTS_GROUPED_BY_TYPE_FLAG,
       EXIT_TICKET_GRADING_V2_FLAG,
       SOURCE_PACKETS_FLAG,
+      AP_LANG_PRACTICE_FLAG,
       DOCUMENT_EDITOR_V2_FLAG,
     ]);
   });

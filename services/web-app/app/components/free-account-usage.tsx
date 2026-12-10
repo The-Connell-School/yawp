@@ -343,6 +343,7 @@ function FreeTierCarouselTile({
   assignmentTypeId,
   tileDisabled,
   onCreateForType,
+  homeHref,
 }: {
   label: string;
   meta?: string;
@@ -354,6 +355,8 @@ function FreeTierCarouselTile({
   assignmentTypeId: string;
   tileDisabled?: boolean;
   onCreateForType?: (assignmentTypeId: string) => void;
+  /** A page that groups several types (AP Lang, Dec 10): the tile opens it. */
+  homeHref?: string | null;
 }) {
   const shellClass = freeTierAssignmentTileShellClassName(
     cn(
@@ -400,10 +403,11 @@ function FreeTierCarouselTile({
   // assignment homepage, the same page approved teachers see. There they can
   // take the tour and "See how it works"; creating and How to Teach It stay
   // locked.
+  const pageHref = homeHref ?? `/app/assignment-types/${assignmentTypeId}`;
   if (teachingLocked) {
     return (
       <Link
-        to={`/app/assignment-types/${assignmentTypeId}`}
+        to={pageHref}
         data-testid={testId}
         aria-label={`New ${label} assignment`}
         className={shellClass}
@@ -415,6 +419,19 @@ function FreeTierCarouselTile({
   }
 
   const tileLabel = `New ${label} assignment`;
+  if (homeHref && !tileDisabled) {
+    return (
+      <Link
+        to={homeHref}
+        data-testid={testId}
+        aria-label={`Open ${label}`}
+        className={shellClass}
+      >
+        {image}
+        {caption}
+      </Link>
+    );
+  }
   if (tileDisabled) {
     return (
       <button
@@ -480,6 +497,7 @@ export function FreeAssignmentTiles({
     kind?: string | null;
     imageId?: string | null;
     imageTitle?: string | null;
+    homeHref?: string | null;
   }>;
   siteLicenseLockedAssignmentTiles?: SiteLicenseLockedAssignmentTile[];
   teachingLocked?: boolean;
@@ -554,6 +572,7 @@ export function FreeAssignmentTiles({
           teachingLocked={teachingLocked}
           assignmentTypeId={type.id}
           onCreateForType={(id) => onCreate(id)}
+          homeHref={type.homeHref}
         />
       ));
 

@@ -27,6 +27,7 @@ const {
   DOCUMENT_EDITOR_V2_FLAG,
   EXIT_TICKET_GRADING_V2_FLAG,
   SOURCE_PACKETS_FLAG,
+  AP_LANG_PRACTICE_FLAG,
   TEACHER_LOUNGE_FLAG,
   EXIT_TICKET_BUILDER_V3_FLAG,
   EXIT_TICKET_CLASS_SUMMARY_FLAG,
@@ -474,6 +475,7 @@ describe('feature flags (server)', () => {
       ASSIGNMENTS_GROUPED_BY_TYPE_FLAG,
       EXIT_TICKET_GRADING_V2_FLAG,
       SOURCE_PACKETS_FLAG,
+      AP_LANG_PRACTICE_FLAG,
       DOCUMENT_EDITOR_V2_FLAG,
     ]);
     expect(flags[1]).toMatchObject({ key: INTERNAL_RUBRICS_FLAG, mode: 'off', enabled: false });
@@ -537,6 +539,7 @@ describe('feature flags (server)', () => {
       ASSIGNMENTS_GROUPED_BY_TYPE_FLAG,
       EXIT_TICKET_GRADING_V2_FLAG,
       SOURCE_PACKETS_FLAG,
+      AP_LANG_PRACTICE_FLAG,
       DOCUMENT_EDITOR_V2_FLAG,
     ]);
     expect(flags[0]).toMatchObject({ mode: 'off', enabled: false });
@@ -724,6 +727,22 @@ describe('feature flags (server)', () => {
       });
       expect(await isFeatureFlagEnabled(SOURCE_PACKETS_FLAG, 'org-1')).toBe(true);
       expect(await isFeatureFlagEnabled(SOURCE_PACKETS_FLAG, 'org-2')).toBe(false);
+    } finally {
+      if (previous === undefined) delete process.env.YAWP_ENVIRONMENT;
+      else process.env.YAWP_ENVIRONMENT = previous;
+    }
+  });
+
+  test('AP Lang practice: on in demo and previews, off in production without a row', async () => {
+    const previous = process.env.YAWP_ENVIRONMENT;
+    try {
+      prisma.setting.findUnique.mockResolvedValue(null);
+      for (const environment of ['demo', 'preview'] as const) {
+        process.env.YAWP_ENVIRONMENT = environment;
+        expect(await isFeatureFlagEnabled(AP_LANG_PRACTICE_FLAG, 'org-1')).toBe(true);
+      }
+      process.env.YAWP_ENVIRONMENT = 'production';
+      expect(await isFeatureFlagEnabled(AP_LANG_PRACTICE_FLAG, 'org-1')).toBe(false);
     } finally {
       if (previous === undefined) delete process.env.YAWP_ENVIRONMENT;
       else process.env.YAWP_ENVIRONMENT = previous;
