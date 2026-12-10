@@ -90,6 +90,7 @@ import {
 import { ApHistoryAssignmentPanel } from '../ap-history-assignment-panel';
 import { DbqLayout } from '../_components/dbq-layout';
 import { AssignmentPromptPanel } from '../assignment-prompt-panel';
+import { SourcePacketSideRail } from '~/components/source-packets/source-packet-side-rail';
 import { pickLatestReleasedSubmission } from '~/utils/document-link-target';
 import { TeacherDocumentNavigation } from '~/components/teacher-document-navigation';
 import {
@@ -977,12 +978,8 @@ export function DocumentEditorV1Page() {
                 />
               </div>
             )}
-            {isMobile && tab !== 'comments' && !isViewingAsTeacher ? null : (
-              <div
-                className={isMobile && tab !== 'comments'
-                  ? 'hidden'
-                  : 'h-full min-w-0 w-full md:w-3/5'}
-              >
+            {isMobile && tab !== 'comments' && !isViewingAsTeacher ? null : (() => {
+              const commentsPanel = (
                 <TeacherPasteReport
                   key={data.doc.id}
                   enabled={isViewingAsTeacher}
@@ -999,8 +996,29 @@ export function DocumentEditorV1Page() {
                     autoFocusReplyCommentId={commentsState.pendingFocusCommentId}
                   />
                 </TeacherPasteReport>
-              </div>
-            )}
+              );
+              // Source material always sits to the right of the document
+              // (Brian, Dec 10, 2026): blue Tutor, then the document, then a
+              // Sources | Comments rail, like the AP History DBQ view.
+              if (data.sourcePacket && !isMobile) {
+                return (
+                  <SourcePacketSideRail
+                    packet={data.sourcePacket}
+                    storageKey={data.doc.id}
+                    comments={commentsPanel}
+                  />
+                );
+              }
+              return (
+                <div
+                  className={isMobile && tab !== 'comments'
+                    ? 'hidden'
+                    : 'h-full min-w-0 w-full md:w-3/5'}
+                >
+                  {commentsPanel}
+                </div>
+              );
+            })()}
           </div>
         </CommentsSelectionProvider>
           </>

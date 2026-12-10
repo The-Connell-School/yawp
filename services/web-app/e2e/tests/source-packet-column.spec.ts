@@ -87,8 +87,11 @@ test.describe('Sources column in the current editor', () => {
     await column.getByRole('tab', { name: /Source B/ }).click();
     await expect(column).toContainText('dim its streetlights');
 
-    // The essay stays on screen next to the sources.
+    // The essay stays on screen, and the sources sit to its right.
     await expect(helpers.getEditor()).toBeVisible();
+    const editorBox = await helpers.getEditor().boundingBox();
+    const columnBox = await column.boundingBox();
+    expect(columnBox!.x).toBeGreaterThan(editorBox!.x);
 
     await column.getByRole('button', { name: 'Full screen' }).click();
     const dialog = page.getByRole('dialog');
@@ -100,6 +103,40 @@ test.describe('Sources column in the current editor', () => {
     await expect(column).toHaveAttribute('data-collapsed', 'true');
     await column.getByRole('button', { name: 'Show sources' }).click();
     await expect(column).toHaveAttribute('data-collapsed', 'false');
+  });
+
+  test('classic editor: blue Tutor, then the document, then Sources | Comments on the right', async ({
+    page,
+    signIn,
+    e2eContext,
+    helpers,
+  }) => {
+    await setFeatureFlag('source_packets', true);
+    await setPacketOnEditedDocument(e2eContext.editedDocumentId, TEST_PACKET);
+
+    // Staff can open the classic (v1) editor, the one production uses.
+    await signIn('admin.e2e@yawp.test', 'admin-e2e-password');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await helpers.openDocument(`${e2eContext.editedDocumentId}?editor=v1`, {
+      retry: true,
+    });
+    await expect(page.locator('[data-document-editor-version="v1"]')).toBeVisible({
+      timeout: 15_000,
+    });
+
+    const rail = page.getByTestId('source-packet-side-rail');
+    await expect(rail).toBeVisible();
+    await rail.getByRole('tab', { name: /Source A/ }).click();
+    await expect(rail).toContainText('Half of the Earth is in darkness');
+
+    const editorBox = await helpers.getEditor().boundingBox();
+    const railBox = await rail.boundingBox();
+    expect(railBox!.x).toBeGreaterThan(editorBox!.x + editorBox!.width - 1);
+
+    await rail.getByRole('button', { name: 'Comments', exact: true }).click();
+    await expect(rail.getByTestId('source-packet-column')).toHaveCount(0);
+    await rail.getByRole('button', { name: 'Sources', exact: true }).click();
+    await expect(rail.getByTestId('source-packet-column')).toBeVisible();
   });
 
   test('no column when the flag is off', async ({ page, signIn, e2eContext, helpers }) => {

@@ -72,12 +72,15 @@ export function SourcePacketColumn({
   storageKey,
   className,
   defaultCollapsed = false,
+  collapsible = true,
 }: {
   packet: SourcePacket;
   /** Keys the student's highlights, usually the document id. */
   storageKey: string;
   className?: string;
   defaultCollapsed?: boolean;
+  /** Off inside a side rail that has its own tabs. */
+  collapsible?: boolean;
 }) {
   const [activeTab, setActiveTab] = useState<string>(PROMPT_TAB);
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
@@ -114,13 +117,13 @@ export function SourcePacketColumn({
   const noun = isPassage ? 'passage' : 'sources';
   const Noun = isPassage ? 'Passage' : 'Sources';
 
-  if (collapsed && !fullScreen) {
+  if (collapsed && collapsible && !fullScreen) {
     return (
       <aside
         data-testid="source-packet-column"
         data-collapsed="true"
         className={cn(
-          'flex h-full w-11 shrink-0 flex-col items-center gap-2 border-r bg-background py-3',
+          'flex h-full w-11 shrink-0 flex-col items-center gap-2 border-l bg-background py-3',
           className
         )}
       >
@@ -131,7 +134,7 @@ export function SourcePacketColumn({
           title={`Show ${noun}`}
           className="inline-flex h-8 w-8 items-center justify-center rounded-md border text-muted-foreground transition hover:border-primary hover:text-primary"
         >
-          <ChevronRight size={14} />
+          <ChevronLeft size={14} />
         </button>
         <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground [writing-mode:vertical-rl]">
           {Noun}
@@ -148,7 +151,7 @@ export function SourcePacketColumn({
       aria-modal={fullScreen ? 'true' : undefined}
       aria-label={fullScreen ? `${Noun}, full screen` : Noun}
       className={cn(
-        'flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-r bg-background',
+        'flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-l bg-background',
         fullScreen
           ? 'fixed inset-0 z-50 w-auto border-0'
           : 'w-[min(440px,34vw)]',
@@ -169,7 +172,7 @@ export function SourcePacketColumn({
             >
               {fullScreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
             </button>
-            {fullScreen ? null : (
+            {fullScreen || !collapsible ? null : (
               <button
                 type="button"
                 onClick={() => setCollapsed(true)}
@@ -177,7 +180,7 @@ export function SourcePacketColumn({
                 title={`Hide ${noun}`}
                 className="inline-flex h-7 w-7 items-center justify-center rounded-md border text-muted-foreground transition hover:border-primary hover:text-primary"
               >
-                <ChevronLeft size={14} />
+                <ChevronRight size={14} />
               </button>
             )}
           </div>

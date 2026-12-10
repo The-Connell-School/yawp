@@ -1096,12 +1096,6 @@ export function DocumentEditorV2Page() {
                 onClose={() => setDesktopTutorOpen(false)}
               />
             )}
-            {sourcePacket && !isMobile ? (
-              <SourcePacketColumn
-                packet={sourcePacket}
-                storageKey={data.doc.id}
-              />
-            ) : null}
             {isMobile && tab !== 'editor' && !isViewingAsTeacher ? null : (
               <div
                 className={cn(
@@ -1246,6 +1240,13 @@ export function DocumentEditorV2Page() {
                 />
               </div>
             )}
+            {/* Sources always sit to the right of the document (Brian, Dec 10). */}
+            {sourcePacket && !isMobile ? (
+              <SourcePacketColumn
+                packet={sourcePacket}
+                storageKey={data.doc.id}
+              />
+            ) : null}
           </div>
         {isMobile ? (
           <nav
