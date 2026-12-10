@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { planStepKey, planStepIndexForKey, readPlanSteps, readStepHeading, splitAtStepHeadings, splitStepMoves } from './plan-steps';
+import { planStepKey, planStepIndexForKey, readPlanSteps, readStepHeading, splitAtStepHeadings, splitStepMoves, structureMoves } from './plan-steps';
 
 const PLAN = [
   '# The Things They Carried — Day 1 (50 min)',
@@ -209,5 +209,52 @@ describe('a step folded into teacher moves (Kevin, Dec 2)', () => {
 
   test('nothing to fold when the text is only something else', () => {
     expect(splitStepMoves('## Handout\nRead twice.').moves).toBe('');
+  });
+});
+
+/**
+ * Easier to digest (Kevin, Dec 9): "it's so much to read. Even if it is all
+ * important… you gotta break it up somehow." Inside the teacher moves, a
+ * bold label opens its own little section, and a long line to say aloud
+ * stands apart as a quote.
+ */
+describe('structureMoves', () => {
+  test('a bold label becomes a small heading over its text', () => {
+    expect(structureMoves('**Before you begin:** Put two tasks on the board.')).toBe(
+      '#### Before you begin\n\nPut two tasks on the board.'
+    );
+    expect(structureMoves('**Quick check (2 min)**: Ask one question with a right answer.')).toBe(
+      '#### Quick check (2 min)\n\nAsk one question with a right answer.'
+    );
+  });
+
+  test('a label over a list keeps the list under it', () => {
+    expect(structureMoves('**Before you begin:**\n- Underline one moment.\n- Star a surprise.')).toBe(
+      '#### Before you begin\n\n- Underline one moment.\n- Star a surprise.'
+    );
+  });
+
+  test('bold that is not a label stays as it is', () => {
+    const text = '**Do not** answer it. Let it sit.\n\n- **Underline:** a moment';
+    expect(structureMoves(text)).toBe(text);
+  });
+
+  test('a long line to say aloud stands apart as a quote', () => {
+    const script =
+      "I'm underlining the moment Moshe comes back, because someone is speaking about something real, and I want to see whether anyone listens.";
+    expect(structureMoves(`Think aloud in full sentences, for example: *${script}* Then choose one more moment.`)).toBe(
+      `Think aloud in full sentences, for example:\n\n> *${script}*\n\nThen choose one more moment.`
+    );
+  });
+
+  test('a short question in italics stays in its sentence', () => {
+    const text = 'Then ask: *What did you underline?* Take three responses.';
+    expect(structureMoves(text)).toBe(text);
+  });
+
+  test('the label and the quote work together, paragraph by paragraph', () => {
+    const script = 'Now I will star the town\'s response, because I did not expect people to turn away from a man they knew so well.';
+    const out = structureMoves(`Read pages 1–6 aloud.\n\n**Model it:** Think aloud: *${script}*`);
+    expect(out).toBe(`Read pages 1–6 aloud.\n\n#### Model it\n\nThink aloud:\n\n> *${script}*`);
   });
 });

@@ -311,3 +311,46 @@ export function splitStepMoves(text: string): { moves: string; rest: string } {
   };
   return { moves: trim(lines.slice(0, cut)), rest: lines.slice(cut).join('\n') };
 }
+
+// "**Before you begin:** …" or "**Quick check (2 min)**: …": a short bold
+// label with its colon, opening the paragraph.
+const MOVE_LABEL = /^(?:\*\*|__)([^*_\n]{2,48}?)(:?)\s*(?:\*\*|__)(:?)[ \t]*([\s\S]*)$/;
+// A line to say aloud long enough to lose in a paragraph: one italic run.
+const SPOKEN_LINE = /(^|[^*])\*([^*\n]{100,}?)\*(?!\*)/;
+const NOT_PROSE = /^\s*(?:[-*+]\s|\d+[.)]\s|>|#|\|)/;
+
+/**
+ * A step's teacher moves, broken up (Kevin, Dec 9: "it's so much to read…
+ * you gotta break it up somehow"). A paragraph opened by a bold label gets
+ * the label as a small heading of its own, and a long italic line to say
+ * aloud stands apart as a quote. Nothing else changes: bold that is not a
+ * label, lists, and a short question in its sentence stay as they are.
+ */
+export function structureMoves(markdown: string): string {
+  const out: string[] = [];
+  for (const paragraph of markdown.split(/\n[ \t]*\n/)) {
+    const text = paragraph.trim();
+    if (!text || NOT_PROSE.test(text)) {
+      out.push(paragraph);
+      continue;
+    }
+    const label = MOVE_LABEL.exec(text);
+    if (label && (label[2] || label[3])) {
+      out.push(`#### ${label[1]!.trim()}`);
+      const rest = label[4]!.trim();
+      if (rest) out.push(NOT_PROSE.test(rest) ? rest : setApartSpokenLine(rest));
+      continue;
+    }
+    out.push(setApartSpokenLine(text));
+  }
+  return out.join('\n\n');
+}
+
+function setApartSpokenLine(text: string): string {
+  const match = SPOKEN_LINE.exec(text);
+  if (!match) return text;
+  const start = match.index + match[1]!.length;
+  const before = text.slice(0, start).trim();
+  const after = text.slice(start + match[2]!.length + 2).trim();
+  return [before, `> *${match[2]!.trim()}*`, after].filter(Boolean).join('\n\n');
+}
