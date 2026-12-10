@@ -2,6 +2,11 @@ import { data as dataResponse, type ActionFunctionArgs } from 'react-router';
 import { parseFormData, validationError } from '@rvf/react-router';
 import { z } from 'zod';
 import { DEFAULT_ANTHROPIC_MODEL } from '~/config/default-anthropic-model';
+import {
+  isStandardGradingTutorStep,
+  STANDARD_GRADING_MAX_TOKENS,
+  STANDARD_GRADING_MODEL,
+} from '~/domain/grading/standard-grading';
 import { prisma } from '~/utils/db.server';
 import { AgentType, getLLMCompletion } from '~/utils/getLLMCompletion';
 import crypto from 'node:crypto';
@@ -207,6 +212,8 @@ export async function action({ request }: ActionFunctionArgs) {
 	            assignmentType: {
 	              select: {
 	                id: true,
+	                kind: true,
+	                title: true,
 	                gradingAssistantVersion: true,
 	                rubricJson: true,
 	                // The assignment-level General Tutor Instructions, edited in
@@ -425,6 +432,10 @@ export async function action({ request }: ActionFunctionArgs) {
         },
       ]);
 
+    const actGradeStep = isStandardGradingTutorStep(
+      cms.assignmentModule.assignmentType,
+      instruction?.title
+    );
     let completion: string;
     // llmRetry=fallback completes the provider-failover handshake (202
     // {retrying:true} -> client re-posts with it). Ignoring it would leave the
@@ -432,12 +443,18 @@ export async function action({ request }: ActionFunctionArgs) {
     const forceFallback = data.llmRetry === 'fallback';
     try {
       completion = await getLLMCompletion({
-        model: (process.env.AI_MODEL as any) ?? DEFAULT_ANTHROPIC_MODEL,
+        // ACT's Grade my Essay! step scores on the same model as the Grading
+        // Assistant, so the two land as close as possible (Brian, Dec 10, 2026).
+        model: actGradeStep
+          ? STANDARD_GRADING_MODEL
+          : ((process.env.AI_MODEL as any) ?? DEFAULT_ANTHROPIC_MODEL),
         messages,
         system,
         // 500 cut off long steps like ACT Grade my Essay! mid-sentence (Brian,
         // Dec 10, 2026). The step's own instructions still set the length.
-        maxTokens: TUTOR_MAX_OUTPUT_TOKENS,
+        maxTokens: actGradeStep
+          ? STANDARD_GRADING_MAX_TOKENS
+          : TUTOR_MAX_OUTPUT_TOKENS,
         forceFallback,
         signalFallbackRetry: !forceFallback,
         metadata: {

@@ -46,3 +46,15 @@ export const STANDARD_GRADING_MAX_TOKENS = 8000;
 export function rubricEvaluationModelFor(type: StandardGradingTypeContext, defaultModel: string): string {
   return assignmentTypeUsesStandardGrading(type) ? STANDARD_GRADING_MODEL : defaultModel;
 }
+
+/**
+ * The student Tutor step that scores a whole ACT essay ("Grade my Essay!").
+ * It runs on the Grading Assistant's ACT model so a student's score and the
+ * teacher's land as close as possible. Coaching steps keep the default model.
+ */
+export function isStandardGradingTutorStep(
+  type: StandardGradingTypeContext,
+  instructionTitle: string | null | undefined
+): boolean {
+  return assignmentTypeUsesStandardGrading(type) && /\bgrade my essay\b/i.test(instructionTitle ?? '');
+}

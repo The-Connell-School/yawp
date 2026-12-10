@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import {
   assignmentTypeUsesStandardGrading,
   effectiveStrictnessLevel,
+  isStandardGradingTutorStep,
   rubricEvaluationModelFor,
 } from './standard-grading';
 import { applyGradingAssistantStrictnessToActComposite } from './grading-assistant-strictness';
@@ -31,5 +32,14 @@ describe('rubricEvaluationModelFor', () => {
     expect(rubricEvaluationModelFor({ kind: 'act_writing' }, 'claude-sonnet-4-6')).toBe('claude-opus-5-5');
     expect(rubricEvaluationModelFor({ title: 'ACT Writing Section ' }, 'claude-sonnet-4-6')).toBe('claude-opus-5-5');
     expect(rubricEvaluationModelFor({ kind: 'thesis_driven_essay' }, 'claude-sonnet-4-6')).toBe('claude-sonnet-4-6');
+  });
+});
+
+describe('isStandardGradingTutorStep', () => {
+  test('only the ACT Grade my Essay! step', () => {
+    expect(isStandardGradingTutorStep({ kind: 'act_writing' }, 'Grade my Essay!')).toBe(true);
+    expect(isStandardGradingTutorStep({ title: 'ACT Writing Section ' }, 'Grade My Essay')).toBe(true);
+    expect(isStandardGradingTutorStep({ kind: 'act_writing' }, 'Introduction')).toBe(false);
+    expect(isStandardGradingTutorStep({ kind: 'thesis_driven_essay' }, 'Grade my Essay!')).toBe(false);
   });
 });
