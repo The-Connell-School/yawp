@@ -38,8 +38,8 @@ describe('production is dark by default (no Setting rows)', () => {
     }
   });
 
-  test('there are 29 lesson_planner* flags registered', () => {
-    expect(lpKeys.length).toBe(29);
+  test('there are 30 lesson_planner* flags registered', () => {
+    expect(lpKeys.length).toBe(30);
   });
 
   test('every lesson_planner* flag is off for every org', async () => {

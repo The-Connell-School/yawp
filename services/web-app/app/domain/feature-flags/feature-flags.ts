@@ -135,6 +135,8 @@ export const LESSON_PLANNER_PROGRESSIVE_FLAG = 'lesson_planner_progressive' as c
 export const LESSON_PLANNER_COLD_WRITE_FLAG = 'lesson_planner_cold_write' as const;
 /** How many days (Dec 9): the card before a unit asks how many class periods it runs. Needs intake v2. */
 export const LESSON_PLANNER_UNIT_DAYS_FLAG = 'lesson_planner_unit_days' as const;
+/** One class starter (Dec 9): a lesson offers one prompt, with "Show two more options" under it. */
+export const LESSON_PLANNER_ONE_STARTER_FLAG = 'lesson_planner_one_starter' as const;
 
 /**
  * The teacher's own deck flags as they apply (Nov 1): keeping the deck needs
@@ -438,6 +440,11 @@ export const FEATURE_FLAGS = {
     label: 'Lesson Planner: ask how many days a unit runs',
     description:
       'Before a unit is built (Kevin, Dec 9), the card that asks the class, the goal and a companion text also asks how many class periods the unit runs, unless the request already said ("an 8-day unit", "two weeks"). The planner is told to ask it, and Yawp! adds the question to the card if the planner leaves it out. The map then has that many days. Needs intake v2. Off: the planner chooses the length, as before.',
+  },
+  [LESSON_PLANNER_ONE_STARTER_FLAG]: {
+    label: 'Lesson Planner: one class starter, two more on request',
+    description:
+      'A lesson offers one class starter (or Short Response) prompt instead of three (Kevin, Dec 9: "it looks cleaner just giving one"). Under its card, "Show two more options" asks the planner for two others that differ from it, each with Replace existing. Off: three prompts to choose from, as before.',
   },
   [CLASS_CODE_UNIQUE_FLAG]: {
     label: 'Unique class codes',

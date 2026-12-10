@@ -94,6 +94,7 @@ describe('ensureLessonPlannerEnabledForPreview', () => {
       'feature_flag.lesson_planner_progressive',
       'feature_flag.lesson_planner_cold_write',
       'feature_flag.lesson_planner_unit_days',
+      'feature_flag.lesson_planner_one_starter',
     ]);
     for (const call of calls) expect(call.create.value).toBe('{"mode":"everyone","orgIds":[]}');
     // The planner is forced on, like free tier; the review flags are

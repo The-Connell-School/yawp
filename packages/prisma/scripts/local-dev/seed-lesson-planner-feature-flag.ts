@@ -100,6 +100,8 @@ export const LESSON_PLANNER_REVIEW_FLAG_SETTINGS = [
   'feature_flag.lesson_planner_cold_write',
   // Ask how many days a unit runs (Dec 9).
   'feature_flag.lesson_planner_unit_days',
+  // One class starter, two more on request (Dec 9).
+  'feature_flag.lesson_planner_one_starter',
 ] as const;
 
 /**
