@@ -9,7 +9,12 @@ import type { Prisma } from '@app/prisma';
 import { parseFormData, validationError } from '@rvf/react-router';
 import { z } from 'zod';
 import crypto from 'node:crypto';
-import { effectiveStrictnessLevel } from '~/domain/grading/standard-grading';
+import {
+  assignmentTypeUsesStandardGrading,
+  effectiveStrictnessLevel,
+  rubricEvaluationModelFor,
+  STANDARD_GRADING_MAX_TOKENS,
+} from '~/domain/grading/standard-grading';
 import { DEFAULT_ANTHROPIC_MODEL } from '~/config/default-anthropic-model';
 import { prisma } from '~/utils/db.server';
 import { getLLMCompletion } from '~/utils/getLLMCompletion';
@@ -1435,11 +1440,19 @@ In overallComment, start with "${studentFirstName}," and continue with concise, 
     });
   } else {
     try {
+      // ACT grades on a stronger model, with room for its thinking (Dec 10, 2026).
+      const usesStandardGrading = assignmentTypeUsesStandardGrading(
+        submission.document.assignmentType
+      );
       responseText = await getGradingLlmCompletion({
-        model,
+        model: forceFallback
+          ? model
+          : rubricEvaluationModelFor(submission.document.assignmentType, model),
         system,
         messages: compiledInvocation.messages,
-        maxTokens: Math.max(maxTokens, rubricEvaluationMaxTokens),
+        maxTokens: usesStandardGrading
+          ? STANDARD_GRADING_MAX_TOKENS
+          : Math.max(maxTokens, rubricEvaluationMaxTokens),
         metadata: {
           feature: 'grading',
           kind: 'rubric-evaluation',

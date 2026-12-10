@@ -33,3 +33,16 @@ export function effectiveStrictnessLevel(
     ? STANDARD_GRADING_STRICTNESS_LEVEL
     : chosen;
 }
+
+/**
+ * ACT is scored on Claude Opus 5.5 (Dec 10, 2026). On ACT's own scored
+ * samples, the default model graded like a strict teacher and held strong
+ * essays a point or two below ACT's scores. Opus 5.5 always thinks, so the
+ * rubric call needs room for thinking on top of the JSON.
+ */
+export const STANDARD_GRADING_MODEL = 'claude-opus-5-5';
+export const STANDARD_GRADING_MAX_TOKENS = 8000;
+
+export function rubricEvaluationModelFor(type: StandardGradingTypeContext, defaultModel: string): string {
+  return assignmentTypeUsesStandardGrading(type) ? STANDARD_GRADING_MODEL : defaultModel;
+}
