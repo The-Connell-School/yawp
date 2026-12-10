@@ -1,0 +1,172 @@
+/* eslint-disable no-console */
+/**
+ * Brian Teacher's demo class (Brian, Dec 10 2026): the teacher, one English 9
+ * class, and twenty students who can all be signed into from the dev panel.
+ *
+ * People only. The assignments and student work are made by the web app the
+ * first time Brian Teacher opens the dashboard (it needs the AI key and the
+ * real Grading Assistant, which this toolbox has neither of). See
+ * services/web-app/app/dev-panel/demo-class/.
+ *
+ * Idempotent: a rerun finds everyone by email and changes nothing. It runs on
+ * the demo database and local dev databases only, never on PR previews (each
+ * would get 21 extra people) and never anywhere that is not local Postgres.
+ *
+ *   bun run --cwd packages/prisma seed-demo-class
+ */
+import type { PrismaClient } from '../generated/prisma';
+import { createPassword } from './utils';
+import {
+  assertLocalSeedTarget,
+  createPrismaClient,
+} from './local-dev/connection';
+import {
+  DEMO_CLASS,
+  DEMO_CLASS_ORG_ID,
+  DEMO_CLASS_PASSWORD,
+  DEMO_CLASS_SCHOOL_NAME,
+  DEMO_CLASS_STUDENTS,
+  DEMO_CLASS_TEACHER,
+} from '../../../services/web-app/app/dev-panel/demo-class/demo-class-roster.ts';
+import { currentSchoolYear } from '../../../services/web-app/app/utils/school-year.ts';
+import { logScriptError } from '../../../services/web-app/app/utils/log-script-error.server';
+
+const PR_PREVIEW_DATABASE_NAME = /^yawp_pr_[0-9]+$/;
+
+export function demoClassSeedAllowed(databaseUrl = process.env.DATABASE_URL) {
+  if (!databaseUrl?.trim()) return false;
+  try {
+    const normalized = databaseUrl.replace(/^postgres:/, 'postgresql:');
+    const databaseName =
+      new URL(normalized).pathname.replace(/^\//, '').split('/')[0] ?? '';
+    return !PR_PREVIEW_DATABASE_NAME.test(databaseName);
+  } catch {
+    return false;
+  }
+}
+
+async function ensureUser(
+  prisma: PrismaClient,
+  params: { email: string; name: string; role: 'TEACHER' | 'STUDENT' }
+) {
+  const user =
+    (await prisma.user.findUnique({
+      where: { email: params.email },
+      select: { id: true },
+    })) ??
+    (await prisma.user.create({
+      data: {
+        email: params.email,
+        name: params.name,
+        emailVerifiedAt: new Date(),
+        termsAcceptedAt: new Date(),
+        password: { create: createPassword(DEMO_CLASS_PASSWORD) },
+      },
+      select: { id: true },
+    }));
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { name: params.name },
+  });
+  const membership = await prisma.orgMembership.upsert({
+    where: {
+      userId_organizationId: {
+        userId: user.id,
+        organizationId: DEMO_CLASS_ORG_ID,
+      },
+    },
+    update: { isActive: true },
+    create: {
+      userId: user.id,
+      organizationId: DEMO_CLASS_ORG_ID,
+      role: params.role,
+      isActive: true,
+    },
+    select: { id: true },
+  });
+  return { userId: user.id, membershipId: membership.id };
+}
+
+export async function seedDemoClass(prisma: PrismaClient) {
+  const organization = await prisma.organization.findUnique({
+    where: { id: DEMO_CLASS_ORG_ID },
+    select: { id: true },
+  });
+  if (!organization) return { skipped: 'no_demo_org' as const };
+  const school = await prisma.school.findFirst({
+    where: { organizationId: DEMO_CLASS_ORG_ID, name: DEMO_CLASS_SCHOOL_NAME },
+    select: { id: true },
+  });
+  if (!school) return { skipped: 'no_demo_school' as const };
+
+  const teacher = await ensureUser(prisma, {
+    ...DEMO_CLASS_TEACHER,
+    role: 'TEACHER',
+  });
+  await prisma.orgMembership.update({
+    where: { id: teacher.membershipId },
+    data: { schools: { connect: { id: school.id } } },
+  });
+
+  const klass =
+    (await prisma.class.findFirst({
+      where: { schoolId: school.id, code: DEMO_CLASS.code },
+      select: { id: true },
+    })) ??
+    (await prisma.class.create({
+      data: {
+        schoolId: school.id,
+        code: DEMO_CLASS.code,
+        title: DEMO_CLASS.title,
+        grade: DEMO_CLASS.grade,
+        period: DEMO_CLASS.period,
+        schoolYear: currentSchoolYear(),
+        cardGradientKey: 'indigo-purple-pink',
+        teachers: { connect: { id: teacher.membershipId } },
+      },
+      select: { id: true },
+    }));
+  await prisma.class.update({
+    where: { id: klass.id },
+    data: {
+      isArchived: false,
+      teachers: { connect: { id: teacher.membershipId } },
+    },
+  });
+
+  for (const student of DEMO_CLASS_STUDENTS) {
+    const { membershipId } = await ensureUser(prisma, {
+      email: student.email,
+      name: student.name,
+      role: 'STUDENT',
+    });
+    await prisma.class.update({
+      where: { id: klass.id },
+      data: { students: { connect: { id: membershipId } } },
+    });
+  }
+
+  return {
+    classId: klass.id,
+    teacherEmail: DEMO_CLASS_TEACHER.email,
+    students: DEMO_CLASS_STUDENTS.length,
+  };
+}
+
+if (import.meta.main) {
+  assertLocalSeedTarget();
+  if (!demoClassSeedAllowed()) {
+    console.log('Demo class seed skipped: PR preview database.');
+    process.exit(0);
+  }
+  const prisma = createPrismaClient();
+  try {
+    const result = await seedDemoClass(prisma);
+    console.log('Demo class seed:', JSON.stringify(result));
+  } catch (error) {
+    logScriptError(error);
+    process.exitCode = 1;
+  } finally {
+    await prisma.$disconnect();
+  }
+}

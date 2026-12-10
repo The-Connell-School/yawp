@@ -29,6 +29,7 @@ import {
 } from './local-dev/dev-personas';
 import { seedFreeTierShipReview } from './local-dev/seed-free-tier-ship-review';
 import { seedFreeTierBundleAssignmentTypes } from './seed-free-tier-bundle-assignment-types';
+import { demoClassSeedAllowed, seedDemoClass } from './seed-demo-class';
 import { logScriptError } from '../../../services/web-app/app/utils/log-script-error.server';
 
 assertLocalSeedTarget();
@@ -114,6 +115,10 @@ try {
   console.time('free-tier-bundle-types');
   await seedFreeTierBundleAssignmentTypes(prisma);
   console.timeEnd('free-tier-bundle-types');
+
+  if (demoClassSeedAllowed()) {
+    console.log('Demo class:', JSON.stringify(await seedDemoClass(prisma)));
+  }
 
   const databaseName = process.env.DATABASE_URL?.split('/').pop()?.split('?')[0] ?? '';
   const { shouldRunFreeTierShipReviewSeed } = await import(
