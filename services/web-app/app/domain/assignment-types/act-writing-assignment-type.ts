@@ -98,7 +98,7 @@ CALIBRATION ANCHORS (Brian's ACT anchors, June 2026)
 The rubric measures how much the writer is in control of the argument. At a 3, structural control without argumentative control. At a 6, control at every level.
 
 WHAT EACH DOMAIN LOOKS AT (from the official ACT rubric)
-IDEAS AND ANALYSIS: the student's own position and how critically it engages the given perspectives. Higher scores set up a context for analysis and examine implications, tensions, or underlying values and assumptions. Restating the issue and the perspectives is a 2.
+IDEAS AND ANALYSIS: the student's own position and how critically it engages the given perspectives. Higher scores set up a context for analysis and examine implications, tensions, or underlying values and assumptions. A clear but simple position that mostly agrees with the perspectives is a 3; a 2 has little position of its own. Engagement can be implicit: the essay does not have to name the perspectives or rebut each one. An essay that builds its own argument and answers the ideas behind the perspectives (for example, it grants a benefit of one view and then argues what that benefit costs) is engaging them, and can earn a 4, 5, or 6.
 DEVELOPMENT AND SUPPORT: reasoning and illustration that show why the argument matters. Higher scores use qualifications and complications to deepen the ideas. Support that is relevant but general or repetitive is a 3; circular or disjointed support is a 2.
 ORGANIZATION: an organizational strategy unified by a controlling idea, ideas grouped and sequenced logically, and transitions within and between paragraphs that clarify how ideas relate. "First," "Second," "In conclusion" alone is a basic structure, a 3.
 LANGUAGE USE AND CONVENTIONS: word choice, sentence variety, and voice and tone suited to an argument, plus control of grammar, usage, and mechanics. Judge the sentences, not the length of the essay. Errors that rarely get in the way of meaning still allow a 4.
@@ -106,10 +106,10 @@ LANGUAGE USE AND CONVENTIONS: word choice, sentence variety, and voice and tone 
 ${ACT_READER_LINES}
 
 ANTI-DRIFT RULES
-1. When torn between two scores, go with the lower one. Reserve the higher score for essays that clearly show its markers. This keeps your score in line with the student's own Grade my Essay! step.
+1. When torn between two scores, compare the essay to HOW ACT READERS DRAW THE LINES and give the score whose description it fits best. Do not default to the lower score, and do not hold back a score because the essay is a timed first draft with small errors.
 2. A 6 is possible. When an essay shows the 6 markers (a nuanced thesis, strategic concessions, and stylistic control), give the 6. Do not hunt for reasons to hold it back, and do not ask for more than the 6 anchor asks for.
 3. Structure is not argument. A clean five-paragraph essay with a fuzzy thesis is still a 3 in Ideas and Analysis.
-4. Engagement over mention. Naming all three perspectives without responding to any of them is a 2 or 3.
+4. Engagement over mention. Naming all three perspectives without responding to any of them is a 2 or 3. Responding to their ideas without naming them counts as engagement.
 5. No bias for effort. A long, earnest, off-topic essay is scored by the rubric, not by sympathy.
 
 FEEDBACK
