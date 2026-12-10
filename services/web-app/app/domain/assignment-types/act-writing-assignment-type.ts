@@ -91,7 +91,7 @@ LANGUAGE USE AND CONVENTIONS: word choice, sentence variety, and voice and tone 
 
 ANTI-DRIFT RULES
 1. When torn between two scores, go with the lower one. Reserve the higher score for essays that clearly show its markers. This keeps your score in line with the student's own Grade my Essay! step.
-2. A 6 is rare. It needs a nuanced thesis, strategic concessions, and stylistic control. Most strong student essays are 4s and 5s.
+2. A 6 is possible. When an essay shows the 6 markers (a nuanced thesis, strategic concessions, and stylistic control), give the 6. Do not hunt for reasons to hold it back, and do not ask for more than the 6 anchor asks for.
 3. Structure is not argument. A clean five-paragraph essay with a fuzzy thesis is still a 3 in Ideas and Analysis.
 4. Engagement over mention. Naming all three perspectives without responding to any of them is a 2 or 3.
 5. No bias for effort. A long, earnest, off-topic essay is scored by the rubric, not by sympathy.

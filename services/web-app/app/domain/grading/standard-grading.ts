@@ -1,0 +1,35 @@
+import { ACT_WRITING_ASSIGNMENT_TYPE_KIND, isActWritingTitle } from '~/domain/assignment-types/act-writing-assignment-type';
+import type { GradingAssistantStrictnessLevel } from './grading-assistant-strictness';
+
+/**
+ * Types scored on a fixed outside scale grade at one standard level (Brian,
+ * Dec 10, 2026). ACT only for now; AP types will join later. Beginner and Advanced would
+ * shift the score after the fact, so the total would stop matching the domain
+ * scores, and teachers would no longer see a real ACT score.
+ */
+export const STANDARD_GRADING_STRICTNESS_LEVEL: GradingAssistantStrictnessLevel =
+  'intermediate';
+
+export type StandardGradingTypeContext = {
+  kind?: string | null;
+  title?: string | null;
+  systemKey?: string | null;
+} | null | undefined;
+
+export function assignmentTypeUsesStandardGrading(
+  type: StandardGradingTypeContext
+): boolean {
+  if (!type) return false;
+  if (type.kind === ACT_WRITING_ASSIGNMENT_TYPE_KIND) return true;
+  return isActWritingTitle(type.title);
+}
+
+/** The level to grade at: the standard one for these types, else the teacher's. */
+export function effectiveStrictnessLevel(
+  type: StandardGradingTypeContext,
+  chosen: GradingAssistantStrictnessLevel
+): GradingAssistantStrictnessLevel {
+  return assignmentTypeUsesStandardGrading(type)
+    ? STANDARD_GRADING_STRICTNESS_LEVEL
+    : chosen;
+}

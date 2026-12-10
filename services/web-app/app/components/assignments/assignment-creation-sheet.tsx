@@ -1,3 +1,4 @@
+import { assignmentTypeUsesStandardGrading } from '~/domain/grading/standard-grading';
 import { useFreeAccountUsage } from '~/components/free-account-usage';
 import {
   CALENDAR_DATE_MAX,
@@ -2242,6 +2243,15 @@ export function AssignmentCreationSheetContent({
                     >
                       Grading Assistant
                     </p>
+                    {assignmentTypeUsesStandardGrading(selectedType) ? (
+                      <p
+                        className="text-sm text-muted-foreground"
+                        data-testid="standard-grading-note"
+                      >
+                        Scores on the official test scale, the same for every class.
+                      </p>
+                    ) : (
+                      <>
                     <p className="text-sm text-muted-foreground">
                       Set the level based on your students.
                     </p>
@@ -2258,6 +2268,8 @@ export function AssignmentCreationSheetContent({
                       </span>{' '}
                       — {strictnessDescription}
                     </p>
+                      </>
+                    )}
                   </div>
                 </div>
               ) : isQuickExitTicket ? null : (

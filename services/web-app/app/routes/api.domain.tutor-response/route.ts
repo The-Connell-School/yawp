@@ -126,6 +126,10 @@ function buildAssignmentContextMessage({
     .join('\n');
 }
 
+
+/** Room for a full Tutor reply, such as a four-domain ACT score report. */
+export const TUTOR_MAX_OUTPUT_TOKENS = 1500;
+
 export async function action({ request }: ActionFunctionArgs) {
   // Kept ahead of requireUserId so a read-only impersonation session still gets its
   // explicit 403 rather than a login redirect.
@@ -431,7 +435,9 @@ export async function action({ request }: ActionFunctionArgs) {
         model: (process.env.AI_MODEL as any) ?? DEFAULT_ANTHROPIC_MODEL,
         messages,
         system,
-        maxTokens: 500,
+        // 500 cut off long steps like ACT Grade my Essay! mid-sentence (Brian,
+        // Dec 10, 2026). The step's own instructions still set the length.
+        maxTokens: TUTOR_MAX_OUTPUT_TOKENS,
         forceFallback,
         signalFallbackRetry: !forceFallback,
         metadata: {
