@@ -1,3 +1,4 @@
+import { FullPromptToggle } from '~/components/prompt-library/full-prompt-toggle';
 import { useState } from 'react';
 import {
   Accordion,
@@ -5,7 +6,10 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '~/components/ui/accordion';
-import type { SourcePacket } from '~/domain/source-packets/source-packet';
+import {
+  sourcePacketAssignmentPrompt,
+  type SourcePacket,
+} from '~/domain/source-packets/source-packet';
 import { RichText } from '../landing-copy/assignment-type-landing';
 import {
   PromptLibraryExpandableTable,
@@ -90,6 +94,7 @@ function SourcePacketSummary({ packet }: { packet: SourcePacket }) {
         <span className="text-xs text-muted-foreground">
           Passage: {passage.title} ({words} words)
         </span>
+        <FullPromptToggle text={sourcePacketAssignmentPrompt(packet)} />
       </div>
     );
   }
@@ -118,6 +123,7 @@ function SourcePacketSummary({ packet }: { packet: SourcePacket }) {
       >
         {open ? 'Hide sources' : 'Show sources'}
       </button>
+      <FullPromptToggle text={sourcePacketAssignmentPrompt(packet)} />
     </div>
   );
 }

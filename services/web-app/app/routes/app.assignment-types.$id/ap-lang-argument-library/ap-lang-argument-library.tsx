@@ -1,3 +1,4 @@
+import { FullPromptToggle } from '~/components/prompt-library/full-prompt-toggle';
 import {
   Accordion,
   AccordionContent,
@@ -68,6 +69,7 @@ export function ApLangArgumentLibrary({
                         <span className="font-semibold">{prompt.title}</span>
                         <span className="text-muted-foreground">{prompt.context}</span>
                         <span>{prompt.task}</span>
+                        <FullPromptToggle text={apLangArgumentPromptText(prompt)} />
                       </div>
                     }
                   />

@@ -8,7 +8,9 @@
 import { Link, redirect, useLoaderData, type LoaderFunctionArgs } from 'react-router';
 import { CaretLeftIcon } from '~/components/icons';
 import { Button } from '~/components/ui/button';
-import { AP_LANG_ARGUMENT_PROMPTS } from '~/domain/ap-lang/argument-prompts';
+import { AP_LANG_ARGUMENT_PROMPTS, apLangArgumentPromptText } from '~/domain/ap-lang/argument-prompts';
+import { sourcePacketAssignmentPrompt } from '~/domain/source-packets/source-packet';
+import { FullPromptToggle } from '~/components/prompt-library/full-prompt-toggle';
 import { libraryEntryHref } from '~/domain/ap-lang/library-entry';
 import {
   AP_LANG_ASSIGNMENT_TYPE_KINDS,
@@ -30,6 +32,8 @@ export type ApLangLibraryEntry = {
   title: string;
   summary: string;
   detail: string | null;
+  /** The exact prompt students get (Brian, Dec 11: teachers can read it first). */
+  fullPrompt: string;
   href: string;
 };
 
@@ -72,6 +76,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
           title: p.title,
           summary: p.context,
           detail: p.task,
+          fullPrompt: apLangArgumentPromptText(p),
           href: libraryEntryHref(type.id, p.id),
         })),
       });
@@ -91,6 +96,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
           packet.sources.length === 1
             ? `Passage: ${packet.sources[0].title}`
             : `${packet.sources.length} sources`,
+        fullPrompt: sourcePacketAssignmentPrompt(packet),
         href: libraryEntryHref(type.id, packet.libraryEntryId),
       })),
     });
@@ -223,6 +229,7 @@ export default function ApLangHomepage() {
                         <span className="font-semibold">{entry.title}</span>
                         <span className="line-clamp-3 text-muted-foreground">{entry.summary}</span>
                         {entry.detail ? <span className="text-xs">{entry.detail}</span> : null}
+                        <FullPromptToggle text={entry.fullPrompt} />
                       </div>
                       <Button asChild size="sm" variant="outline" className="shrink-0">
                         <Link to={entry.href}>Use prompt</Link>
