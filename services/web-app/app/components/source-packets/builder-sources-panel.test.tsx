@@ -9,6 +9,7 @@ describe('BuilderSourcesPanel', () => {
     const packet = AP_LANG_SYNTHESIS_PACKETS[0];
     const html = renderToStaticMarkup(<BuilderSourcesPanel packet={packet} />);
     expect(html).toContain('View the sources your students will see.');
+    expect(html).toContain('These will appear to the right of students&#x27; documents.');
     expect(html).toContain('data-testid="source-packet-column"');
     for (const source of packet.sources) {
       expect(html).toContain(`Source ${source.label}`);
@@ -22,6 +23,7 @@ describe('BuilderSourcesPanel', () => {
       <BuilderSourcesPanel packet={AP_LANG_RHETORICAL_ANALYSIS_PACKETS[0]} />
     );
     expect(html).toContain('View the passage your students will see.');
+    expect(html).toContain('It will appear to the right of students&#x27; documents.');
     expect(html).not.toContain('View the sources');
   });
 });

@@ -15,6 +15,13 @@ export function builderSourcesPanelLabel(packet: SourcePacket) {
     : 'View the sources your students will see.';
 }
 
+/** Brian, Dec 11: tell the teacher where students will see them. */
+export function builderSourcesPanelNote(packet: SourcePacket) {
+  return packet.sources.length === 1
+    ? "It will appear to the right of students' documents."
+    : "These will appear to the right of students' documents.";
+}
+
 export function BuilderSourcesPanel({
   packet,
   offsetTop,
@@ -34,7 +41,12 @@ export function BuilderSourcesPanel({
       data-testid="builder-sources-panel"
       aria-label={builderSourcesPanelLabel(packet)}
     >
-      <p className="abv3-field-label">{builderSourcesPanelLabel(packet)}</p>
+      <p className="abv3-field-label">
+        {builderSourcesPanelLabel(packet)}{' '}
+        <span className="abv3-field-label-muted">
+          {builderSourcesPanelNote(packet)}
+        </span>
+      </p>
       <div className="abv3-sources-panel-box">
         <SourcePacketColumn
           packet={packet}
