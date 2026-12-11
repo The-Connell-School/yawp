@@ -28,10 +28,10 @@ let originalUsage: {
 }[] = [];
 const createdTitles: string[] = [];
 
-async function login(page: Page, email: string) {
+async function login(page: Page, email: string, password = 'yawp-dev') {
   await page.goto('/auth/login');
   await page.waitForLoadState('networkidle');
-  await submitUnifiedLogin(page, email, 'yawp-dev');
+  await submitUnifiedLogin(page, email, password);
   await page.waitForURL('**/app**');
 }
 
@@ -140,11 +140,12 @@ test.describe.serial('Yawp! celebration on assignment create', () => {
   });
 
   async function createAsPaidTeacher(page: Page, label: string) {
-    await login(page, 'dev.teacher@yawp.local');
+    // The school teacher the e2e seed always creates.
+    await login(page, 'teacher.e2e@yawp.test', 'teacher-e2e-password');
     const paidClass = await db.class.findFirstOrThrow({
       where: {
         isArchived: false,
-        teachers: { some: { user: { email: 'dev.teacher@yawp.local' } } },
+        teachers: { some: { user: { email: 'teacher.e2e@yawp.test' } } },
       },
       select: { id: true },
     });
