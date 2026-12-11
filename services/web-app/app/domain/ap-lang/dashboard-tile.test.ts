@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { groupApLangDashboardTiles } from './dashboard-tile';
+import { AP_LANG_TILE_IMAGE_SRC, groupApLangDashboardTiles } from './dashboard-tile';
 
 const types = [
   { id: 'tde', title: 'The Thesis-Driven Essay', kind: null },
@@ -19,6 +19,13 @@ describe('groupApLangDashboardTiles', () => {
     ]);
     expect(tiles[1].homeHref).toBe('/app/ap-lang');
     expect(tiles[0].homeHref).toBeUndefined();
+  });
+
+  test('flag on: the AP Lang tile shows the AP Lang booklet art (Brian, Dec 11)', () => {
+    const tiles = groupApLangDashboardTiles(types, true);
+    expect(AP_LANG_TILE_IMAGE_SRC).toBe('/img/ap/ap-lang-tile.webp');
+    expect(tiles[1].imageSrc).toBe(AP_LANG_TILE_IMAGE_SRC);
+    expect(tiles[0].imageSrc).toBeUndefined();
   });
 
   test('flag off: every type keeps its own tile', () => {

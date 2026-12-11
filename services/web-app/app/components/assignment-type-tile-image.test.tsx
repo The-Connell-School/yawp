@@ -22,3 +22,11 @@ test('assignment-type tile image keeps its alt text for screen readers', () => {
   );
   expect(html).toContain('alt="Scratchy ink drawing of a dog in a beret"');
 });
+
+test('a static image (the AP Lang tile) is used ahead of an imageId', () => {
+  const html = renderToStaticMarkup(
+    <AssignmentTypeTileImage imageId="img-1" src="/img/ap/ap-lang-tile.webp" />
+  );
+  expect(html).toContain('src="/img/ap/ap-lang-tile.webp"');
+  expect(html).not.toContain('/api/image/course/');
+});

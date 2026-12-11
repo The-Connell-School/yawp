@@ -303,11 +303,13 @@ function FreeTierCarouselTileCaption({
 
 function FreeTierCarouselTileImage({
   imageId,
+  imageSrc,
   imageTitle,
   siteLicense,
   badge,
 }: {
   imageId?: string | null;
+  imageSrc?: string | null;
   imageTitle?: string | null;
   siteLicense?: boolean;
   badge?: 'create' | 'locked';
@@ -321,6 +323,7 @@ function FreeTierCarouselTileImage({
     >
       <AssignmentTypeTileImage
         imageId={imageId}
+        src={imageSrc}
         alt=""
         className={freeTierAssignmentTileImageClassName}
       />
@@ -337,6 +340,7 @@ function FreeTierCarouselTile({
   meta,
   metaClassName,
   imageId,
+  imageSrc,
   imageTitle,
   siteLicense,
   teachingLocked,
@@ -349,6 +353,7 @@ function FreeTierCarouselTile({
   meta?: string;
   metaClassName?: string;
   imageId?: string | null;
+  imageSrc?: string | null;
   imageTitle?: string | null;
   siteLicense?: boolean;
   teachingLocked: boolean;
@@ -374,6 +379,7 @@ function FreeTierCarouselTile({
   const image = (
     <FreeTierCarouselTileImage
       imageId={imageId}
+      imageSrc={imageSrc}
       imageTitle={imageTitle}
       siteLicense={siteLicense}
       badge={teachingLocked || siteLicense ? 'locked' : 'create'}
@@ -461,6 +467,7 @@ function FreeTierCarouselTile({
       >
         <FreeTierCarouselTileImage
           imageId={imageId}
+          imageSrc={imageSrc}
           imageTitle={imageTitle}
           siteLicense={siteLicense}
         />
@@ -498,6 +505,7 @@ export function FreeAssignmentTiles({
     imageId?: string | null;
     imageTitle?: string | null;
     homeHref?: string | null;
+    imageSrc?: string | null;
   }>;
   siteLicenseLockedAssignmentTiles?: SiteLicenseLockedAssignmentTile[];
   teachingLocked?: boolean;
@@ -568,6 +576,7 @@ export function FreeAssignmentTiles({
           key={type.id}
           label={type.title?.trim() || 'Assignment'}
           imageId={type.imageId}
+          imageSrc={type.imageSrc}
           imageTitle={type.imageTitle}
           teachingLocked={teachingLocked}
           assignmentTypeId={type.id}
