@@ -43,7 +43,7 @@ Start by reading the prompt closely. Then, in your document:
 
 Don't pick your thesis yet. Let the evidence tell you what you actually think.
 
-When you've got your notes, hit "Give me feedback" below. If you're stuck, ask a question using the chat.`,
+When you have your notes, hit "Give me feedback" below. If you're stuck, ask a question using the chat.`,
     tutorInstructions: `STEP: EXPLORE THE PROMPT. REGISTER MODE: DRAFTING. Messy notes are welcome here.
 
 THE GOAL OF THIS STEP. The student understands the claim, finds where they actually stand, and gathers specific evidence before committing. The students who score highest on this question are the ones who had specific examples ready. The students who stall at 2 are the ones who wrote from general impressions.

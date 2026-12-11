@@ -678,6 +678,35 @@ describe('app.assignment-types.$id loader Class Starter prompt library', () => {
     expect(student.data.apLangArgumentLibrary).toBeNull();
   });
 
+  test('AP Lang essay pages go back to the AP Lang homepage when the flag is on', async () => {
+    const previous = process.env.YAWP_ENVIRONMENT;
+    try {
+      process.env.YAWP_ENVIRONMENT = 'preview';
+      getAvailableAssignmentTypesForScopes.mockResolvedValueOnce([
+        withOrganizationAssignment(
+          makeAssignmentType({ title: 'AP Lang: Synthesis Essay', kind: 'ap_lang_synthesis' })
+        ),
+      ]);
+      const apLang = (await loader({
+        request: new Request('https://example.test/app/assignment-types/at-1'),
+        params: { id: 'at-1' },
+      } as never)) as any;
+      expect(apLang.data.backToApLang).toBe(true);
+
+      getAvailableAssignmentTypesForScopes.mockResolvedValueOnce([
+        withOrganizationAssignment(makeAssignmentType({ title: 'Class Starter' })),
+      ]);
+      const other = (await loader({
+        request: new Request('https://example.test/app/assignment-types/at-1'),
+        params: { id: 'at-1' },
+      } as never)) as any;
+      expect(other.data.backToApLang).toBe(false);
+    } finally {
+      if (previous === undefined) delete process.env.YAWP_ENVIRONMENT;
+      else process.env.YAWP_ENVIRONMENT = previous;
+    }
+  });
+
   test('returns all teacher classes for assignment creation', async () => {
     prisma.class.findMany.mockResolvedValueOnce([
       {

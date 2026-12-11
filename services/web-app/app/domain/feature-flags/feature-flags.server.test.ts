@@ -269,6 +269,26 @@ describe('feature flags (server)', () => {
     }
   });
 
+  test('document editor v2 on preview: on by default, then follows the saved switch', async () => {
+    const previous = process.env.YAWP_ENVIRONMENT;
+    try {
+      process.env.YAWP_ENVIRONMENT = 'preview';
+      prisma.setting.findUnique.mockResolvedValue(null);
+      expect(await isFeatureFlagEnabled(DOCUMENT_EDITOR_V2_FLAG)).toBe(true);
+      prisma.setting.findUnique.mockResolvedValue({
+        value: '{"mode":"off","orgIds":[]}',
+      });
+      expect(await isFeatureFlagEnabled(DOCUMENT_EDITOR_V2_FLAG)).toBe(false);
+      prisma.setting.findUnique.mockResolvedValue({
+        value: '{"mode":"everyone","orgIds":[]}',
+      });
+      expect(await isFeatureFlagEnabled(DOCUMENT_EDITOR_V2_FLAG)).toBe(true);
+    } finally {
+      if (previous === undefined) delete process.env.YAWP_ENVIRONMENT;
+      else process.env.YAWP_ENVIRONMENT = previous;
+    }
+  });
+
   test('document editor v2 defaults on for preview, off on production', async () => {
     const previous = process.env.YAWP_ENVIRONMENT;
     const flagName = 'feature_flag.document-editor-v2';

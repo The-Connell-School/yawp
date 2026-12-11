@@ -93,20 +93,19 @@ export const AP_LANG_SYNTHESIS_STEPS = [
     slug: "read",
     title: "Read the Sources",
     description: `Students read all six sources and take a stance on each one before they pick a side. This is the 15-minute reading period on the real exam.`,
-    prompt: `Welcome to the Synthesis essay! On the real AP exam you get about 15 minutes to read the sources and plan, then 40 minutes to write. We're going to use that reading time well.
+    prompt: `Welcome to the Synthesis essay! On the real AP exam you get about 15 minutes to read the sources and plan, then 40 minutes to write.
 
-Read all six sources, including the short intro above each one. It tells you who wrote it and where it came from, which is important information to consider.
+6 sources in 15 minutes is overwhelming to anyone, but if you know what you're looking for, you'll be focused and use the time well. Here's your move:
 
-As you read each source, keep notes on your document:
+• Read all six sources, including the short intro above each one. It tells you who wrote it and where it came from, which is important information to consider.
+• As you read each source, keep notes on your document:
 
 Source A: What does this source say about the issue? Where do you stand on it? Agree, complicate, or push back?
-
 Source B: What does this source say about the issue? Where do you stand on it? Agree, complicate, or push back?
-
 
 Do this for all 6 sources. Don't pick your side yet. The best essays come from students who argued with the sources first.
 
-When you've got a line for each source, hit "Give me feedback" below. If you're stuck, ask a question using the chat.`,
+When you have a line for each source, hit "Give me feedback" below. If you're stuck, ask a question using the chat.`,
     tutorInstructions: `STEP: READ THE SOURCES. REGISTER MODE: DRAFTING. Messy notes are welcome here.
 
 THE GOAL OF THIS STEP. The student reads every source and records a reaction to each one: what it says, and where they stand (agree, complicate, push back). This is the move that separates 5s and 6s from 3s: strong essays treat sources as voices in a conversation, not as quote banks.

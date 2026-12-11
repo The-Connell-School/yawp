@@ -49,7 +49,7 @@ The moves: Find three or four spots where the writer makes a choice that stands 
 
 Don't worry about fancy device names. "He keeps saying 'we'" is a great note.
 
-When you've got the situation and a few moves, hit "Give me feedback" below. If you're stuck, ask a question using the chat.`,
+When you have the situation and a few moves, hit "Give me feedback" below. If you're stuck, ask a question using the chat.`,
     tutorInstructions: `STEP: READ THE PASSAGE. REGISTER MODE: DRAFTING. Messy notes are welcome here.
 
 THE GOAL OF THIS STEP. The student understands the rhetorical situation and finds the choices that matter. Strong essays start from the situation (who, to whom, when, why) and read every choice through it. Weak essays start from a list of devices and hunt for examples.

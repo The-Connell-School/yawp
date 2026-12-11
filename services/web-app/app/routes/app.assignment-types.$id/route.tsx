@@ -92,7 +92,11 @@ import {
   LIBRARY_ENTRY_PARAM,
   libraryEntrySelection,
 } from '~/domain/ap-lang/library-entry';
-import { AP_LANG_ARGUMENT_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/ap-lang-rhetorical-analysis-and-argument-assignment-types';
+import {
+  AP_LANG_ARGUMENT_ASSIGNMENT_TYPE_KIND,
+  isApLangAssignmentTypeKind,
+} from '~/domain/assignment-types/ap-lang-rhetorical-analysis-and-argument-assignment-types';
+import { AP_LANG_PRACTICE_FLAG } from '~/domain/feature-flags/feature-flags';
 import { SourcePacketLibrary } from './source-packet-library/source-packet-library';
 import type { ActPrompt } from './act-prompts-library/data';
 import actPromptsRaw from './act-prompts-library/prompts.json';
@@ -760,6 +764,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     isTeacher && assignmentType.kind === AP_LANG_ARGUMENT_ASSIGNMENT_TYPE_KIND
       ? { prompts: AP_LANG_ARGUMENT_PROMPTS }
       : null;
+  // AP Lang essay pages go back to the AP Lang homepage (Brian, Dec 11).
+  const backToApLang =
+    isApLangAssignmentTypeKind(assignmentType.kind) &&
+    (await isFeatureFlagEnabled(AP_LANG_PRACTICE_FLAG, profile.organization.id));
   // Types with sources (AP Lang Synthesis first): we keep the packets; teachers
   // pick one and it is copied onto the assignment. Behind source_packets.
   const sourcePacketsForKind = sourcePacketLibraryForKind(assignmentType.kind);
@@ -860,6 +868,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     thesisPromptLibrary,
     actPromptLibrary,
     apLangArgumentLibrary,
+    backToApLang,
     sourcePacketLibrary,
     thesisDecks,
     apHistoryLibrary,
@@ -1347,6 +1356,10 @@ export default function AppAssignmentTypesIdRoute() {
                 data-testid="back-to-lesson"
               >
                 <CaretLeftIcon className="mr-1 h-5 w-5" /> Back to your lesson
+              </Link>
+            ) : data.backToApLang ? (
+              <Link to="/app/ap-lang" className="w-fit" data-testid="back-to-ap-lang">
+                <CaretLeftIcon className="mr-1 h-5 w-5" /> Back to AP Lang
               </Link>
             ) : (
               <Link to="/app" className="w-fit">

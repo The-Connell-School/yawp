@@ -1,7 +1,8 @@
-/** Copy for the AP Lang homepage (Dec 10, 2026). Oxford comma; no em dashes. */
+/** Copy for the AP Lang homepage (Dec 10, 2026; intro is Brian's Dec 11 wording). Oxford comma; no em dashes. */
 export const AP_LANG_INTRO = [
-  "Practice for all three AP English Language and Composition essays: Synthesis, Rhetorical Analysis, and Argument. Pick the essay and a prompt, and your students work through it one step at a time with the Tutor, the way 5s and 6s are built.",
-  "At the end, students can see how their essay would score on the College Board's 6-point rubric, and the Grading Assistant scores it on the same rubric for you. One standard for every student.",
+  'Practice for all three AP English Language and Composition essays: Synthesis, Rhetorical Analysis, and Argument. Pick the essay and a prompt, teach what you need, and let your students work through it one step at a time with the Tutor. The Tutor will guide them, but will not write for them. Click "Open" on any essay below to see its steps.',
+  'Before they submit their essays to you, students can use the "Score my Essay" module to see how their essay would score on the College Board\'s 6-point rubric. (You can turn this step off when you make the assignment if you\'d rather they not see a score before you grade.)',
+  'Grade the essays in the platform using the AP 6-point rubric or let the Grading Assistant (GA) grade for you. The GA is designed to act like an AP reader and scores essays on the rubric. You can edit all comments and scores before releasing grades.',
 ];
 
 export const AP_LANG_ESSAYS: Record<string, { name: string; summary: string; material: string }> = {
@@ -37,7 +38,7 @@ export const AP_LANG_HOW_IT_WORKS = [
   },
   {
     title: 'Score my Essay',
-    body: 'The last step scores the whole essay the way an AP reader would: Thesis (0-1), Evidence and Commentary (0-4), and Sophistication (0-1), with the one move that would raise the score most.',
+    body: 'The last step scores the whole essay the way an AP reader would: Thesis (0-1), Evidence and Commentary (0-4), and Sophistication (0-1), with the one move that would raise the score most. It\'s on by default. You can turn it off in the assignment builder.',
   },
 ];
 
