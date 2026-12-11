@@ -132,6 +132,11 @@ test.describe('Sources column in the current editor', () => {
     const editorBox = await helpers.getEditor().boundingBox();
     const railBox = await rail.boundingBox();
     expect(railBox!.x).toBeGreaterThan(editorBox!.x + editorBox!.width - 1);
+    // Same split as the Comments column on an assignment without sources
+    // (Brian, Dec 11): the rail is 3/5 the width of the document column.
+    const ratio = railBox!.width / (railBox!.x - editorBox!.x);
+    expect(ratio).toBeGreaterThan(0.5);
+    expect(ratio).toBeLessThan(0.7);
 
     await rail.getByRole('button', { name: 'Comments', exact: true }).click();
     await expect(rail.getByTestId('source-packet-column')).toHaveCount(0);

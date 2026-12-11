@@ -28,7 +28,9 @@ export function SourcePacketSideRail({
       data-testid="source-packet-side-rail"
       aria-label="Sources and comments"
       className={cn(
-        'flex h-full min-h-0 w-[min(460px,36vw)] shrink-0 flex-col border-l bg-white',
+        // Same width as the Comments column on an assignment without sources
+        // (Brian, Dec 11), so the document is the same width either way.
+        'flex h-full min-h-0 min-w-0 w-full flex-col border-l bg-white md:w-3/5',
         className
       )}
     >
