@@ -129,6 +129,12 @@ test.describe.serial('AP Lang homepage', () => {
     const panelLabel = await panel.getByText('View the sources your students will see.').boundingBox();
     expect(Math.abs(panelLabel!.y - promptLabel!.y)).toBeLessThan(6);
 
+    // Extract from PDF is a pill under the prompt text, never on top of it.
+    const pill = page.getByTestId('extract-from-pdf');
+    await expect(pill).toHaveText('Extract from PDF');
+    const pillBox = await pill.boundingBox();
+    expect(pillBox!.y).toBeGreaterThanOrEqual(formBox!.y + formBox!.height - 1);
+
     const scoreSwitch = page.locator('#abv3-score-step');
     await expect(scoreSwitch).toBeVisible();
     await expect(scoreSwitch).toHaveAttribute('aria-checked', 'true');

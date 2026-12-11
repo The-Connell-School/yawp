@@ -836,10 +836,12 @@ export function AssignmentBuilderV3({
               <p className="abv3-field-label-muted -mt-1 mb-1.5 text-xs">
                 what students will see
               </p>
-              <div className="abv3-input-wrap">
+              {/* The PDF button sits in its own row under the text, as a pill,
+                  so it never covers the prompt (Brian, Dec 11). */}
+              <div className="abv3-prompt-box">
                 <textarea
                   id="abv3-prompt"
-                  className="abv3-textarea"
+                  className="abv3-textarea abv3-textarea--in-box"
                   value={prompt}
                   placeholder="What should students write about?"
                   onChange={(e) => {
@@ -847,23 +849,17 @@ export function AssignmentBuilderV3({
                     markDirty();
                   }}
                 />
-                <button
-                  type="button"
-                  className="abv3-text-link"
-                  style={{
-                    position: 'absolute',
-                    right: 8,
-                    bottom: 8,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    padding: '4px 6px',
-                  }}
-                  onClick={() => extractInputRef.current?.click()}
-                >
-                  <FileUp size={14} aria-hidden />
-                  Extract from PDF
-                </button>
+                <div className="abv3-prompt-actions">
+                  <button
+                    type="button"
+                    className="abv3-pill"
+                    data-testid="extract-from-pdf"
+                    onClick={() => extractInputRef.current?.click()}
+                  >
+                    <FileUp size={13} aria-hidden />
+                    Extract from PDF
+                  </button>
+                </div>
                 <input
                   ref={extractInputRef}
                   type="file"

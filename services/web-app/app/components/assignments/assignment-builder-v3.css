@@ -823,3 +823,49 @@
     margin: 0 16px 24px;
   }
 }
+
+/* Prompt box: the textarea plus a row for the Extract from PDF pill, inside
+   one bordered box, so the pill never sits on top of the text. */
+.abv3-prompt-box {
+  border: 1px solid var(--abv3-border);
+  border-radius: var(--abv3-radius);
+  background: var(--abv3-input-bg);
+  overflow: hidden;
+}
+
+.abv3-prompt-box .abv3-textarea--in-box {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding-bottom: 10px;
+}
+
+.abv3-prompt-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 8px 8px;
+}
+
+.abv3-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--abv3-border);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--abv3-body);
+  cursor: pointer;
+}
+
+.abv3-pill:hover {
+  border-color: var(--abv3-body);
+}
+
+.abv3-pill:focus-visible {
+  outline: 2px solid var(--abv3-body);
+  outline-offset: 1px;
+}
