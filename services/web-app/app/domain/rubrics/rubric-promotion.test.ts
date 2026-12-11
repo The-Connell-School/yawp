@@ -10,7 +10,7 @@ import { POINTS_SCALE_SCORING_TYPE, RUBRIC_POINTS_SCORING_TYPE } from '../gradin
 const valid = () => ({ name: 'qa-rubric', title: 'QA rubric', scoringScale: { type: 'rubric_points', minScore: 0, maxScore: 4, step: 1 }, rubric: { categories: [{ key: 'claim', label: 'Claim', description: 'A supported claim.', weight: 1 }] } });
 const scoringTypeIssue = {
   path: '/scoringScale/type',
-  message: 'Scoring type must be one of weighted_1_5, weighted_percent, act_writing_2_12, rubric_points, points_scale.',
+  message: 'Scoring type must be one of weighted_1_5, weighted_percent, act_writing_2_12, ap_6_point, rubric_points, points_scale.',
 };
 describe('promotion rubric validation', () => {
   test('valid portable rubrics and starter definitions with known scale types retain category content', () => {
