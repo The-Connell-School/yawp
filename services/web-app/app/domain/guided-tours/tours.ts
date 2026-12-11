@@ -162,7 +162,7 @@ const TOURS: Record<TourId, PageTour> = {
       {
         target: 'dashboard-classes',
         title: 'Your class',
-        body: 'This is your class. Once your administrator approves it, students can join, and it fills in as they do.',
+        body: "This is your class. Once your administrator approves it, students can join, and you'll see them here.",
       },
       {
         target: 'dashboard-assignments',
