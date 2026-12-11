@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { SourcePacketColumn } from '~/components/source-packets/source-packet-column';
 import type { SourcePacket } from '~/domain/source-packets/source-packet';
 
@@ -14,10 +15,22 @@ export function builderSourcesPanelLabel(packet: SourcePacket) {
     : 'View the sources your students will see.';
 }
 
-export function BuilderSourcesPanel({ packet }: { packet: SourcePacket }) {
+export function BuilderSourcesPanel({
+  packet,
+  offsetTop,
+}: {
+  packet: SourcePacket;
+  /** Lines the panel up with the Prompt field on wide screens. */
+  offsetTop?: number;
+}) {
   return (
     <section
       className="abv3-sources-panel"
+      style={
+        offsetTop
+          ? ({ '--abv3-sources-offset': `${offsetTop}px` } as CSSProperties)
+          : undefined
+      }
       data-testid="builder-sources-panel"
       aria-label={builderSourcesPanelLabel(packet)}
     >

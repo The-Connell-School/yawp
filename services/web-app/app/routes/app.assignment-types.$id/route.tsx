@@ -79,6 +79,7 @@ import {
   CreateCustomApHistorySheet,
   type CustomEssayType,
 } from './ap-history/create-custom-sheet';
+import { AP_LANG_TILE_IMAGE_SRC } from '~/domain/ap-lang/dashboard-tile';
 import { AssignmentCreationSheet } from '~/components/assignments/assignment-creation-sheet';
 import { useNavigateToNewAssignmentPage } from '~/domain/free-tier/navigate-to-new-assignment-page';
 import { exitTicketSheetPropsFromPrefill } from './exit-ticket-sheet-props';
@@ -1326,6 +1327,14 @@ export default function AppAssignmentTypesIdRoute() {
     });
   }
 
+  // AP Lang essay pages share the AP Lang booklet art until a type has its
+  // own image (Brian, Dec 11).
+  const headerImageSrc = data.assignmentType.image
+    ? `/api/image/course/${data.assignmentType.image.id}`
+    : isApLangAssignmentTypeKind(data.assignmentType.kind)
+      ? AP_LANG_TILE_IMAGE_SRC
+      : null;
+
   const exitTicketCreationType = {
     id: data.assignmentType.id,
     title: data.assignmentType.title,
@@ -1571,9 +1580,9 @@ export default function AppAssignmentTypesIdRoute() {
           ) : null}
         </div>
         <div className="flex flex-col items-start gap-6 pb-6 sm:flex-row">
-          {data.assignmentType.image ? (
+          {headerImageSrc ? (
             <img
-              src={`/api/image/course/${data.assignmentType.image.id}`}
+              src={headerImageSrc}
               alt={pageHeading}
               className="h-auto w-screen min-w-[170px] max-w-[250px] rounded-lg object-cover"
             />

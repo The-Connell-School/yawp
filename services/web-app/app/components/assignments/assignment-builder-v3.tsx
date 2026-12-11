@@ -291,6 +291,30 @@ export function AssignmentBuilderV3({
   const [savedFlash, setSavedFlash] = useState(false);
 
   const classPickerRef = useRef<HTMLDivElement>(null);
+  // The sources panel lines up with the Prompt field (Brian, Dec 11).
+  const sourcesRowRef = useRef<HTMLDivElement>(null);
+  const promptFieldRef = useRef<HTMLDivElement>(null);
+  const [sourcesOffset, setSourcesOffset] = useState(0);
+  useEffect(() => {
+    if (!sourcePacket) return;
+    const row = sourcesRowRef.current;
+    const field = promptFieldRef.current;
+    if (!row || !field) return;
+    const measure = () =>
+      setSourcesOffset(
+        Math.max(
+          0,
+          Math.round(
+            field.getBoundingClientRect().top - row.getBoundingClientRect().top
+          )
+        )
+      );
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [sourcePacket]);
   const pdfInputRef = useRef<HTMLInputElement>(null);
   const extractInputRef = useRef<HTMLInputElement>(null);
 
@@ -595,7 +619,10 @@ export function AssignmentBuilderV3({
   return (
     <div className="abv3-root" data-testid="assignment-builder-v3">
       <div className="abv3-scroll">
-        <div className={cn(sourcePacket && 'abv3-with-sources')}>
+        <div
+          ref={sourcesRowRef}
+          className={cn(sourcePacket && 'abv3-with-sources')}
+        >
         <div className="abv3-inner">
           <Link
             to={breadcrumbHref}
@@ -802,7 +829,7 @@ export function AssignmentBuilderV3({
               ) : null}
             </div>
 
-            <div>
+            <div ref={promptFieldRef}>
               <label htmlFor="abv3-prompt" className="abv3-field-label">
                 Prompt
               </label>
@@ -1035,7 +1062,9 @@ export function AssignmentBuilderV3({
             </section>
           </div>
         </div>
-        {sourcePacket ? <BuilderSourcesPanel packet={sourcePacket} /> : null}
+        {sourcePacket ? (
+          <BuilderSourcesPanel packet={sourcePacket} offsetTop={sourcesOffset} />
+        ) : null}
         </div>
       </div>
 

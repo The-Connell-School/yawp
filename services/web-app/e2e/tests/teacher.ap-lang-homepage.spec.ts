@@ -60,6 +60,13 @@ test.describe.serial('AP Lang homepage', () => {
     await page.goto('/app/ap-lang');
     const home = page.getByTestId('ap-lang-homepage');
     await expect(home.getByRole('heading', { name: 'AP Lang Essay Practice', level: 1 })).toBeVisible();
+    // The tile art sits beside the description, like other homepages (Dec 11).
+    const art = home.getByTestId('ap-lang-homepage-image');
+    await expect(art).toHaveAttribute('src', '/img/ap/ap-lang-tile.webp');
+    const artBox = await art.boundingBox();
+    const titleBox = await home.getByRole('heading', { level: 1 }).boundingBox();
+    expect(titleBox!.x).toBeGreaterThan(artBox!.x + artBox!.width);
+    expect(await art.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     for (const name of ['Synthesis', 'Rhetorical Analysis', 'Argument']) {
       await expect(home.getByRole('heading', { name, level: 3, exact: true })).toBeVisible();
     }
@@ -83,7 +90,8 @@ test.describe.serial('AP Lang homepage', () => {
 
     const argument = home.getByTestId('ap-lang-library-ap_lang_argument');
     await argument.getByRole('link', { name: 'Use prompt' }).first().click();
-    await expect(page).toHaveURL(new RegExp(`/app/(assignment-types/${ids.ap_lang_argument}|assignments/new)`));
+    await expect(page).toHaveURL(new RegExp(`/app/assignments/new\\?assignmentTypeId=${ids.ap_lang_argument}`));
+    await expect(page.locator("#abv3-prompt")).not.toHaveValue("");
   });
 
   // Brian's Dec 11 review: essay pages link back to AP Lang, and the builder
@@ -103,6 +111,7 @@ test.describe.serial('AP Lang homepage', () => {
     const back = page.getByTestId('back-to-ap-lang');
     await expect(back).toHaveText(/Back to AP Lang/);
     await expect(back).toHaveAttribute('href', '/app/ap-lang');
+    await expect(page.locator('img[src="/img/ap/ap-lang-tile.webp"]')).toBeVisible();
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(
@@ -115,6 +124,10 @@ test.describe.serial('AP Lang homepage', () => {
     const formBox = await page.locator('#abv3-prompt').boundingBox();
     const panelBox = await panel.boundingBox();
     expect(panelBox!.x).toBeGreaterThan(formBox!.x + formBox!.width);
+    // ...and line up with the Prompt field (Brian, Dec 11).
+    const promptLabel = await page.locator('label[for="abv3-prompt"]').boundingBox();
+    const panelLabel = await panel.getByText('View the sources your students will see.').boundingBox();
+    expect(Math.abs(panelLabel!.y - promptLabel!.y)).toBeLessThan(6);
 
     const scoreSwitch = page.locator('#abv3-score-step');
     await expect(scoreSwitch).toBeVisible();

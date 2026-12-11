@@ -790,7 +790,8 @@
   flex: 1 1 440px;
   max-width: 560px;
   min-width: 320px;
-  margin-top: 28px;
+  /* Lined up with the Prompt field; the builder measures the offset. */
+  margin-top: var(--abv3-sources-offset, 28px);
   margin-right: 32px;
 }
 
@@ -813,6 +814,7 @@
     max-width: none;
     min-width: 0;
     margin: 0 48px 24px;
+    margin-top: 0;
   }
 }
 

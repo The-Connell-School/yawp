@@ -80,7 +80,25 @@ describe('AP Lang homepage loader', () => {
     expect(byKind.ap_lang_rhetorical_analysis).toBe(6);
     expect(byKind.ap_lang_argument).toBeGreaterThanOrEqual(10);
     const synthesis = data.library.find((s: { kind: string }) => s.kind === 'ap_lang_synthesis');
-    expect(synthesis.entries[0].href).toMatch(/^\/app\/assignment-types\/syn-1\?libraryEntry=/);
+    // Use prompt opens the assignment builder on that packet (Brian, Dec 11:
+    // it used to land on the Synthesis page instead).
+    const synHref = new URL(synthesis.entries[0].href, 'https://x.test');
+    expect(synHref.pathname).toBe('/app/assignments/new');
+    expect(synHref.searchParams.get('assignmentTypeId')).toBe('syn-1');
+    expect(synHref.searchParams.get('sourcePacketEntryId')).toBe(synthesis.entries[0].id);
+    expect(synHref.searchParams.get('title')).toBe(synthesis.entries[0].title);
+    expect(synHref.searchParams.get('prompt')).toBe(synthesis.entries[0].fullPrompt);
+    expect(synHref.searchParams.get('exitTo')).toBe('/app/ap-lang');
+    const argument = data.library.find((s: { kind: string }) => s.kind === 'ap_lang_argument');
+    const argHref = new URL(argument.entries[0].href, 'https://x.test');
+    expect(argHref.pathname).toBe('/app/assignments/new');
+    expect(argHref.searchParams.get('assignmentTypeId')).toBe('arg-1');
+    expect(argHref.searchParams.get('prompt')).toBe(argument.entries[0].fullPrompt);
+    expect(argHref.searchParams.get('sourcePacketEntryId')).toBeNull();
+    // Or write your own prompt: the builder for that essay, no prompt.
+    const ownHref = new URL(data.types[0].newHref, 'https://x.test');
+    expect(ownHref.pathname).toBe('/app/assignments/new');
+    expect(ownHref.searchParams.get('assignmentTypeId')).toBe('syn-1');
     // The card's main button goes to that essay's prompts (Brian, Dec 10).
     expect(data.types.map((t: { promptsHref: string }) => t.promptsHref)).toEqual([
       '#prompts-ap_lang_synthesis',

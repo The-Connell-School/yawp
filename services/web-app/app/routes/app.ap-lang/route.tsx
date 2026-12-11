@@ -11,12 +11,11 @@ import { Button } from '~/components/ui/button';
 import { AP_LANG_ARGUMENT_PROMPTS, apLangArgumentPromptText } from '~/domain/ap-lang/argument-prompts';
 import { sourcePacketAssignmentPrompt } from '~/domain/source-packets/source-packet';
 import { FullPromptToggle } from '~/components/prompt-library/full-prompt-toggle';
-import { libraryEntryHref } from '~/domain/ap-lang/library-entry';
+import { buildNewAssignmentPageHref } from '~/domain/free-tier/new-assignment-page-url';
 import {
   AP_LANG_ASSIGNMENT_TYPE_KINDS,
 } from '~/domain/assignment-types/ap-lang-rhetorical-analysis-and-argument-assignment-types';
 import { assignmentTypeAvailableForTeacher } from '~/domain/assignment-types/available-for-teacher.server';
-import { NEW_ASSIGNMENT_PARAM } from '~/domain/assignment-types/exit-ticket-builder-href';
 import {
   AP_LANG_PRACTICE_FLAG,
   SOURCE_PACKETS_FLAG,
@@ -25,6 +24,7 @@ import { isFeatureFlagEnabled } from '~/domain/feature-flags/feature-flags.serve
 import { sourcePacketLibraryForKind } from '~/domain/source-packets/library';
 import { requireMembership, requireUserId } from '~/utils/auth.server';
 import { prisma } from '~/utils/db.server';
+import { AP_LANG_TILE_IMAGE_SRC } from '~/domain/ap-lang/dashboard-tile';
 import { AP_LANG_ESSAYS, AP_LANG_HOW_IT_WORKS, AP_LANG_INTRO, AP_LANG_TIMED_NOTE } from './content';
 
 export type ApLangLibraryEntry = {
@@ -36,6 +36,10 @@ export type ApLangLibraryEntry = {
   fullPrompt: string;
   href: string;
 };
+
+// Opening the builder straight from here (Brian, Dec 11): the old hop through
+// the type page landed on that page instead of the builder.
+const AP_LANG_HOMEPAGE_PATH = '/app/ap-lang';
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const userId = await requireUserId(request);
@@ -77,7 +81,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
           summary: p.context,
           detail: p.task,
           fullPrompt: apLangArgumentPromptText(p),
-          href: libraryEntryHref(type.id, p.id),
+          href: buildNewAssignmentPageHref({
+            assignmentTypeId: type.id,
+            title: p.title,
+            prompt: apLangArgumentPromptText(p),
+            exitTo: AP_LANG_HOMEPAGE_PATH,
+          }),
         })),
       });
       continue;
@@ -97,7 +106,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
             ? `Passage: ${packet.sources[0].title}`
             : `${packet.sources.length} sources`,
         fullPrompt: sourcePacketAssignmentPrompt(packet),
-        href: libraryEntryHref(type.id, packet.libraryEntryId),
+        href: buildNewAssignmentPageHref({
+          assignmentTypeId: type.id,
+          title: packet.title,
+          prompt: sourcePacketAssignmentPrompt(packet),
+          sourcePacketEntryId: packet.libraryEntryId,
+          exitTo: AP_LANG_HOMEPAGE_PATH,
+        }),
       })),
     });
   }
@@ -106,7 +121,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
     types: available.map((type) => ({
       ...type,
       href: `/app/assignment-types/${type.id}`,
-      newHref: `/app/assignment-types/${type.id}?${NEW_ASSIGNMENT_PARAM}=1`,
+      newHref: buildNewAssignmentPageHref({
+        assignmentTypeId: type.id,
+        exitTo: AP_LANG_HOMEPAGE_PATH,
+      }),
       // Brian, Dec 10: teachers start from a prompt, so the card's main
       // button goes to this essay's prompts; writing your own is a link.
       promptsHref: library.some((section) => section.kind === type.kind)
@@ -133,13 +151,23 @@ export default function ApLangHomepage() {
           </Button>
         </div>
 
-        <header className="flex flex-col gap-3">
-          <h1 className="text-3xl font-bold">AP Lang Essay Practice</h1>
-          {AP_LANG_INTRO.map((paragraph) => (
-            <p key={paragraph} className="text-base leading-relaxed text-muted-foreground">
-              {paragraph}
-            </p>
-          ))}
+        {/* Tile art beside the description, like every assignment homepage
+            (Brian, Dec 11). */}
+        <header className="flex flex-col items-start gap-6 sm:flex-row">
+          <img
+            src={AP_LANG_TILE_IMAGE_SRC}
+            alt="AP Lang Essay Practice"
+            data-testid="ap-lang-homepage-image"
+            className="h-auto w-screen min-w-[170px] max-w-[250px] rounded-lg object-cover"
+          />
+          <div className="flex flex-col gap-3">
+            <h1 className="text-3xl font-bold">AP Lang Essay Practice</h1>
+            {AP_LANG_INTRO.map((paragraph) => (
+              <p key={paragraph} className="text-base leading-relaxed text-muted-foreground">
+                {paragraph}
+              </p>
+            ))}
+          </div>
         </header>
 
         <section className="flex flex-col gap-3" aria-labelledby="ap-lang-essays">
