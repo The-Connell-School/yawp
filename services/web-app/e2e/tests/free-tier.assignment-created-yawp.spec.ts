@@ -2,6 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createE2EPrismaClient } from '../prisma-client';
+import { setFeatureFlag } from '../feature-flags';
+import { YAWP_ON_ASSIGNMENT_CREATE_FLAG } from '../../app/domain/feature-flags/feature-flags';
 import { submitUnifiedLogin } from '../helpers/unified-login';
 import {
   expectNewAssignmentBuilderPage,
@@ -11,7 +13,8 @@ import {
 /**
  * Brian (Nov 30): the Yawp! celebration (confetti, the logo rising, and his
  * "Yaaawp!") plays every time a free-tier teacher creates an assignment, not
- * only the first one. Paid teachers don't get it.
+ * only the first one. Brian (Dec 11): school (paid) teachers get it too, where
+ * the yawp-on-assignment-create flag is on for their school.
  */
 const db = createE2EPrismaClient();
 const orgId = 'preview-free-classroom';
@@ -25,10 +28,10 @@ let originalUsage: {
 }[] = [];
 const createdTitles: string[] = [];
 
-async function login(page: Page, email: string) {
+async function login(page: Page, email: string, password = 'yawp-dev') {
   await page.goto('/auth/login');
   await page.waitForLoadState('networkidle');
-  await submitUnifiedLogin(page, email, 'yawp-dev');
+  await submitUnifiedLogin(page, email, password);
   await page.waitForURL('**/app**');
 }
 
@@ -94,6 +97,7 @@ test.afterAll(async () => {
       await tx.freeClassroomAssignmentKindUsage.createMany({ data: originalUsage });
     });
   } finally {
+    await setFeatureFlag(YAWP_ON_ASSIGNMENT_CREATE_FLAG, false);
     await db.$disconnect();
   }
 });
@@ -135,24 +139,40 @@ test.describe.serial('Yawp! celebration on assignment create', () => {
     expect(await db.assignment.count({ where: { title } })).toBe(1);
   });
 
-  test('paid teacher: no celebration', async ({ page }) => {
-    await listenForYawp(page);
-    await login(page, 'dev.teacher@yawp.local');
+  async function createAsPaidTeacher(page: Page, label: string) {
+    // The school teacher the e2e seed always creates.
+    await login(page, 'teacher.e2e@yawp.test', 'teacher-e2e-password');
     const paidClass = await db.class.findFirstOrThrow({
       where: {
         isArchived: false,
-        teachers: { some: { user: { email: 'dev.teacher@yawp.local' } } },
+        teachers: { some: { user: { email: 'teacher.e2e@yawp.test' } } },
       },
       select: { id: true },
     });
     await page.goto(`/app/assignments/new?classId=${paidClass.id}`);
     await expect(page.getByTestId('assignment-builder-v3')).toBeVisible();
-    const title = `Yawp celebration paid ${Date.now()}`;
+    const title = `Yawp celebration paid ${label} ${Date.now()}`;
     createdTitles.push(title);
     await page.locator('#abv3-title').fill(title);
     await page.locator('#abv3-prompt').fill('A paid-school prompt.');
     await page.getByRole('button', { name: 'Create assignment' }).click();
+    return title;
+  }
+
+  test('paid teacher, flag off: no celebration', async ({ page }) => {
+    await setFeatureFlag(YAWP_ON_ASSIGNMENT_CREATE_FLAG, false);
+    await listenForYawp(page);
+    await createAsPaidTeacher(page, 'off');
     await expect(page).not.toHaveURL(/\/app\/assignments\/new(?:\?|$)/, { timeout: 20_000 });
     await expect(page.getByTestId('assignment-created-yawp')).toHaveCount(0);
+  });
+
+  test('paid teacher, flag on: creating on the new assignment page celebrates', async ({ page }) => {
+    await setFeatureFlag(YAWP_ON_ASSIGNMENT_CREATE_FLAG, true);
+    await listenForYawp(page);
+    await page.setViewportSize({ width: 1280, height: 860 });
+    const title = await createAsPaidTeacher(page, 'on');
+    await expectCelebration(page, '3-paid-teacher-create');
+    expect(await db.assignment.count({ where: { title } })).toBe(1);
   });
 });

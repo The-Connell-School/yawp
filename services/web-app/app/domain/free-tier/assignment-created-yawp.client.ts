@@ -1,6 +1,7 @@
 /**
  * The Yawp! celebration (confetti, the logo, Brian's "Yaaawp!") when a
- * free-tier teacher creates an assignment. Whatever creates the assignment
+ * teacher creates an assignment (free tier, or a school with the
+ * yawp-on-assignment-create flag on). Whatever creates the assignment
  * (the new assignment page, the creation sheet on a type's page or a class)
  * calls `celebrateAssignmentCreated`; the app shell listens and draws it, so
  * it keeps playing when the page changes right after the create.

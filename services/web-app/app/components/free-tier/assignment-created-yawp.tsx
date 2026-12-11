@@ -1,5 +1,6 @@
 /**
- * Draws the Yawp! celebration each time a free-tier teacher creates an
+ * Draws the Yawp! celebration each time a teacher who has it (free tier, or a
+ * school with yawp-on-assignment-create on) creates an
  * assignment. It lives in the app shell, outside the page, so the confetti
  * keeps flying while the builder hands off to the next page.
  */
@@ -30,7 +31,7 @@ export function AssignmentCreatedYawp() {
   );
 }
 
-/** True for a free-tier teacher, who gets the celebration (set by the app shell). */
+/** True for a teacher who gets the celebration: free tier, or a school with the flag on (set by the app shell). */
 export function useYawpOnAssignmentCreate() {
   return Boolean(
     useRouteLoaderData<{ yawpOnAssignmentCreate?: boolean }>('routes/app')
