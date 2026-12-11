@@ -103,7 +103,7 @@ export const AP_LANG_SYNTHESIS_STEPS = [
 Source A: What does this source say about the issue? Where do you stand on it? Agree, complicate, or push back?
 Source B: What does this source say about the issue? Where do you stand on it? Agree, complicate, or push back?
 
-Do this for all 6 sources. Don't pick your side yet. The best essays come from students who argued with the sources first.
+Do this for all 6 sources. Don't pick your side yet. The best essays come from students who engaged/argued with the sources first.
 
 When you have a line for each source, hit "Give me feedback" below. If you're stuck, ask a question using the chat.`,
     tutorInstructions: `STEP: READ THE SOURCES. REGISTER MODE: DRAFTING. Messy notes are welcome here.
