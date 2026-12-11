@@ -172,7 +172,7 @@ const TOURS: Record<TourId, PageTour> = {
       {
         target: 'teaching-access-banner',
         title: 'Waiting for approval',
-        body: 'This shows where your request stands. After approval, you can add students, create assignments, and grade their work here.',
+        body: 'This shows where your request stands. After approval, you can add students, create assignments, and grade their work in Yawp!',
       },
       {
         target: 'app-nav',
