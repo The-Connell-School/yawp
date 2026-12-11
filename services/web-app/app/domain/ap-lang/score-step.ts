@@ -1,3 +1,5 @@
+import { isApLangAssignmentTypeKind } from '~/domain/assignment-types/ap-lang-rhetorical-analysis-and-argument-assignment-types';
+
 /**
  * The final "Score my Essay" step on each AP Lang type (Brian, Dec 11, 2026).
  * Teachers can turn it off per assignment; it is on by default. The ids are
@@ -17,6 +19,17 @@ export function isHiddenScoreStep(
   scoreStepEnabled: boolean | null | undefined
 ): boolean {
   return scoreStepEnabled === false && AP_LANG_SCORE_STEP_MODULE_IDS.has(moduleId);
+}
+
+/** The builder offers the toggle when creating an AP Lang assignment. */
+export function showsScoreStepToggle({
+  kind,
+  isEdit,
+}: {
+  kind: string | null | undefined;
+  isEdit: boolean;
+}): boolean {
+  return !isEdit && isApLangAssignmentTypeKind(kind);
 }
 
 /** Reads the toggle from a create form. Missing means on. */

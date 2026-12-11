@@ -1,5 +1,4 @@
 import { useFreeAccountUsage } from '~/components/free-account-usage';
-import { isApLangAssignmentTypeKind } from '~/domain/assignment-types/ap-lang-rhetorical-analysis-and-argument-assignment-types';
 import {
   CALENDAR_DATE_MAX,
   CALENDAR_DATE_MIN,
@@ -895,7 +894,6 @@ export function AssignmentCreationSheetContent({
   );
   const [postAt, setPostAt] = useState<string>('');
   const [dueAt, setDueAt] = useState<string>('');
-  const [scoreStepEnabled, setScoreStepEnabled] = useState(true);
   const [tutorEnabled, setTutorEnabled] = useState(() =>
     initialTutorEnabledFor({
       isEditing: Boolean(editingAssignment),
@@ -1155,8 +1153,6 @@ export function AssignmentCreationSheetContent({
   const selectedAssignmentType = assignmentTypes.find(
     (type) => type.id === assignmentTypeId
   );
-  const showScoreStepToggle =
-    !isEditing && isApLangAssignmentTypeKind(selectedAssignmentType?.kind);
   const usesDailyPagesEngagementRubric =
     assignmentTypeUsesDailyPagesEngagementRubric({
       kind: selectedAssignmentType?.kind,
@@ -2373,32 +2369,6 @@ export function AssignmentCreationSheetContent({
               </div>
             ) : null}
           </div>
-
-          {/* AP Lang: the final Score my Essay step can be turned off (Brian,
-            Dec 11). On by default; set at creation like the tutor. */}
-          {showScoreStepToggle ? (
-            <div className="pt-6">
-              <BooleanFormValue name="scoreStepEnabled" value={scoreStepEnabled} />
-              <div className="flex items-center gap-2.5">
-                <Checkbox
-                  id="assignment-create-score-step"
-                  checked={scoreStepEnabled}
-                  onCheckedChange={(checked) => setScoreStepEnabled(checked === true)}
-                  disabled={isSaving}
-                  className="size-4 shrink-0"
-                />
-                <Label
-                  htmlFor="assignment-create-score-step"
-                  className="cursor-pointer font-normal leading-none"
-                >
-                  Score my Essay step
-                </Label>
-              </div>
-              <p className="mt-1 pl-[calc(1rem+0.625rem)] text-sm text-muted-foreground">
-                On by default. Before they submit, students can see how their essay would score on the AP 6-point rubric. Turn it off if you'd rather they not see a score before you grade.
-              </p>
-            </div>
-          ) : null}
 
           {/* Grammar and syntax grading is no longer offered here: the rubric
             decides (Brian, 11/23). Assignments that already turned it off keep

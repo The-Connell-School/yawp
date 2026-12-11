@@ -1,4 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BuilderSourcesPanel } from '~/components/source-packets/builder-sources-panel';
+import {
+  SCORE_STEP_ENABLED_FIELD,
+  showsScoreStepToggle,
+} from '~/domain/ap-lang/score-step';
+import type { SourcePacket } from '~/domain/source-packets/source-packet';
 import {
   CALENDAR_DATE_MAX,
   CALENDAR_DATE_MIN,
@@ -119,6 +125,8 @@ export type AssignmentBuilderV3Props = {
   apHistoryLibraryEntryId?: string | null;
   /** A library source packet to copy onto the new assignment (flagged server-side). */
   sourcePacketEntryId?: string | null;
+  /** That packet, shown read-only beside the form (Brian, Dec 11). */
+  sourcePacket?: SourcePacket | null;
 };
 
 function strictnessHelper(level: GradingAssistantStrictnessLevel) {
@@ -196,6 +204,7 @@ export function AssignmentBuilderV3({
   exitTicketBuilderEnabled = false,
   apHistoryLibraryEntryId = null,
   sourcePacketEntryId = null,
+  sourcePacket = null,
 }: AssignmentBuilderV3Props) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -270,6 +279,8 @@ export function AssignmentBuilderV3({
   const [tutorEnabled, setTutorEnabled] = useState(
     editing?.tutorEnabled ?? true
   );
+  // AP Lang: the final Score my Essay step, on by default (Brian, Dec 11).
+  const [scoreStepEnabled, setScoreStepEnabled] = useState(true);
   const [groupProjectEnabled, setGroupProjectEnabled] = useState(
     editing?.collaborationEnabled ?? false
   );
@@ -467,6 +478,9 @@ export function AssignmentBuilderV3({
     }
     fd.set('gradingAssistantStrictnessLevel', strictness);
     fd.set('tutorEnabled', tutorEnabled ? 'true' : 'false');
+    if (showsScoreStepToggle({ kind: selectedType?.kind, isEdit })) {
+      fd.set(SCORE_STEP_ENABLED_FIELD, scoreStepEnabled ? 'true' : 'false');
+    }
     // Grammar and syntax grading is no longer a builder option: the rubric
     // decides (Brian, 11/23). Nothing is sent, so the server records null.
     const collaborationEnabled = groupProjectEnabled;
@@ -581,6 +595,7 @@ export function AssignmentBuilderV3({
   return (
     <div className="abv3-root" data-testid="assignment-builder-v3">
       <div className="abv3-scroll">
+        <div className={cn(sourcePacket && 'abv3-with-sources')}>
         <div className="abv3-inner">
           <Link
             to={breadcrumbHref}
@@ -992,6 +1007,18 @@ export function AssignmentBuilderV3({
                   markDirty();
                 }}
               />
+              {showsScoreStepToggle({ kind: selectedType?.kind, isEdit }) ? (
+                <Abv3Switch
+                  id="abv3-score-step"
+                  label="Score my Essay step"
+                  description="On by default. Before they submit, students can see how their essay would score on the AP 6-point rubric. Turn it off if you'd rather they not see a score before you grade."
+                  checked={scoreStepEnabled}
+                  onChange={(v) => {
+                    setScoreStepEnabled(v);
+                    markDirty();
+                  }}
+                />
+              ) : null}
               {showGroupProjectToggle ? (
                 <Abv3Switch
                   id="abv3-group-project"
@@ -1007,6 +1034,8 @@ export function AssignmentBuilderV3({
               ) : null}
             </section>
           </div>
+        </div>
+        {sourcePacket ? <BuilderSourcesPanel packet={sourcePacket} /> : null}
         </div>
       </div>
 

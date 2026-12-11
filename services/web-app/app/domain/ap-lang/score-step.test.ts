@@ -3,6 +3,7 @@ import {
   AP_LANG_SCORE_STEP_MODULE_IDS,
   isHiddenScoreStep,
   parseScoreStepEnabled,
+  showsScoreStepToggle,
   withoutHiddenScoreStep,
 } from './score-step';
 
@@ -37,5 +38,18 @@ describe('AP Lang Score my Essay toggle', () => {
     ).toEqual(['caplangargmod000000000006']);
     expect(withoutHiddenScoreStep(cms, true)).toBe(cms);
     expect(withoutHiddenScoreStep(null, false)).toBeNull();
+  });
+});
+
+describe('showsScoreStepToggle', () => {
+  test('shown when creating an AP Lang assignment', () => {
+    expect(showsScoreStepToggle({ kind: 'ap_lang_synthesis', isEdit: false })).toBe(true);
+    expect(showsScoreStepToggle({ kind: 'ap_lang_rhetorical_analysis', isEdit: false })).toBe(true);
+    expect(showsScoreStepToggle({ kind: 'ap_lang_argument', isEdit: false })).toBe(true);
+  });
+  test('not shown for other types, or when editing', () => {
+    expect(showsScoreStepToggle({ kind: 'act_writing', isEdit: false })).toBe(false);
+    expect(showsScoreStepToggle({ kind: null, isEdit: false })).toBe(false);
+    expect(showsScoreStepToggle({ kind: 'ap_lang_synthesis', isEdit: true })).toBe(false);
   });
 });

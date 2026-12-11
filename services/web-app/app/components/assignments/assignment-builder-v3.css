@@ -769,3 +769,55 @@
   color: var(--abv3-muted);
   opacity: 0.7;
 }
+
+/* A library source packet sits to the RIGHT of the form (Brian, Dec 10 rule:
+   sources always on the right; Dec 11: "View the sources your students will
+   see."). Stacks under the form on narrow screens. */
+.abv3-with-sources {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.abv3-with-sources > .abv3-inner {
+  flex: 0 1 672px;
+  min-width: 0;
+}
+
+.abv3-sources-panel {
+  position: sticky;
+  top: 28px;
+  flex: 1 1 440px;
+  max-width: 560px;
+  min-width: 320px;
+  margin-top: 28px;
+  margin-right: 32px;
+}
+
+.abv3-sources-panel-box {
+  height: min(640px, calc(100vh - var(--abv3-footer-h) - 140px));
+  overflow: hidden;
+  border: 1px solid var(--abv3-shell-border);
+  border-radius: 10px;
+  background: #fff;
+}
+
+@media (max-width: 1023px) {
+  .abv3-with-sources {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .abv3-sources-panel {
+    position: static;
+    max-width: none;
+    min-width: 0;
+    margin: 0 48px 24px;
+  }
+}
+
+@media (max-width: 639px) {
+  .abv3-sources-panel {
+    margin: 0 16px 24px;
+  }
+}
