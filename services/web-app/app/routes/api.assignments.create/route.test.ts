@@ -1528,6 +1528,33 @@ describe('api.assignments.create', () => {
       }
     );
 
+    test('AP Lang: Score my Essay is on unless the teacher turns it off', async () => {
+      mockAssignmentTypeAvailable({ kind: 'ap_lang_argument' });
+      await action({
+        request: requestFor({
+          intent: 'create-assignment',
+          assignmentTypeId: 'at-1',
+          classIds: ['class-1', 'class-2'],
+          prompt: 'Prompt.',
+        }),
+        params: {},
+      } as any);
+      expect(createAssignmentDeployedToClasses.mock.calls[0][0].data.scoreStepEnabled).toBe(true);
+
+      mockAssignmentTypeAvailable({ kind: 'ap_lang_argument' });
+      await action({
+        request: requestFor({
+          intent: 'create-assignment',
+          assignmentTypeId: 'at-1',
+          classIds: ['class-1', 'class-2'],
+          prompt: 'Prompt.',
+          scoreStepEnabled: 'false',
+        }),
+        params: {},
+      } as any);
+      expect(createAssignmentDeployedToClasses.mock.calls[1][0].data.scoreStepEnabled).toBe(false);
+    });
+
     test('with the flag off, a posted packet is ignored and nothing new is stored', async () => {
       sourcePacketsFlag(false);
       const response = await action({

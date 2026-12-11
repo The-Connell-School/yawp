@@ -1,4 +1,5 @@
 import { invariant } from '@epic-web/invariant';
+import { isHiddenScoreStep } from '~/domain/ap-lang/score-step';
 import { isExitTicketAssignmentType } from '~/domain/assignment-types/exit-ticket';
 import {
   type LoaderFunctionArgs,
@@ -302,6 +303,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
           apHistorySnapshot: true,
           sourcePacket: true,
           tutorEnabled: true,
+          scoreStepEnabled: true,
           assignmentType: { select: { systemKey: true, kind: true } },
         },
       },
@@ -465,9 +467,30 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       moduleSessionsByModuleId.set(session.assignmentModuleId, session);
     }
   }
-  const orderedModuleSessions = Array.from(
-    moduleSessionsByModuleId.values()
-  ).filter((session) => session.assignmentModule.deletedAt == null);
+  // AP Lang: a teacher can turn off the final Score my Essay step (Dec 11).
+  // Its session stays in the database; students just never see the step.
+  const scoreStepEnabled = doc.assignment?.scoreStepEnabled;
+  const orderedModuleSessions = Array.from(moduleSessionsByModuleId.values())
+    .filter((session) => session.assignmentModule.deletedAt == null)
+    .filter(
+      (session) => !isHiddenScoreStep(session.assignmentModuleId, scoreStepEnabled)
+    )
+    .map((session) => {
+      const type = session.assignmentModule.assignmentType;
+      if (!type || scoreStepEnabled !== false) return session;
+      return {
+        ...session,
+        assignmentModule: {
+          ...session.assignmentModule,
+          assignmentType: {
+            ...type,
+            assignmentModules: type.assignmentModules.filter(
+              (m) => !isHiddenScoreStep(m.id, scoreStepEnabled)
+            ),
+          },
+        },
+      };
+    });
 
   const { currentCms, currentCmsIdx } = resolveCurrentAssignmentModuleSession(
     orderedModuleSessions,

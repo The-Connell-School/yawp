@@ -10,6 +10,7 @@ import {
 } from '~/domain/ap-history/library.server';
 import { AP_HISTORY_ASSIGNMENT_TYPE_KEY } from '~/domain/ap-history/schema';
 import { isApLangAssignmentTypeKind } from '~/domain/assignment-types/ap-lang-rhetorical-analysis-and-argument-assignment-types';
+import { parseScoreStepEnabled } from '~/domain/ap-lang/score-step';
 import { SOURCE_PACKETS_FLAG } from '~/domain/feature-flags/feature-flags';
 import { isFeatureFlagEnabled } from '~/domain/feature-flags/feature-flags.server';
 import { resolveSourcePacketForNewAssignment } from '~/domain/source-packets/library';
@@ -549,6 +550,10 @@ export async function action({ request }: ActionFunctionArgs) {
         ...promptAttachmentData,
         ...(exitTicketConfigJson ? { exitTicketConfigJson } : {}),
         ...sourcePacketData,
+        // Only AP Lang has a Score my Essay step to turn off (Brian, Dec 11).
+        ...(isApLangAssignmentTypeKind(assignmentType.kind)
+          ? { scoreStepEnabled: parseScoreStepEnabled(formData) }
+          : {}),
         ...(gradingIntent?.success
           ? {
               submitForGrade: gradingIntent.data.submitForGrade,

@@ -145,3 +145,21 @@ test('the three AP Lang ids, kinds, and id prefixes never collide', () => {
   expect(new Set(kinds).size).toBe(3);
   expect(new Set(ids).size).toBe(ids.length);
 });
+
+describe('Score my Essay module ids the web app hides when a teacher turns the step off', () => {
+  test('match the last seeded step of each AP Lang type', async () => {
+    const { AP_LANG_SCORE_STEP_MODULE_IDS } = await import(
+      '../../../services/web-app/app/domain/ap-lang/score-step'
+    );
+    const { AP_LANG_SYNTHESIS_STEP_ROWS } = await import('./ap-lang-synthesis-assignment-type-data');
+    const lastIds = [
+      AP_LANG_SYNTHESIS_STEP_ROWS.at(-1)!.module,
+      (AP_LANG_RHETORICAL_ANALYSIS_SEED.stepRows as any[]).at(-1).module,
+      (AP_LANG_ARGUMENT_SEED.stepRows as any[]).at(-1).module,
+    ];
+    for (const m of lastIds) {
+      expect(m.title).toBe('Score my Essay');
+      expect(AP_LANG_SCORE_STEP_MODULE_IDS.has(m.id)).toBe(true);
+    }
+  });
+});

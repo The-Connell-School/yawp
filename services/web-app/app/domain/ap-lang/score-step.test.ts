@@ -1,0 +1,41 @@
+import { describe, expect, test } from 'bun:test';
+import {
+  AP_LANG_SCORE_STEP_MODULE_IDS,
+  isHiddenScoreStep,
+  parseScoreStepEnabled,
+  withoutHiddenScoreStep,
+} from './score-step';
+
+describe('AP Lang Score my Essay toggle', () => {
+  test('hides only the score step, and only when the teacher turned it off', () => {
+    for (const id of AP_LANG_SCORE_STEP_MODULE_IDS) {
+      expect(isHiddenScoreStep(id, false)).toBe(true);
+      expect(isHiddenScoreStep(id, true)).toBe(false);
+      expect(isHiddenScoreStep(id, null)).toBe(false);
+    }
+    expect(isHiddenScoreStep('caplangsynmod000000000006', false)).toBe(false);
+  });
+
+  test('a form without the field leaves the step on', () => {
+    expect(parseScoreStepEnabled(new FormData())).toBe(true);
+    const off = new FormData();
+    off.set('scoreStepEnabled', 'false');
+    expect(parseScoreStepEnabled(off)).toBe(false);
+  });
+
+  test('drops the hidden step from a session step list only when turned off', () => {
+    const cms = {
+      id: 'cms-1',
+      assignmentModule: {
+        assignmentType: {
+          assignmentModules: [{ id: 'caplangargmod000000000006' }, { id: 'caplangargmod000000000007' }],
+        },
+      },
+    };
+    expect(
+      withoutHiddenScoreStep(cms, false).assignmentModule.assignmentType.assignmentModules.map((m) => m.id)
+    ).toEqual(['caplangargmod000000000006']);
+    expect(withoutHiddenScoreStep(cms, true)).toBe(cms);
+    expect(withoutHiddenScoreStep(null, false)).toBeNull();
+  });
+});

@@ -553,6 +553,10 @@ model Assignment {
   /// column only records what the prompt was built from. Null on every
   /// assignment that is not an exit ticket.
   exitTicketConfigJson            Json?
+  /// The teacher's per-assignment toggle for the final "Score my Essay" step
+  /// on the AP Lang types (Brian, Dec 11, 2026). On by default. False hides
+  /// that step from students' documents. Ignored by every other type.
+  scoreStepEnabled                Boolean           @default(true)
   classAssignments                ClassAssignment[]
   documents                       Document[]
 
