@@ -86,6 +86,41 @@ test.describe.serial('AP Lang homepage', () => {
     await expect(page).toHaveURL(new RegExp(`/app/(assignment-types/${ids.ap_lang_argument}|assignments/new)`));
   });
 
+  // Brian's Dec 11 review: essay pages link back to AP Lang, and the builder
+  // shows the picked sources to the right of the form with the Score my Essay
+  // switch on by default.
+  test('essay page links back to AP Lang; the builder shows the sources and the Score my Essay switch', async ({
+    page,
+    e2eContext,
+    signIn,
+  }) => {
+    const ids = await ensureApLangTypes(e2eContext.organizationId);
+    await setFeatureFlag('ap_lang_practice', true);
+    await setFeatureFlag('source_packets', true);
+    await signIn(e2eContext.teacherEmail, 'teacher-e2e-password');
+
+    await page.goto(`/app/assignment-types/${ids.ap_lang_synthesis}`);
+    const back = page.getByTestId('back-to-ap-lang');
+    await expect(back).toHaveText(/Back to AP Lang/);
+    await expect(back).toHaveAttribute('href', '/app/ap-lang');
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(
+      `/app/assignments/new?assignmentTypeId=${ids.ap_lang_synthesis}&sourcePacketEntryId=ap-lang-synthesis-outdoor-lighting`
+    );
+    const panel = page.getByTestId('builder-sources-panel');
+    await expect(panel).toContainText('View the sources your students will see.');
+    await expect(panel.getByTestId('source-packet-column')).toBeVisible();
+    // The sources sit to the right of the form.
+    const formBox = await page.locator('#abv3-prompt').boundingBox();
+    const panelBox = await panel.boundingBox();
+    expect(panelBox!.x).toBeGreaterThan(formBox!.x + formBox!.width);
+
+    const scoreSwitch = page.locator('#abv3-score-step');
+    await expect(scoreSwitch).toBeVisible();
+    await expect(scoreSwitch).toHaveAttribute('aria-checked', 'true');
+  });
+
   test('flag off: the homepage sends teachers to the dashboard', async ({ page, e2eContext, signIn }) => {
     await ensureApLangTypes(e2eContext.organizationId);
     await setFeatureFlag('ap_lang_practice', false);

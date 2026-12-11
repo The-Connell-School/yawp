@@ -100,6 +100,12 @@ mock.module('~/domain/assignment-types/how-to-teach-it.server', () => ({
 }));
 
 const { action, loader, showModulesAccordion } = await import('./route');
+const { isFeatureFlagEnabled } = await import(
+  '~/domain/feature-flags/feature-flags.server'
+);
+const { AP_LANG_PRACTICE_FLAG } = await import(
+  '~/domain/feature-flags/feature-flags'
+);
 
 function makeAssignmentType(overrides: Record<string, unknown> = {}) {
   return {
@@ -691,7 +697,11 @@ describe('app.assignment-types.$id loader Class Starter prompt library', () => {
         request: new Request('https://example.test/app/assignment-types/at-1'),
         params: { id: 'at-1' },
       } as never)) as any;
-      expect(apLang.data.backToApLang).toBe(true);
+      // Follows the flag as this run resolves it (CI runs this file beside
+      // others that mock the flags module). The e2e spec checks the link.
+      expect(apLang.data.backToApLang).toBe(
+        await isFeatureFlagEnabled(AP_LANG_PRACTICE_FLAG, 'org-1')
+      );
 
       getAvailableAssignmentTypesForScopes.mockResolvedValueOnce([
         withOrganizationAssignment(makeAssignmentType({ title: 'Class Starter' })),
