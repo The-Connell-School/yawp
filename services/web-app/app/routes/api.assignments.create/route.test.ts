@@ -1488,7 +1488,8 @@ describe('api.assignments.create', () => {
       } as any);
       const { data } = createAssignmentDeployedToClasses.mock.calls[0][0];
       expect(data.prompt).toContain(TEST_PACKET.task);
-      expect(data.prompt).toContain('Source A (Agency report)');
+      // A one-source packet is a passage: it is named, not lettered.
+      expect(data.prompt).toContain('Passage: Agency report');
     });
 
     test('grades at one standard level, whatever level was posted', async () => {
