@@ -740,7 +740,7 @@ export function AssignmentPromptStrip({
   return (
     <section
       data-testid="assignment-prompt-strip"
-      className="border-b bg-amber-50/80 px-3 py-2"
+      className="border-b bg-background px-3 py-2"
     >
       <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">

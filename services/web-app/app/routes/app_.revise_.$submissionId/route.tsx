@@ -265,7 +265,7 @@ function RevisionAssignmentPrompt({
 
   return (
     <div
-      className="shrink-0 border-b bg-amber-50"
+      className="shrink-0 border-b bg-background"
       data-testid="revision-assignment-prompt"
     >
       <button
