@@ -48,7 +48,12 @@ import {
 } from '~/utils/assignment-type-access.server';
 import { loadAssignmentCreationQuotasForTypes } from '~/utils/assignment-quota.server';
 import { resolveAssignmentTypeGradingConfig } from '~/domain/assignment-types/assignment-type-grading-config.server';
-import { THESIS_ESSAY_DECKS_FLAG } from '~/domain/feature-flags/feature-flags';
+import {
+  SOURCE_PACKETS_FLAG,
+  THESIS_ESSAY_DECKS_FLAG,
+} from '~/domain/feature-flags/feature-flags';
+import { sourcePacketLibraryForKind } from '~/domain/source-packets/library';
+import { sourcePacketAssignmentPrompt } from '~/domain/source-packets/source-packet';
 import { isFeatureFlagEnabled } from '~/domain/feature-flags/feature-flags.server';
 import { ThesisDeckLinks } from '~/components/thesis-essay-decks/thesis-deck-links';
 import {
@@ -74,6 +79,7 @@ import {
   CreateCustomApHistorySheet,
   type CustomEssayType,
 } from './ap-history/create-custom-sheet';
+import { AP_LANG_TILE_IMAGE_SRC } from '~/domain/ap-lang/dashboard-tile';
 import { AssignmentCreationSheet } from '~/components/assignments/assignment-creation-sheet';
 import { useNavigateToNewAssignmentPage } from '~/domain/free-tier/navigate-to-new-assignment-page';
 import { exitTicketSheetPropsFromPrefill } from './exit-ticket-sheet-props';
@@ -81,6 +87,18 @@ import { DailyPagesPromptGenerator } from './prompts-library/daily-pages-prompt-
 import { ShortFormPromptGenerator } from './short-form-prompts-library/short-form-prompt-generator';
 import { ExitTicketPromptGenerator } from './exit-ticket-prompt-generator/exit-ticket-prompt-generator';
 import { ActPromptsLibrary } from './act-prompts-library/act-prompts-library';
+import { ApLangArgumentLibrary } from './ap-lang-argument-library/ap-lang-argument-library';
+import { AP_LANG_ARGUMENT_PROMPTS } from '~/domain/ap-lang/argument-prompts';
+import {
+  LIBRARY_ENTRY_PARAM,
+  libraryEntrySelection,
+} from '~/domain/ap-lang/library-entry';
+import {
+  AP_LANG_ARGUMENT_ASSIGNMENT_TYPE_KIND,
+  isApLangAssignmentTypeKind,
+} from '~/domain/assignment-types/ap-lang-rhetorical-analysis-and-argument-assignment-types';
+import { AP_LANG_PRACTICE_FLAG } from '~/domain/feature-flags/feature-flags';
+import { SourcePacketLibrary } from './source-packet-library/source-packet-library';
 import type { ActPrompt } from './act-prompts-library/data';
 import actPromptsRaw from './act-prompts-library/prompts.json';
 import { ACT_WRITING_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/act-writing-assignment-type';
@@ -742,6 +760,24 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     isTeacher && assignmentType.kind === ACT_WRITING_ASSIGNMENT_TYPE_KIND
       ? { prompts: ALL_ACT_PROMPTS }
       : null;
+  // AP Lang Argument has no sources: exam-style prompts only (Dec 10).
+  const apLangArgumentLibrary =
+    isTeacher && assignmentType.kind === AP_LANG_ARGUMENT_ASSIGNMENT_TYPE_KIND
+      ? { prompts: AP_LANG_ARGUMENT_PROMPTS }
+      : null;
+  // AP Lang essay pages go back to the AP Lang homepage (Brian, Dec 11).
+  const backToApLang =
+    isApLangAssignmentTypeKind(assignmentType.kind) &&
+    (await isFeatureFlagEnabled(AP_LANG_PRACTICE_FLAG, profile.organization.id));
+  // Types with sources (AP Lang Synthesis first): we keep the packets; teachers
+  // pick one and it is copied onto the assignment. Behind source_packets.
+  const sourcePacketsForKind = sourcePacketLibraryForKind(assignmentType.kind);
+  const sourcePacketLibrary =
+    isTeacher &&
+    sourcePacketsForKind.length > 0 &&
+    (await isFeatureFlagEnabled(SOURCE_PACKETS_FLAG, profile.organization.id))
+      ? { packets: sourcePacketsForKind }
+      : null;
   let apHistoryLibrary = null;
   if (isApHistory) {
     if (profile.role === 'TEACHER' && assignmentEnabledTeacherClasses.length > 0) {
@@ -832,6 +868,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     shortFormPromptLibrary,
     thesisPromptLibrary,
     actPromptLibrary,
+    apLangArgumentLibrary,
+    backToApLang,
+    sourcePacketLibrary,
     thesisDecks,
     apHistoryLibrary,
     // Teacher-facing guidance, so it follows the same role gate the other
@@ -1118,6 +1157,29 @@ export default function AppAssignmentTypesIdRoute() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openNewAssignment, setSearchParams, creationLocked]);
 
+  // The AP Lang homepage sends `?libraryEntry=<id>`: open the creation sheet
+  // on that packet or prompt once, then drop the param (Dec 10).
+  const incomingLibraryEntry = searchParams.get(LIBRARY_ENTRY_PARAM);
+  useEffect(() => {
+    if (!incomingLibraryEntry) return;
+    const selection = libraryEntrySelection(incomingLibraryEntry, {
+      packets: data.sourcePacketLibrary?.packets,
+      argumentPrompts: data.apLangArgumentLibrary?.prompts,
+    });
+    if (selection && !creationLocked) {
+      beginAssignmentCreation(selection);
+    }
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete(LIBRARY_ENTRY_PARAM);
+        return next;
+      },
+      { replace: true, preventScrollReset: true }
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incomingLibraryEntry, setSearchParams, creationLocked]);
+
   // The Teacher's Lounge sends a teacher here to reuse another teacher's
   // shared assignment. Same door as the planner's: open the sheet on the
   // prompt once, then drop the param.
@@ -1219,6 +1281,7 @@ export default function AppAssignmentTypesIdRoute() {
     prompt?: string;
     title?: string;
     apHistoryLibraryEntryId?: string;
+    sourcePacketEntryId?: string;
     classId?: string;
   }) {
     if (creationLocked) return;
@@ -1228,6 +1291,7 @@ export default function AppAssignmentTypesIdRoute() {
       prompt: input?.prompt,
       title: input?.title,
       apHistoryLibraryEntryId: input?.apHistoryLibraryEntryId,
+      sourcePacketEntryId: input?.sourcePacketEntryId,
     });
   }
 
@@ -1245,6 +1309,7 @@ export default function AppAssignmentTypesIdRoute() {
     prompt?: string;
     title?: string;
     apHistoryLibraryEntryId?: string;
+    sourcePacketEntryId?: string;
     plannedExitTicket?: ExitTicketPrefill | null;
   }) {
     if (isExitTicketType) {
@@ -1258,8 +1323,17 @@ export default function AppAssignmentTypesIdRoute() {
       prompt: input?.prompt,
       title: input?.title,
       apHistoryLibraryEntryId: input?.apHistoryLibraryEntryId,
+      sourcePacketEntryId: input?.sourcePacketEntryId,
     });
   }
+
+  // AP Lang essay pages share the AP Lang booklet art until a type has its
+  // own image (Brian, Dec 11).
+  const headerImageSrc = data.assignmentType.image
+    ? `/api/image/course/${data.assignmentType.image.id}`
+    : isApLangAssignmentTypeKind(data.assignmentType.kind)
+      ? AP_LANG_TILE_IMAGE_SRC
+      : null;
 
   const exitTicketCreationType = {
     id: data.assignmentType.id,
@@ -1291,6 +1365,10 @@ export default function AppAssignmentTypesIdRoute() {
                 data-testid="back-to-lesson"
               >
                 <CaretLeftIcon className="mr-1 h-5 w-5" /> Back to your lesson
+              </Link>
+            ) : data.backToApLang ? (
+              <Link to="/app/ap-lang" className="w-fit" data-testid="back-to-ap-lang">
+                <CaretLeftIcon className="mr-1 h-5 w-5" /> Back to AP Lang
               </Link>
             ) : (
               <Link to="/app" className="w-fit">
@@ -1502,9 +1580,9 @@ export default function AppAssignmentTypesIdRoute() {
           ) : null}
         </div>
         <div className="flex flex-col items-start gap-6 pb-6 sm:flex-row">
-          {data.assignmentType.image ? (
+          {headerImageSrc ? (
             <img
-              src={`/api/image/course/${data.assignmentType.image.id}`}
+              src={headerImageSrc}
               alt={pageHeading}
               className="h-auto w-screen min-w-[170px] max-w-[250px] rounded-lg object-cover"
             />
@@ -1681,6 +1759,36 @@ export default function AppAssignmentTypesIdRoute() {
               onSelectPrompt={({ title, prompt }) => {
                 if (creationLocked) return;
                 beginAssignmentCreation({ title, prompt });
+              }}
+            />
+          </div>
+        ) : null}
+        {data.apLangArgumentLibrary ? (
+          <div className="pb-6" data-tour="type-library">
+            <ApLangArgumentLibrary
+              topNote={landingPage?.libraryNote ?? null}
+              prompts={data.apLangArgumentLibrary.prompts}
+              assignmentCreationLocked={creationLocked}
+              onSelectPrompt={({ title, prompt }) => {
+                if (creationLocked) return;
+                beginAssignmentCreation({ title, prompt });
+              }}
+            />
+          </div>
+        ) : null}
+        {data.sourcePacketLibrary ? (
+          <div className="pb-6" data-tour="type-library">
+            <SourcePacketLibrary
+              topNote={landingPage?.libraryNote ?? null}
+              packets={data.sourcePacketLibrary.packets}
+              assignmentCreationLocked={creationLocked}
+              onSelectPacket={(packet) => {
+                if (creationLocked) return;
+                beginAssignmentCreation({
+                  title: packet.title,
+                  prompt: sourcePacketAssignmentPrompt(packet),
+                  sourcePacketEntryId: packet.libraryEntryId,
+                });
               }}
             />
           </div>

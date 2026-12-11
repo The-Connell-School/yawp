@@ -14,6 +14,9 @@ import { CLASS_STARTER_DEFAULT_POINT_VALUE } from '~/domain/assignments/new-assi
 import { isExitTicketAssignmentType } from '~/domain/assignment-types/exit-ticket';
 import { exitTicketBuilderHref } from '~/domain/assignment-types/exit-ticket-builder-href';
 import { isExitTicketGradingV2RolloutEnabled } from '~/domain/assignment-types/exit-ticket-grading-v2-gate.server';
+import { SOURCE_PACKETS_FLAG } from '~/domain/feature-flags/feature-flags';
+import { isFeatureFlagEnabled } from '~/domain/feature-flags/feature-flags.server';
+import { resolveSourcePacketForNewAssignment } from '~/domain/source-packets/library';
 
 export const FIRST_ASSIGNMENT_PAGE_TITLE = 'Create your first assignment';
 export const FIRST_ASSIGNMENT_INTRO =
@@ -41,6 +44,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const queryTitle = url.searchParams.get('title') ?? '';
   const queryApHistoryLibraryEntryId =
     url.searchParams.get('apHistoryLibraryEntryId') ?? '';
+  const querySourcePacketEntryId =
+    url.searchParams.get('sourcePacketEntryId') ?? '';
 
   const v3 = await loadAssignmentBuilderV3Data(request);
   // Exit tickets are built in their own builder, on the Exit Ticket page
@@ -115,6 +120,22 @@ export async function loader({ request }: LoaderFunctionArgs) {
           disabled: false,
         }));
 
+  // The packet the teacher picked from the library, shown read-only beside
+  // the prompt (Brian, Dec 11: "View the sources your students will see.").
+  const sourcePacketId = querySourcePacketEntryId.trim();
+  const sourcePacketResolution = sourcePacketId
+    ? resolveSourcePacketForNewAssignment({
+        entryId: sourcePacketId,
+        assignmentTypeKind: queryType?.kind ?? null,
+        enabled: await isFeatureFlagEnabled(
+          SOURCE_PACKETS_FLAG,
+          profile.organization?.id
+        ),
+      })
+    : ({ kind: 'none' } as const);
+  const sourcePacket =
+    sourcePacketResolution.kind === 'packet' ? sourcePacketResolution.packet : null;
+
   const priorAssignmentCount = await prisma.classAssignment.count({
     where: {
       class: {
@@ -144,6 +165,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
       dueAt: '',
     },
     apHistoryLibraryEntryId: queryApHistoryLibraryEntryId.trim() || null,
+    sourcePacketEntryId: querySourcePacketEntryId.trim() || null,
+    sourcePacket,
   };
 }
 
@@ -171,6 +194,8 @@ export default function NewAssignmentPage() {
           priorAssignmentCount={data.priorAssignmentCount}
           exitTicketBuilderEnabled={data.exitTicketBuilderEnabled}
           apHistoryLibraryEntryId={data.apHistoryLibraryEntryId}
+          sourcePacketEntryId={data.sourcePacketEntryId}
+          sourcePacket={data.sourcePacket}
         />
       </div>
     </section>

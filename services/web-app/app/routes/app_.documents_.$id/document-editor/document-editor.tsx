@@ -149,7 +149,7 @@ function AssignmentPromptBanner({
 
   return (
     <div
-      className="shrink-0 border-b bg-amber-50"
+      className="shrink-0 border-b bg-background"
       data-testid="assignment-prompt-panel"
       data-tour="doc-prompt"
     >

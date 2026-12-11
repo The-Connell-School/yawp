@@ -44,3 +44,25 @@ test('FreeAssignmentTiles plus control targets new assignment, not assignment ty
   expect(html).toContain('data-testid="dashboard-assignment-tile-create"');
   expect(html).toContain('aria-label="New Thesis Essay assignment"');
 });
+
+test('a tile with its own homepage opens it, from the card and the plus', () => {
+  const html = renderToStaticMarkup(
+    <StaticRouter location="/app">
+      <FreeAssignmentTiles
+        types={[
+          {
+            id: 'type-ap',
+            title: 'AP Lang Essay Practice',
+            kind: 'ap_lang_synthesis',
+            imageId: null,
+            homeHref: '/app/ap-lang',
+          },
+        ]}
+        onCreate={() => {}}
+      />
+    </StaticRouter>
+  );
+  expect(html).toContain('href="/app/ap-lang"');
+  expect(html).not.toContain('href="/app/assignment-types/type-ap"');
+  expect(html).not.toContain('data-testid="dashboard-assignment-tile-create"');
+});

@@ -1,4 +1,8 @@
 import { ACT_WRITING_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/act-writing-assignment-type';
+import {
+  AP_LANG_DEFAULT_POINT_VALUE,
+  isApLangAssignmentTypeKind,
+} from '~/domain/assignment-types/ap-lang-rhetorical-analysis-and-argument-assignment-types';
 import { CLASS_STARTER_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/class-starter-rubric';
 import { GALS_CLAIMS_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/gals-claims-rubric';
 import { DAILY_PAGES_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/daily-pages-rubric';
@@ -42,6 +46,9 @@ export function defaultPointValueForNewAssignment(
   }
   if (context.kind === ACT_WRITING_ASSIGNMENT_TYPE_KIND) {
     return ACT_WRITING_DEFAULT_POINT_VALUE;
+  }
+  if (isApLangAssignmentTypeKind(context.kind)) {
+    return AP_LANG_DEFAULT_POINT_VALUE;
   }
   if (context.kind === GALS_CLAIMS_ASSIGNMENT_TYPE_KIND) {
     return GALS_CLAIMS_DEFAULT_POINT_VALUE;

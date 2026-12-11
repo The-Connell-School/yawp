@@ -769,3 +769,103 @@
   color: var(--abv3-muted);
   opacity: 0.7;
 }
+
+/* A library source packet sits to the RIGHT of the form (Brian, Dec 10 rule:
+   sources always on the right; Dec 11: "View the sources your students will
+   see."). Stacks under the form on narrow screens. */
+.abv3-with-sources {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.abv3-with-sources > .abv3-inner {
+  flex: 0 1 672px;
+  min-width: 0;
+}
+
+.abv3-sources-panel {
+  position: sticky;
+  top: 28px;
+  flex: 1 1 440px;
+  max-width: 560px;
+  min-width: 320px;
+  /* Lined up with the Prompt field; the builder measures the offset. */
+  margin-top: var(--abv3-sources-offset, 28px);
+  margin-right: 32px;
+}
+
+.abv3-sources-panel-box {
+  height: min(640px, calc(100vh - var(--abv3-footer-h) - 140px));
+  overflow: hidden;
+  border: 1px solid var(--abv3-shell-border);
+  border-radius: 10px;
+  background: #fff;
+}
+
+@media (max-width: 1023px) {
+  .abv3-with-sources {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .abv3-sources-panel {
+    position: static;
+    max-width: none;
+    min-width: 0;
+    margin: 0 48px 24px;
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  .abv3-sources-panel {
+    margin: 0 16px 24px;
+  }
+}
+
+/* Prompt box: the textarea plus a row for the Extract from PDF pill, inside
+   one bordered box, so the pill never sits on top of the text. */
+.abv3-prompt-box {
+  border: 1px solid var(--abv3-border);
+  border-radius: var(--abv3-radius);
+  background: var(--abv3-input-bg);
+  overflow: hidden;
+}
+
+.abv3-prompt-box .abv3-textarea--in-box {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding-bottom: 10px;
+}
+
+.abv3-prompt-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 8px 8px;
+}
+
+.abv3-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--abv3-border);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--abv3-body);
+  cursor: pointer;
+}
+
+.abv3-pill:hover {
+  border-color: var(--abv3-body);
+}
+
+.abv3-pill:focus-visible {
+  outline: 2px solid var(--abv3-body);
+  outline-offset: 1px;
+}

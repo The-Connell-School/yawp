@@ -33,6 +33,8 @@ import {
   HOW_TO_TEACH_IT_FLAG,
   DOCUMENT_EDITOR_V2_FLAG,
   EXIT_TICKET_GRADING_V2_FLAG,
+  SOURCE_PACKETS_FLAG,
+  AP_LANG_PRACTICE_FLAG,
   FEATURE_FLAGS,
   FEATURE_FLAG_KEYS,
   type FeatureFlagKey,
@@ -86,7 +88,14 @@ import {
 function runtimeDefaultOn(key: FeatureFlagKey, env: Record<string, string | undefined>) {
   if (!isNonProductionDefaultOnDeployment(env)) return false;
   // Demo shows the classic editor unless the Feature Flags switch turns v2 on.
-  if (key === DOCUMENT_EDITOR_V2_FLAG && isDemoDeployment(env)) return false;
+  // Previews default to v2 but follow the switch once it is saved (see
+  // previewEditorV2DefaultOn), so a reviewer can look at the classic view.
+  if (
+    key === DOCUMENT_EDITOR_V2_FLAG &&
+    (isDemoDeployment(env) || isPreviewDeployment(env))
+  ) {
+    return false;
+  }
   return (
     key === FREE_TIER_FLAG ||
     key === TEACHER_PROMPT_GENERATOR_FLAG ||
@@ -95,7 +104,9 @@ function runtimeDefaultOn(key: FeatureFlagKey, env: Record<string, string | unde
     key === ASSIGNMENT_TYPE_LESSON_PLANS_FLAG ||
     key === HOW_TO_TEACH_IT_FLAG ||
     key === DOCUMENT_EDITOR_V2_FLAG ||
-    key === EXIT_TICKET_GRADING_V2_FLAG
+    key === EXIT_TICKET_GRADING_V2_FLAG ||
+    key === SOURCE_PACKETS_FLAG ||
+    key === AP_LANG_PRACTICE_FLAG
   );
 }
 
@@ -163,6 +174,15 @@ export async function resolvedFreeTierRollout(
   return readPrimaryFlagValue(FREE_TIER_FLAG, client);
 }
 
+/** PR previews: editor v2 is on until someone saves the switch (Dec 11). */
+function previewEditorV2DefaultOn(key: FeatureFlagKey, hasRow: boolean) {
+  return (
+    key === DOCUMENT_EDITOR_V2_FLAG &&
+    !hasRow &&
+    isPreviewDeployment(process.env)
+  );
+}
+
 function stateFor(
   key: FeatureFlagKey,
   row: { value: string; description: string | null; updatedAt: Date } | null
@@ -170,7 +190,8 @@ function stateFor(
   const description = row?.description ?? '';
   const { mode, orgIds } = parseFeatureFlagValue(row?.value);
   const persisted = { mode, orgIds };
-  const defaultOn = runtimeDefaultOn(key, process.env);
+  const defaultOn =
+    runtimeDefaultOn(key, process.env) || previewEditorV2DefaultOn(key, !!row);
   return {
     key,
     label: FEATURE_FLAGS[key].label,
@@ -250,6 +271,7 @@ export async function isFeatureFlagEnabled(
         where: { name: featureFlagSettingName(key) },
         select: { value: true },
       });
+      if (previewEditorV2DefaultOn(key, !!row)) return true;
       const parsed = parseFeatureFlagValue(row?.value);
       return parsed.mode === 'everyone';
     } catch (error) {

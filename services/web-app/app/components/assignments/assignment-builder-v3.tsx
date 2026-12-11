@@ -1,4 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BuilderSourcesPanel } from '~/components/source-packets/builder-sources-panel';
+import {
+  SCORE_STEP_ENABLED_FIELD,
+  showsScoreStepToggle,
+} from '~/domain/ap-lang/score-step';
+import type { SourcePacket } from '~/domain/source-packets/source-packet';
 import {
   CALENDAR_DATE_MAX,
   CALENDAR_DATE_MIN,
@@ -117,6 +123,10 @@ export type AssignmentBuilderV3Props = {
   exitTicketBuilderEnabled?: boolean;
   /** AP History library entry to snapshot on create (read-only prompt). */
   apHistoryLibraryEntryId?: string | null;
+  /** A library source packet to copy onto the new assignment (flagged server-side). */
+  sourcePacketEntryId?: string | null;
+  /** That packet, shown read-only beside the form (Brian, Dec 11). */
+  sourcePacket?: SourcePacket | null;
 };
 
 function strictnessHelper(level: GradingAssistantStrictnessLevel) {
@@ -193,6 +203,8 @@ export function AssignmentBuilderV3({
   priorAssignmentCount = 1,
   exitTicketBuilderEnabled = false,
   apHistoryLibraryEntryId = null,
+  sourcePacketEntryId = null,
+  sourcePacket = null,
 }: AssignmentBuilderV3Props) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -267,6 +279,8 @@ export function AssignmentBuilderV3({
   const [tutorEnabled, setTutorEnabled] = useState(
     editing?.tutorEnabled ?? true
   );
+  // AP Lang: the final Score my Essay step, on by default (Brian, Dec 11).
+  const [scoreStepEnabled, setScoreStepEnabled] = useState(true);
   const [groupProjectEnabled, setGroupProjectEnabled] = useState(
     editing?.collaborationEnabled ?? false
   );
@@ -277,6 +291,30 @@ export function AssignmentBuilderV3({
   const [savedFlash, setSavedFlash] = useState(false);
 
   const classPickerRef = useRef<HTMLDivElement>(null);
+  // The sources panel lines up with the Prompt field (Brian, Dec 11).
+  const sourcesRowRef = useRef<HTMLDivElement>(null);
+  const promptFieldRef = useRef<HTMLDivElement>(null);
+  const [sourcesOffset, setSourcesOffset] = useState(0);
+  useEffect(() => {
+    if (!sourcePacket) return;
+    const row = sourcesRowRef.current;
+    const field = promptFieldRef.current;
+    if (!row || !field) return;
+    const measure = () =>
+      setSourcesOffset(
+        Math.max(
+          0,
+          Math.round(
+            field.getBoundingClientRect().top - row.getBoundingClientRect().top
+          )
+        )
+      );
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [sourcePacket]);
   const pdfInputRef = useRef<HTMLInputElement>(null);
   const extractInputRef = useRef<HTMLInputElement>(null);
 
@@ -464,6 +502,9 @@ export function AssignmentBuilderV3({
     }
     fd.set('gradingAssistantStrictnessLevel', strictness);
     fd.set('tutorEnabled', tutorEnabled ? 'true' : 'false');
+    if (showsScoreStepToggle({ kind: selectedType?.kind, isEdit })) {
+      fd.set(SCORE_STEP_ENABLED_FIELD, scoreStepEnabled ? 'true' : 'false');
+    }
     // Grammar and syntax grading is no longer a builder option: the rubric
     // decides (Brian, 11/23). Nothing is sent, so the server records null.
     const collaborationEnabled = groupProjectEnabled;
@@ -480,6 +521,9 @@ export function AssignmentBuilderV3({
     if (pdfFile) fd.set('promptAttachment', pdfFile);
     if (apHistoryLibraryEntryId?.trim()) {
       fd.set('apHistoryLibraryEntryId', apHistoryLibraryEntryId.trim());
+    }
+    if (sourcePacketEntryId?.trim()) {
+      fd.set('sourcePacketEntryId', sourcePacketEntryId.trim());
     }
     return fd;
   }
@@ -575,6 +619,10 @@ export function AssignmentBuilderV3({
   return (
     <div className="abv3-root" data-testid="assignment-builder-v3">
       <div className="abv3-scroll">
+        <div
+          ref={sourcesRowRef}
+          className={cn(sourcePacket && 'abv3-with-sources')}
+        >
         <div className="abv3-inner">
           <Link
             to={breadcrumbHref}
@@ -781,17 +829,19 @@ export function AssignmentBuilderV3({
               ) : null}
             </div>
 
-            <div>
+            <div ref={promptFieldRef}>
               <label htmlFor="abv3-prompt" className="abv3-field-label">
                 Prompt
               </label>
               <p className="abv3-field-label-muted -mt-1 mb-1.5 text-xs">
                 what students will see
               </p>
-              <div className="abv3-input-wrap">
+              {/* The PDF button sits in its own row under the text, as a pill,
+                  so it never covers the prompt (Brian, Dec 11). */}
+              <div className="abv3-prompt-box">
                 <textarea
                   id="abv3-prompt"
-                  className="abv3-textarea"
+                  className="abv3-textarea abv3-textarea--in-box"
                   value={prompt}
                   placeholder="What should students write about?"
                   onChange={(e) => {
@@ -799,23 +849,17 @@ export function AssignmentBuilderV3({
                     markDirty();
                   }}
                 />
-                <button
-                  type="button"
-                  className="abv3-text-link"
-                  style={{
-                    position: 'absolute',
-                    right: 8,
-                    bottom: 8,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    padding: '4px 6px',
-                  }}
-                  onClick={() => extractInputRef.current?.click()}
-                >
-                  <FileUp size={14} aria-hidden />
-                  Extract from PDF
-                </button>
+                <div className="abv3-prompt-actions">
+                  <button
+                    type="button"
+                    className="abv3-pill"
+                    data-testid="extract-from-pdf"
+                    onClick={() => extractInputRef.current?.click()}
+                  >
+                    <FileUp size={13} aria-hidden />
+                    Extract from PDF
+                  </button>
+                </div>
                 <input
                   ref={extractInputRef}
                   type="file"
@@ -986,6 +1030,18 @@ export function AssignmentBuilderV3({
                   markDirty();
                 }}
               />
+              {showsScoreStepToggle({ kind: selectedType?.kind, isEdit }) ? (
+                <Abv3Switch
+                  id="abv3-score-step"
+                  label="Score my Essay step"
+                  description="On by default. Before they submit, students can see how their essay would score on the AP 6-point rubric. Turn it off if you'd rather they not see a score before you grade."
+                  checked={scoreStepEnabled}
+                  onChange={(v) => {
+                    setScoreStepEnabled(v);
+                    markDirty();
+                  }}
+                />
+              ) : null}
               {showGroupProjectToggle ? (
                 <Abv3Switch
                   id="abv3-group-project"
@@ -1001,6 +1057,10 @@ export function AssignmentBuilderV3({
               ) : null}
             </section>
           </div>
+        </div>
+        {sourcePacket ? (
+          <BuilderSourcesPanel packet={sourcePacket} offsetTop={sourcesOffset} />
+        ) : null}
         </div>
       </div>
 

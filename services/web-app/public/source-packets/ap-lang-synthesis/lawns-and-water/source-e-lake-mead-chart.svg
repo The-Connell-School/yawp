@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 440" role="img" aria-labelledby="t d" font-family="Helvetica, Arial, sans-serif">
+<title id="t">Lake Mead water level at the end of each year, 1999 to 2026</title>
+<desc id="d">Line chart. Lake Mead stood at about 1,214 feet above sea level at the end of 1999 and fell, with some rises, to about 1,041 feet by the end of November 2026.</desc>
+<rect width="680" height="440" fill="#ffffff"/>
+<text x="340.0" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1f2328">Lake Mead Water Level, 1999–2026</text>
+<text x="340.0" y="54" text-anchor="middle" font-size="13" fill="#4b5563">Feet above sea level, at the end of each year</text>
+<line x1="80" y1="360.0" x2="640" y2="360.0" stroke="#e5e7eb"/>
+<text x="72" y="364.0" text-anchor="end" font-size="12" fill="#4b5563">1,000</text>
+<line x1="80" y1="313.3" x2="640" y2="313.3" stroke="#e5e7eb"/>
+<text x="72" y="317.3" text-anchor="end" font-size="12" fill="#4b5563">1,040</text>
+<line x1="80" y1="266.7" x2="640" y2="266.7" stroke="#e5e7eb"/>
+<text x="72" y="270.7" text-anchor="end" font-size="12" fill="#4b5563">1,080</text>
+<line x1="80" y1="220.0" x2="640" y2="220.0" stroke="#e5e7eb"/>
+<text x="72" y="224.0" text-anchor="end" font-size="12" fill="#4b5563">1,120</text>
+<line x1="80" y1="173.3" x2="640" y2="173.3" stroke="#e5e7eb"/>
+<text x="72" y="177.3" text-anchor="end" font-size="12" fill="#4b5563">1,160</text>
+<line x1="80" y1="126.7" x2="640" y2="126.7" stroke="#e5e7eb"/>
+<text x="72" y="130.7" text-anchor="end" font-size="12" fill="#4b5563">1,200</text>
+<line x1="80" y1="80.0" x2="640" y2="80.0" stroke="#e5e7eb"/>
+<text x="72" y="84.0" text-anchor="end" font-size="12" fill="#4b5563">1,240</text>
+<line x1="80" y1="103.8" x2="640" y2="103.8" stroke="#6b7280" stroke-dasharray="6 4"/>
+<text x="640" y="97.8" text-anchor="end" font-size="11" fill="#4b5563">Top of normal storage: 1,219.6 ft</text>
+<polyline points="80.0,110.4 100.7,131.2 121.5,153.1 142.2,182.5 163.0,197.7 183.7,208.3 204.4,199.6 225.2,210.5 245.9,226.1 266.7,230.5 287.4,247.7 308.1,259.3 328.9,205.0 349.6,219.6 370.4,235.5 391.1,257.6 411.9,265.6 432.6,265.7 453.3,263.7 474.1,265.0 494.8,254.4 515.6,262.3 536.3,282.5 557.0,307.7 577.8,280.5 598.5,286.2 619.3,287.4 640.0,311.8" fill="none" stroke="#2a78b8" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="80.0" cy="110.4" r="3" fill="#2a78b8"/>
+<circle cx="100.7" cy="131.2" r="3" fill="#2a78b8"/>
+<circle cx="121.5" cy="153.1" r="3" fill="#2a78b8"/>
+<circle cx="142.2" cy="182.5" r="3" fill="#2a78b8"/>
+<circle cx="163.0" cy="197.7" r="3" fill="#2a78b8"/>
+<circle cx="183.7" cy="208.3" r="3" fill="#2a78b8"/>
+<circle cx="204.4" cy="199.6" r="3" fill="#2a78b8"/>
+<circle cx="225.2" cy="210.5" r="3" fill="#2a78b8"/>
+<circle cx="245.9" cy="226.1" r="3" fill="#2a78b8"/>
+<circle cx="266.7" cy="230.5" r="3" fill="#2a78b8"/>
+<circle cx="287.4" cy="247.7" r="3" fill="#2a78b8"/>
+<circle cx="308.1" cy="259.3" r="3" fill="#2a78b8"/>
+<circle cx="328.9" cy="205.0" r="3" fill="#2a78b8"/>
+<circle cx="349.6" cy="219.6" r="3" fill="#2a78b8"/>
+<circle cx="370.4" cy="235.5" r="3" fill="#2a78b8"/>
+<circle cx="391.1" cy="257.6" r="3" fill="#2a78b8"/>
+<circle cx="411.9" cy="265.6" r="3" fill="#2a78b8"/>
+<circle cx="432.6" cy="265.7" r="3" fill="#2a78b8"/>
+<circle cx="453.3" cy="263.7" r="3" fill="#2a78b8"/>
+<circle cx="474.1" cy="265.0" r="3" fill="#2a78b8"/>
+<circle cx="494.8" cy="254.4" r="3" fill="#2a78b8"/>
+<circle cx="515.6" cy="262.3" r="3" fill="#2a78b8"/>
+<circle cx="536.3" cy="282.5" r="3" fill="#2a78b8"/>
+<circle cx="557.0" cy="307.7" r="3" fill="#2a78b8"/>
+<circle cx="577.8" cy="280.5" r="3" fill="#2a78b8"/>
+<circle cx="598.5" cy="286.2" r="3" fill="#2a78b8"/>
+<circle cx="619.3" cy="287.4" r="3" fill="#2a78b8"/>
+<circle cx="640.0" cy="311.8" r="3" fill="#2a78b8"/>
+<text x="86.0" y="130.4" font-size="13" font-weight="700" fill="#1f2328">1,214 ft</text>
+<text x="636.0" y="333.8" text-anchor="end" font-size="13" font-weight="700" fill="#1f2328">1,041 ft (Nov. 2026)</text>
+<text x="100.7" y="380" text-anchor="middle" font-size="12" fill="#4b5563">2000</text>
+<text x="204.4" y="380" text-anchor="middle" font-size="12" fill="#4b5563">2005</text>
+<text x="308.1" y="380" text-anchor="middle" font-size="12" fill="#4b5563">2010</text>
+<text x="411.9" y="380" text-anchor="middle" font-size="12" fill="#4b5563">2015</text>
+<text x="515.6" y="380" text-anchor="middle" font-size="12" fill="#4b5563">2020</text>
+<text x="619.3" y="380" text-anchor="middle" font-size="12" fill="#4b5563">2025</text>
+<line x1="80" y1="360" x2="640" y2="360" stroke="#9ca3af"/>
+<text x="340.0" y="426" text-anchor="middle" font-size="11" fill="#6b7280">Data: U.S. Bureau of Reclamation, Lake Mead end-of-month elevations. 2026 value is the end of November.</text>
+</svg>

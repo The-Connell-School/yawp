@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-labelledby="t d" font-family="Helvetica, Arial, sans-serif">
+<title id="t">Electricity saved per day of extended daylight saving time, 2007</title>
+<desc id="d">Horizontal bar chart of average electricity savings per day during the 2007 extension of daylight saving time: California 0.93 percent, New England 0.68 percent, U.S. average 0.48 percent, Florida 0.40 percent, Mid-South 0.27 percent.</desc>
+<rect width="640" height="420" fill="#ffffff"/>
+<text x="320.0" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1f2328">Electricity Saved per Day of Extended Daylight Saving Time</text>
+<text x="320.0" y="54" text-anchor="middle" font-size="13" fill="#4b5563">Average percent of daily electricity use saved, spring and fall 2007</text>
+<line x1="170.0" y1="78" x2="170.0" y2="332" stroke="#e5e7eb"/>
+<text x="170.0" y="350" text-anchor="middle" font-size="12" fill="#4b5563">0.00%</text>
+<line x1="275.0" y1="78" x2="275.0" y2="332" stroke="#e5e7eb"/>
+<text x="275.0" y="350" text-anchor="middle" font-size="12" fill="#4b5563">0.25%</text>
+<line x1="380.0" y1="78" x2="380.0" y2="332" stroke="#e5e7eb"/>
+<text x="380.0" y="350" text-anchor="middle" font-size="12" fill="#4b5563">0.50%</text>
+<line x1="485.0" y1="78" x2="485.0" y2="332" stroke="#e5e7eb"/>
+<text x="485.0" y="350" text-anchor="middle" font-size="12" fill="#4b5563">0.75%</text>
+<line x1="590.0" y1="78" x2="590.0" y2="332" stroke="#e5e7eb"/>
+<text x="590.0" y="350" text-anchor="middle" font-size="12" fill="#4b5563">1.00%</text>
+<text x="160" y="106.0" text-anchor="end" font-size="14" fill="#1f2328">California</text>
+<rect x="170" y="84" width="390.6" height="34" fill="#2a78b8"/>
+<text x="568.6" y="106.0" font-size="14" font-weight="700" fill="#1f2328">0.93%</text>
+<text x="160" y="158.0" text-anchor="end" font-size="14" fill="#1f2328">New England</text>
+<rect x="170" y="136" width="285.6" height="34" fill="#2a78b8"/>
+<text x="463.6" y="158.0" font-size="14" font-weight="700" fill="#1f2328">0.68%</text>
+<text x="160" y="210.0" text-anchor="end" font-size="14" fill="#1f2328" font-weight="700">U.S. average</text>
+<rect x="170" y="188" width="201.6" height="34" fill="#c2843a"/>
+<text x="379.6" y="210.0" font-size="14" font-weight="700" fill="#1f2328">0.48%</text>
+<text x="160" y="262.0" text-anchor="end" font-size="14" fill="#1f2328">Florida</text>
+<rect x="170" y="240" width="168.0" height="34" fill="#2a78b8"/>
+<text x="346.0" y="262.0" font-size="14" font-weight="700" fill="#1f2328">0.40%</text>
+<text x="160" y="314.0" text-anchor="end" font-size="14" fill="#1f2328">Mid-South</text>
+<rect x="170" y="292" width="113.4" height="34" fill="#2a78b8"/>
+<text x="291.4" y="314.0" font-size="14" font-weight="700" fill="#1f2328">0.27%</text>
+<text x="320.0" y="386" text-anchor="middle" font-size="12" fill="#1f2328">For the whole year, the extension saved about 0.03% of U.S. electricity use.</text>
+<text x="320.0" y="406" text-anchor="middle" font-size="11" fill="#6b7280">Data: U.S. Department of Energy, Impact of Extended Daylight Saving Time on National Energy Consumption (2008)</text>
+</svg>

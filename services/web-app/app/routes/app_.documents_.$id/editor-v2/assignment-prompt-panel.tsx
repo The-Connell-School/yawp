@@ -22,7 +22,7 @@ export function AssignmentPromptPanel({
 
   return (
     <div
-      className="flex w-full flex-col border-r bg-amber-50 pb-2 md:w-3/5"
+      className="flex w-full flex-col border-r bg-background pb-2 md:w-3/5"
       data-testid="assignment-prompt-side-panel"
     >
       <div className="flex items-center justify-between gap-8 border-b py-1 pl-4 pr-2">
