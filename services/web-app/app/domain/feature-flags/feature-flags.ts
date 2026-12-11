@@ -174,6 +174,17 @@ export const GUIDED_TOURS_FLAG = 'guided-tours' as const;
 export const FREE_TIER_WELCOME_VIDEO_FLAG = 'free-tier-welcome-video' as const;
 
 /**
+ * The free tier's page tours and Brian's welcome video, for teachers at paid
+ * schools (Brian, Dec 9). Teachers who have not given an assignment yet get
+ * the video once and a welcome card on each page; teachers already using
+ * Yawp! get nothing on its own, only Tour this page and the video in Help.
+ * Does not need the free tier or its own tour and video flags. Off: school
+ * teachers see no tours and no video, as before. Default off everywhere until
+ * a row turns it on. See docs/free-tier/guided-tours.md.
+ */
+export const SCHOOL_TEACHER_TOURS_FLAG = 'school-teacher-tours' as const;
+
+/**
  * Automatic reminders for released free-tier teachers who never created an
  * account (status INVITED). Each reminder carries a fresh 30-day join link:
  * the first 3 days after release, the second 10 days after release, then
@@ -431,6 +442,11 @@ export const FEATURE_FLAGS = {
     label: 'Free tier: welcome video from Brian',
     description:
       "Free classroom teachers see Brian's welcome video once, the first time they reach the app (before any page tour), and can replay it from Help as \"Welcome message from Brian Connell\". Off: no pop-up and no menu item; who has seen it is kept. Free tier must also be on. Default off everywhere until a row turns it on.",
+  },
+  [SCHOOL_TEACHER_TOURS_FLAG]: {
+    label: 'School teachers: page tours and welcome video',
+    description:
+      "Teachers at paid schools get the free tier's page tours and Brian's welcome video. Teachers who have not given an assignment yet see the video once and a welcome card on each page; teachers already giving assignments get nothing on its own, only Tour this page and the video in Help. Does not need the free tier on. Off: no tours and no video for school teachers, as before. Default off everywhere until a row turns it on.",
   },
   [FREE_TIER_INVITE_REMINDERS_FLAG]: {
     label: 'Free tier: invite reminders',

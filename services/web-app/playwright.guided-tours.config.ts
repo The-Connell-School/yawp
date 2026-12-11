@@ -3,7 +3,7 @@ const port = Number(process.env.GUIDED_TOURS_PORT);
 if (!Number.isInteger(port) || port < 1024) throw new Error('An isolated tour E2E port is required');
 const origin = `http://127.0.0.1:${port}`;
 export default defineConfig({
-  testDir: './e2e/tests', testMatch: 'free-tier.guided-tour.spec.ts',
+  testDir: './e2e/tests', testMatch: ['free-tier.guided-tour.spec.ts', 'school-teacher.tours.spec.ts'],
   globalTeardown: './e2e/global-teardown.ts',
   workers: 2, fullyParallel: false, retries: 0, timeout: 60000,
   forbidOnly: !!process.env.CI, reporter: 'list',

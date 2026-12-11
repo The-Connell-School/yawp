@@ -1,7 +1,10 @@
 import { getMembershipId } from '~/cookies/membership-id.server';
 import { getLockedPreviewApplication } from '~/domain/free-tier/locked-preview.server';
 import type { ActionFunctionArgs } from 'react-router';
-import { GUIDED_TOURS_FLAG } from '~/domain/feature-flags/feature-flags';
+import {
+  GUIDED_TOURS_FLAG,
+  SCHOOL_TEACHER_TOURS_FLAG,
+} from '~/domain/feature-flags/feature-flags';
 import { isFreeTierEnabled, isFeatureFlagEnabled } from '~/domain/feature-flags/feature-flags.server';
 import {
   recordTourOutcome,
@@ -10,13 +13,15 @@ import {
 import {
   AUTO_WELCOME_SUPPRESSED_TOUR_ID,
   guidedToursAvailable,
+  isSchoolTeacher,
   isTourId,
   isTourStatus,
 } from '~/domain/guided-tours/tours';
 import { requireMembership, requireUserId } from '~/utils/auth.server';
 
 /**
- * Records that a free classroom teacher finished or skipped a page tour, or,
+ * Records that a free classroom teacher, or a school teacher with the school
+ * teacher tours flag on, finished or skipped a page tour, or,
  * with `intent=reset`, forgets them all so every page greets them again.
  */
 export async function action({ request }: ActionFunctionArgs) {
@@ -39,12 +44,18 @@ export async function action({ request }: ActionFunctionArgs) {
     return Response.json({ ok: true });
   }
   const membership = await requireMembership(request, userId);
-  const available = guidedToursAvailable({
-    freeTierEnabled: await isFreeTierEnabled(),
+  const schoolTeacher = isSchoolTeacher({
     role: membership.role,
     plan: membership.organization.plan,
   });
-  if (!available || !(await isFeatureFlagEnabled(GUIDED_TOURS_FLAG, membership.organization.id))) {
+  const available = schoolTeacher
+    ? await isFeatureFlagEnabled(SCHOOL_TEACHER_TOURS_FLAG, membership.organization.id)
+    : guidedToursAvailable({
+        freeTierEnabled: await isFreeTierEnabled(),
+        role: membership.role,
+        plan: membership.organization.plan,
+      }) && (await isFeatureFlagEnabled(GUIDED_TOURS_FLAG, membership.organization.id));
+  if (!available) {
     return Response.json({ error: 'Not found' }, { status: 404 });
   }
 

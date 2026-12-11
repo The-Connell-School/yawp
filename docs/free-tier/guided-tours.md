@@ -22,7 +22,31 @@ partway through records nothing.
 
 Teachers and students whose organization plan is `FREE_CLASSROOM`, and only while the
 `free_tier` flag is on and the separate `guided-tours` flag is enabled for their organization. `guided-tours` defaults OFF on demo and production, with no deployment override. Nobody sees it during read-only impersonation. Paid
-accounts never do. Students get `student-home` on the dashboard and `student-document` on an assignment, not the teacher tours.
+accounts never do, unless the school teacher tours flag below is on. Students get `student-home` on the dashboard and `student-document` on an assignment, not the teacher tours.
+
+## School teachers (main site)
+
+Teachers at paid schools (role `TEACHER`, any plan but `FREE_CLASSROOM`) get
+the same tours and Brian's welcome video once the `school-teacher-tours` flag
+is on for their school (Brian, Dec 9 2026). It does not need `free_tier`,
+`guided-tours` or `free-tier-welcome-video`, and it defaults OFF everywhere.
+School students and admins get nothing new.
+
+How tours meet them is decided once, the first time they load a page with the
+flag on (`startSchoolTeacherTours`, row `school-tours-start`):
+
+- **New teachers** (no assignment given to any class they teach): the video
+  opens once, then a welcome card greets them on each page, as in a free
+  classroom.
+- **Teachers already giving assignments**: the `auto-welcome-suppressed` and
+  `welcome-video` rows are written up front, so nothing opens on its own.
+  **Tour this page** and **Welcome message from Brian Connell** in Help still
+  work, and **Restart all tours** brings the welcome cards back.
+
+Six tours have school copy (`SCHOOL_TEACHER_TOURS` in `tours.ts`): dashboard,
+My Classes, class (points at the class code instead of the free join card),
+My Assignments, Lesson Planner, and Organization. They say nothing about a
+free classroom or its limits. Every other tour is shared.
 
 ## Pages and steps
 

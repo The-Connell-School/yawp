@@ -22,6 +22,9 @@ Internal to release it.
 During read-only impersonation it never pops up on its own and records
 nothing; Help can still play it.
 
+Teachers at paid schools get it too with the `school-teacher-tours` flag;
+see "School teachers (main site)" in guided-tours.md for who gets the pop-up.
+
 ## Playback
 
 The pop-up opens with Brian's poster frame and a large **Play** button, and
