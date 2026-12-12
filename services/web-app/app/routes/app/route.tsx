@@ -113,6 +113,28 @@ export const NavExpandedContext = createContext({
 
 export const handle: BreadcrumbHandle = { breadcrumb: 'Home' };
 
+async function loadYawpOnAssignmentCreate(profile: {
+  role: string;
+  organization: { id: string; plan: string | null };
+}) {
+  const { yawpOnAssignmentCreate } =
+    await import('~/domain/assignments/yawp-on-assignment-create');
+  if (profile.role !== 'TEACHER') return false;
+  if (profile.organization.plan === 'FREE_CLASSROOM') return true;
+  const { isFeatureFlagEnabled } =
+    await import('~/domain/feature-flags/feature-flags.server');
+  const { YAWP_ON_ASSIGNMENT_CREATE_FLAG } =
+    await import('~/domain/feature-flags/feature-flags');
+  return yawpOnAssignmentCreate({
+    role: profile.role,
+    plan: profile.organization.plan,
+    schoolFlagOn: await isFeatureFlagEnabled(
+      YAWP_ON_ASSIGNMENT_CREATE_FLAG,
+      profile.organization.id
+    ),
+  });
+}
+
 export async function loader({ request }: LoaderFunctionArgs) {
   const pathname = new URL(request.url).pathname;
   if (
@@ -263,10 +285,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
   });
   return data({
     mockAdminAvailable,
-    // The Yawp! celebration when an assignment is created: free-tier teachers.
-    yawpOnAssignmentCreate:
-      profile.role === 'TEACHER' &&
-      profile.organization.plan === 'FREE_CLASSROOM',
+    // The Yawp! celebration when an assignment is created: free-tier teachers,
+    // and school teachers where the yawp-on-assignment-create flag is on.
+    yawpOnAssignmentCreate: await loadYawpOnAssignmentCreate(profile),
     freeAccountUsage: await readFreeAccountUsage(
       profile,
       freeTierRouteOpen,
