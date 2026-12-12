@@ -749,6 +749,8 @@ compute_tooling_fingerprint() {
         packages/prisma/scripts/exit-ticket-assignment-type-data.ts \
         packages/prisma/scripts/seed-exit-ticket-assignment-type.ts \
         packages/prisma/scripts/seed-local-dev.ts \
+        packages/prisma/scripts/seed-demo-class.ts \
+        services/web-app/app/dev-panel/demo-class/demo-class-roster.ts \
         packages/prisma/scripts/seed-class-starter-assignment-type.ts \
         packages/prisma/scripts/apply-daily-pages-engagement-v2-seed.ts \
         packages/prisma/scripts/seed-preview-signon-qa.ts \
@@ -909,6 +911,10 @@ run_tooling_if_needed() {
   fi
   if [[ -f "$SOURCE_DIR/packages/prisma/scripts/seed-free-tier-bundle-assignment-types.ts" ]]; then
     tooling_command+=' && bun run seed-free-tier-bundle-assignment-types'
+  fi
+  # Brian Teacher's demo class: people only, idempotent, skips PR previews.
+  if [[ "$DATA_MODE" == "seed" && -f "$SOURCE_DIR/packages/prisma/scripts/seed-demo-class.ts" ]]; then
+    tooling_command+=' && (bun run seed-demo-class || { echo "Warning: demo class seed failed; continuing deploy (non-fatal)." >&2; true; })'
   fi
   if [[ -f "$SOURCE_DIR/packages/prisma/scripts/seed-preview-planner-qa.ts" ]]; then
     tooling_command+=' && (bun run seed-preview-planner-qa || { echo "Warning: preview planner QA seed failed; continuing deploy (non-fatal)." >&2; true; })'

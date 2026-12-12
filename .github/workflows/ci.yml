@@ -821,6 +821,19 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/yawp_migration_ci
         run: bun run --cwd packages/prisma seed-local-dev
 
+      # Brian Teacher's demo class runs against the data the seed just wrote
+      # (local-dev-org, North Ridge High). No AI calls: the writer is a stand-in
+      # and grading uses the route's no-key development fixture.
+      - name: 🧪 Demo class seed and auto-fill (seeded Postgres)
+        if: ${{ needs.paths.outputs.prisma == 'true' || needs.paths.outputs.code == 'true' }}
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/yawp_migration_ci
+          SESSION_SECRET: ci-demo-class-session-secret
+        run: >-
+          bun test
+          ./packages/prisma/scripts/demo-class.integration.test.ts
+          ./services/web-app/app/dev-panel/demo-class/demo-class-plan.test.ts
+
       - name: 🐳 Set up Docker Buildx
         if: ${{ needs.paths.outputs.prisma == 'true' || needs.paths.outputs.code == 'true' }}
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
