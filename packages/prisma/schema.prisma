@@ -1947,6 +1947,18 @@ model LessonPlanUpload {
 /// A picture from a teacher's uploaded deck (Nov 1), saved once however many
 /// slides show it. Only browser-safe raster formats are kept; private to the
 /// teacher who uploaded it, and deleted with the upload.
+/// Yawp!'s own copy of a registered public-domain work's text (Nov 30: with
+/// Project Gutenberg down for two days, no lesson's quotations could be checked).
+/// Saved the first time a work is fetched; read before the network after that.
+model SourceTextCopy {
+  /// The registered work's id ("great-gatsby").
+  workId    String   @id
+  text      String
+  /// Where it was fetched from.
+  source    String
+  fetchedAt DateTime @default(now()) @db.Timestamptz(6)
+}
+
 model LessonPlanUploadPicture {
   id             String                  @id @default(cuid())
   createdAt      DateTime                @default(now()) @db.Timestamptz(6)
@@ -1968,7 +1980,21 @@ model LessonPlanUploadPicture {
   width          Int?
   height         Int?
   blob           Bytes
+  /// Pictures that belong (Nov 21): 'found' for a picture the planner found in
+  /// an open collection; null for the teacher's own.
+  origin         String?
+  /// Who made it and its license, as Yawp! read them from the collection:
+  /// shown with the picture on every slide, PowerPoint and PDF.
+  credit         String?
+  /// The license's short name ("Public domain", "CC BY-SA 4.0").
+  license        String?
+  /// The page it came from, for the teacher to check.
+  sourceUrl      String?
+  /// What a found picture is of, as compared (Nov 22): a picture kept once
+  /// for a subject is reused for the next lesson that wants it.
+  subject        String?
 
+  @@index([subject])
   @@index([uploadId])
   @@index([conversationId])
   @@index([membershipId])

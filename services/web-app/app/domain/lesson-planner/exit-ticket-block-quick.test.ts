@@ -8,6 +8,7 @@ import {
 } from './exit-ticket-block';
 import {
   BASIC_EXIT_TICKET_PROMPT,
+  EXIT_TICKET_SIMPLIFIED_LEARNED_PROMPT,
   EXIT_TICKET_REFLECTION_PROMPT_OPTIONS,
 } from '~/domain/assignment-types/exit-ticket';
 
@@ -37,7 +38,7 @@ describe('planned exit tickets in the quick builder’s terms', () => {
       mode: 'basic',
       kind: 'reflection',
     });
-    expect(reflection.prompt).toStartWith(BASIC_EXIT_TICKET_PROMPT);
+    expect(reflection.prompt).toBe(EXIT_TICKET_SIMPLIFIED_LEARNED_PROMPT);
 
     const check = onlyTicket(
       'kind: check',

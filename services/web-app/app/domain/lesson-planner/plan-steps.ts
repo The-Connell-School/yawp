@@ -103,7 +103,9 @@ export function withoutTrailingCommentary(text: string): string {
 export function readPlanSteps(content: string): PlanStep[] {
   // Headings inside a fence are not the plan's.
   const masked = content.replace(FENCE, (fence) => fence.replace(/[^\n]/g, ' '));
-  const headings = [...masked.matchAll(/^\s{0,3}(#{2,3})\s+(.+)$/gm)].map((match) => ({
+  // A subtitle written as a heading ("### *Things Fall Apart* · English 10 ·
+  // 50 minutes") is not a step: it once filed as a 50-minute step (Nov 22).
+  const headings = [...masked.matchAll(/^\s{0,3}(#{2,3})\s+(.+)$/gm)].filter((match) => !isPlanSubtitle(match[2]!)).map((match) => ({
     level: match[1]!.length,
     text: match[2]!,
     start: match.index!,
@@ -271,4 +273,91 @@ export function splitAtStepHeadings(
   }
   flush();
   return { chunks, next };
+}
+
+/**
+ * A plan's subtitle written as a heading, never a step: "Things Fall Apart ·
+ * English 10 · 50 minutes", or "12th Grade English · 50 minutes" (round 4,
+ * Nov 22: that one became a 50-minute step, and Hamlet's stack said 100 of
+ * 50). Three parts or more, or a grade, class or period beside the length.
+ */
+export function isPlanSubtitle(heading: string): boolean {
+  const parts = heading.split(/\s·\s/).map((part) => part.replace(/[*_]/g, '').trim());
+  if (parts.length >= 3) return true;
+  if (parts.length < 2) return false;
+  const length = parts.some((part) => /^\d{1,3}[-\s]?(?:min|mins|minutes)$/i.test(part));
+  const who = parts.some((part) => /\b(?:grade|english|period|class|block)\b|\b\d{1,2}(?:st|nd|rd|th)\b/i.test(part));
+  return length && who;
+}
+
+/**
+ * A step's text, folded (Kevin, Dec 2): "condense this section by using drop
+ * downs. They should see activity, teacher moves as a drop down and the
+ * options below that." The teacher moves are what follows a step's heading;
+ * they end where the reply moves on to something that is not the step (a
+ * heading of its own, or the "Check before class" notes), which stays shown.
+ * The rules between steps are dropped from the fold.
+ */
+export function splitStepMoves(text: string): { moves: string; rest: string } {
+  const lines = text.split('\n');
+  const end = lines.findIndex((line) => /^\s{0,3}#{1,3}\s+\S/.test(line) || /^\s*\*\*Check before class\b/i.test(line));
+  const cut = end === -1 ? lines.length : end;
+  const trim = (part: string[]) => {
+    const kept = [...part];
+    const blank = (line: string) => !line.trim() || /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line);
+    while (kept.length && blank(kept[0]!)) kept.shift();
+    while (kept.length && blank(kept[kept.length - 1]!)) kept.pop();
+    return kept.join('\n');
+  };
+  return { moves: trim(lines.slice(0, cut)), rest: lines.slice(cut).join('\n') };
+}
+
+// "**Before you begin:** …" or "**Quick check (2 min)**: …": a short bold
+// label with its colon, opening the paragraph.
+const MOVE_LABEL = /^(?:\*\*|__)([^*_\n]{2,48}?)(:?)\s*(?:\*\*|__)(:?)[ \t]*([\s\S]*)$/;
+// A line to say aloud long enough to lose in a paragraph: one italic run.
+const SPOKEN_LINE = /(^|[^*])\*([^*\n]{100,}?)\*(?!\*)/;
+const NOT_PROSE = /^\s*(?:[-*+]\s|\d+[.)]\s|>|#|\|)/;
+
+/**
+ * A step's teacher moves, broken up (Kevin, Dec 9: "it's so much to read…
+ * you gotta break it up somehow"). A paragraph opened by a bold label gets
+ * the label as a small heading of its own, and a long italic line to say
+ * aloud stands apart as a quote. Nothing else changes: bold that is not a
+ * label, lists, and a short question in its sentence stay as they are.
+ */
+export function structureMoves(markdown: string): string {
+  const out: string[] = [];
+  for (const paragraph of markdown.split(/\n[ \t]*\n/)) {
+    const text = paragraph.trim();
+    if (!text || NOT_PROSE.test(text)) {
+      out.push(paragraph);
+      continue;
+    }
+    const label = MOVE_LABEL.exec(text);
+    if (label && (label[2] || label[3])) {
+      out.push(`#### ${label[1]!.trim()}`);
+      // On its own line now, so it reads as a sentence.
+      const rest = label[4]!.trim().replace(/^[a-z]/, (letter) => letter.toUpperCase());
+      if (rest) out.push(NOT_PROSE.test(rest) ? rest : setApartSpokenLine(rest));
+      continue;
+    }
+    out.push(setApartSpokenLine(text));
+  }
+  return out.join('\n\n');
+}
+
+function setApartSpokenLine(text: string): string {
+  const match = SPOKEN_LINE.exec(text);
+  if (!match) return text;
+  const start = match.index + match[1]!.length;
+  let before = text.slice(0, start).trim();
+  let after = text.slice(start + match[2]!.length + 2).trim();
+  // "name the idea (*…*)." — the quote takes the brackets with it.
+  if (before.endsWith('(') && after.startsWith(')')) {
+    before = `${before.slice(0, -1).trimEnd()}:`;
+    after = after.slice(1).trim();
+  }
+  if (/^[.,;:!?]*$/.test(after)) after = '';
+  return [before, `> *${match[2]!.trim()}*`, after].filter(Boolean).join('\n\n');
 }

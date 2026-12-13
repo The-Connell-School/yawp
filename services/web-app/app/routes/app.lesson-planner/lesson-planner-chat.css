@@ -140,6 +140,55 @@
   gap: 0.75rem;
 }
 
+/* A step's teacher moves, folded under its heading (Dec 2). */
+.lesson-planner-chat .lp-step-moves {
+  margin-top: 0.5rem;
+  border: 1px solid var(--lp-border-soft);
+  border-radius: 0.625rem;
+  padding: 0.5rem 0.875rem;
+  background: #fff;
+}
+
+.lesson-planner-chat .lp-step-moves > summary {
+  color: var(--lp-green-dark);
+  font-weight: 700;
+}
+
+.lesson-planner-chat .lp-step-moves[open] > summary {
+  margin-bottom: 0.25rem;
+}
+
+/* Inside the fold, broken up (Kevin, Dec 9): each bold label is a small
+   heading over its own short section, and a line to say aloud is set apart. */
+.lesson-planner-chat .lp-step-moves .lp-markdown {
+  font-size: 16px;
+}
+
+.lesson-planner-chat .lp-step-moves .lp-markdown h4 {
+  margin: 0.875rem 0 0.125rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--lp-border-soft);
+  color: var(--lp-green-dark);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lesson-planner-chat .lp-step-moves .lp-markdown > h4:first-child {
+  margin-top: 0.25rem;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.lesson-planner-chat .lp-step-moves .lp-markdown blockquote {
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--lp-green);
+  border-radius: 0 0.375rem 0.375rem 0;
+  background: color-mix(in srgb, var(--lp-green) 7%, #fff);
+}
+
 .lesson-planner-chat .lp-step-number {
   min-width: 2.25rem;
   height: 2.25rem;
@@ -276,6 +325,13 @@
 .lesson-planner-chat [data-testid='option-row'] .lp-option-grid > * {
   width: 100%;
   max-width: none;
+}
+
+/* Options carousel (Kevin, Nov 21): sits under its step like the grid did. */
+@media (min-width: 640px) {
+  .lesson-planner-chat [data-testid='option-row'][data-layout='carousel'] {
+    padding-left: 3rem;
+  }
 }
 
 .lesson-planner-chat .lp-daily-option {

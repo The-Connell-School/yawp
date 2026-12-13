@@ -6,14 +6,56 @@
  * Sunday and day 4 on Wednesday, and the map is where they come back to do it,
  * so the build button is the loudest thing on each row.
  */
-import { CalendarRange, Hammer, Flag, ArrowRight } from 'lucide-react';
-import { Link } from 'react-router';
+import {
+  ArrowRight,
+  BookOpen,
+  CalendarRange,
+  ClipboardCheck,
+  Clapperboard,
+  Flag,
+  Gavel,
+  Hammer,
+  ListChecks,
+  MessagesSquare,
+  PenLine,
+  Presentation,
+  ScanSearch,
+  Sunrise,
+  Target,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
+import { Link, useSearchParams } from 'react-router';
 import { Button } from '~/components/ui/button';
 import {
   buildDayDisplay,
   buildDayRequest,
   type UnitPlan,
 } from '~/domain/lesson-planner/unit-plan';
+import {
+  ACTIVITY_LABELS,
+  shortReading,
+  unitDayActivities,
+  type UnitActivity,
+} from '~/domain/lesson-planner/unit-day-activities';
+
+/**
+ * Each activity's picture (Kevin, Nov 23: "book for reading, pencil for
+ * writing, gavel for debate or seminar, a screen or projector for lecture").
+ */
+const ACTIVITY_ICONS: Record<UnitActivity, LucideIcon> = {
+  starter: Sunrise,
+  teach: Presentation,
+  read: BookOpen,
+  close: ScanSearch,
+  discuss: MessagesSquare,
+  seminar: Gavel,
+  debate: Gavel,
+  pairs: Users,
+  film: Clapperboard,
+  write: PenLine,
+  check: ClipboardCheck,
+};
 
 export function UnitPlanCard({
   unit,
@@ -36,6 +78,14 @@ export function UnitPlanCard({
   builtDays?: Record<number, string>;
   disabled?: boolean;
 }) {
+  // What the unit is built for can be changed and the unit rebuilt (I4, F4; Nov 30):
+  // the page puts "Rebuild this unit for: …" in the message box, ready to edit.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const changePurpose = () => {
+    const next = new URLSearchParams(searchParams);
+    next.set('purpose', unit.builtFor ?? '');
+    setSearchParams(next, { replace: true, preventScrollReset: true });
+  };
   const periods = unit.days.length;
 
   return (
@@ -50,13 +100,46 @@ export function UnitPlanCard({
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{unit.title}</p>
           <p className="truncate text-xs text-muted-foreground">
-            {[`${periods} ${periods === 1 ? 'day' : 'days'}`, unit.subtitle]
+            {[
+              // A subtitle that already counts the days ("English 10 · Period 3 · 15 days") is not told it twice.
+              unit.subtitle && /\b\d+\s*(?:days?|periods?)\b/i.test(unit.subtitle) ? null : `${periods} ${periods === 1 ? 'day' : 'days'}`,
+              unit.subtitle,
+            ]
               .filter(Boolean)
               .join(' · ')}
           </p>
         </div>
       </div>
 
+      {unit.builtFor ? (
+        // What the unit is for, said once at the top (I4, Nov 26).
+        <p data-testid="unit-built-for" className="flex items-start gap-2 border-b border-primary/20 bg-primary/[0.03] px-4 py-2 text-xs">
+          <Target size={13} className="mt-0.5 shrink-0 text-primary" aria-hidden />
+          <span>
+            <span className="font-medium">Built for:</span> {unit.builtFor}
+          </span>
+          {onBuildDay ? (
+            <button
+              type="button"
+              data-testid="unit-change-purpose"
+              onClick={changePurpose}
+              disabled={disabled}
+              className="ml-auto shrink-0 font-medium text-link underline underline-offset-2 disabled:opacity-50"
+            >
+              Change
+            </button>
+          ) : null}
+        </p>
+      ) : null}
+      {unit.rubric?.length ? (
+        // What it is graded on, at the top as well: below the days it sits under 10 to 15 rows (Nov 30 units).
+        <p data-testid="unit-graded-on" className="flex items-start gap-2 border-b border-primary/20 px-4 py-1.5 text-xs text-muted-foreground">
+          <ListChecks size={13} className="mt-0.5 shrink-0 text-primary" aria-hidden />
+          <span>
+            <span className="font-medium text-foreground">Graded on:</span> {unit.rubric.map((item) => { const head = item.criterion.split(/\s+[—–]\s+|\s+-\s+|\s*\(/)[0]!.trim(); return head.length > 48 ? `${head.slice(0, 47)}…` : head; }).join(' · ')}
+          </span>
+        </p>
+      ) : null}
       <ol className="divide-y divide-primary/15">
         {unit.days.map((day) => (
           <li
@@ -69,27 +152,45 @@ export function UnitPlanCard({
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium leading-snug">
-                {day.title}
+                <span data-testid="unit-day-title">{day.title}</span>
                 {day.minutes ? (
                   <span className="ml-2 text-xs font-normal text-muted-foreground">
                     {day.minutes} min
                   </span>
                 ) : null}
               </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {day.objective}
-              </p>
-              {day.reading ? (
-                <p data-testid="unit-day-reading" className="mt-1 text-xs">
-                  <span className="font-medium">Reading:</span> {day.reading}
+              {/* The day at a glance (Kevin, Nov 23: "less words... a picture
+                  that highlights the major activities"); its words a click away. */}
+              {day.starter ? (
+                <p
+                  data-testid="unit-day-starter"
+                  className="mt-1 flex items-start gap-1.5 text-xs italic text-muted-foreground"
+                >
+                  <Sunrise size={12} aria-hidden className="mt-0.5 shrink-0 not-italic text-primary" />
+                  <span className="line-clamp-2">“{day.starter.replace(/^[“"']+|[”"']+$/g, '')}”</span>
                 </p>
               ) : null}
-              <p className="mt-1 text-xs">{day.students}</p>
-              {day.check ? (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  <span className="font-medium">Check:</span> {day.check}
-                </p>
-              ) : null}
+              <DayAtAGlance day={day} />
+              <details className="group mt-1.5" open={onBuildDay ? undefined : true}>
+                <summary className="cursor-pointer list-none text-[11px] font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+                  <span className="group-open:hidden">Details</span>
+                  <span className="hidden group-open:inline">Hide details</span>
+                </summary>
+                <div className="mt-1 space-y-1 text-xs">
+                  <p className="text-muted-foreground">{day.objective}</p>
+                  {day.reading ? (
+                    <p>
+                      <span className="font-medium">Reading:</span> {day.reading}
+                    </p>
+                  ) : null}
+                  <p>{day.students}</p>
+                  {day.check ? (
+                    <p className="text-muted-foreground">
+                      <span className="font-medium">Check:</span> {day.check}
+                    </p>
+                  ) : null}
+                </div>
+              </details>
             </div>
             {builtDays?.[day.day] ? (
               <Button asChild size="sm" variant="outline-primary" className="shrink-0" data-testid="unit-open-day">
@@ -131,6 +232,56 @@ export function UnitPlanCard({
             {unit.endsWith}
           </span>
         </p>
+      ) : null}
+      {unit.rubric?.length ? (
+        // What the final piece is graded on, and the day each part is taught (S8, Nov 29).
+        <div data-testid="unit-rubric" className="border-t border-primary/20 bg-primary/[0.03] px-4 py-2.5 text-xs text-muted-foreground">
+          <p className="flex items-center gap-2 font-medium text-foreground">
+            <ListChecks size={13} className="shrink-0 text-primary" aria-hidden />
+            Graded on
+          </p>
+          <ul className="mt-1 space-y-0.5 pl-5">
+            {unit.rubric.map((item) => (
+              <li key={item.criterion} className="list-disc">
+                {item.criterion}
+                {item.taughtOn ? <span className="text-muted-foreground/80"> · taught Day {item.taughtOn}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** A day's main activities as icons with one-word labels, and its reading on one line. */
+function DayAtAGlance({ day }: { day: UnitPlan['days'][number] }) {
+  const reading = shortReading(day.reading);
+  // A named reading says "read" itself, with the book; no second book beside it.
+  // A class starter opens nearly every day, so it tells a teacher nothing at a
+  // glance (rules test, Nov 23); it stays in the day's details.
+  const activities = unitDayActivities(day).filter((kind) => kind !== 'starter' && !(reading && kind === 'read'));
+  if (!activities.length && !reading) return null;
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+      {activities.map((kind) => {
+        const Icon = ACTIVITY_ICONS[kind];
+        return (
+          <span
+            key={kind}
+            data-testid="unit-day-activity"
+            className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary"
+          >
+            <Icon size={12} aria-hidden />
+            {ACTIVITY_LABELS[kind]}
+          </span>
+        );
+      })}
+      {reading ? (
+        <span data-testid="unit-day-reading" className="inline-flex min-w-0 items-center gap-1 text-[11px] text-muted-foreground">
+          <BookOpen size={12} aria-hidden className="shrink-0" />
+          <span className="truncate">{reading}</span>
+        </span>
       ) : null}
     </div>
   );

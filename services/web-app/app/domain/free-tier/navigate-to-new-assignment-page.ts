@@ -10,9 +10,14 @@ export function useNavigateToNewAssignmentPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  return (options: NewAssignmentPageHrefOptions = {}) => {
+  return (
+    options: NewAssignmentPageHrefOptions & { replace?: boolean } = {}
+  ) => {
     const exitTo =
       options.exitTo ?? `${location.pathname}${location.search}`;
-    void navigate(buildNewAssignmentPageHref({ ...options, exitTo }));
+    const { replace, ...hrefOptions } = options;
+    void navigate(buildNewAssignmentPageHref({ ...hrefOptions, exitTo }), {
+      replace: replace === true,
+    });
   };
 }

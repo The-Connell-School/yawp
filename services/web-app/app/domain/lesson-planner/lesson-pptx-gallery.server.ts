@@ -427,7 +427,11 @@ function drawSlide(ctx: Ctx): void {
       const who: Run[] = [];
       if (spec.author ?? spec.attribution) who.push(sans(spec.author ?? spec.attribution ?? '', 15, C.ink, { bold: true }));
       if (spec.work) who.push(sans(', ', 15, C.ink), serif(spec.work, 17, C.ink, { italic: true }));
-      if (spec.page) who.push(sans(`   p. ${spec.page.replace(/^p+\.\s*/i, '')}`, 15, C.stone));
+      if (spec.page) {
+        const page = spec.page.replace(/^p+\.\s*/i, '');
+        // A place that is not a page ("Chapter 1") is never "p. Chapter 1".
+        who.push(sans(`   ${/^[\divxlc]+(?:\s*[–—-]\s*[\divxlc]+)?$/i.test(page.trim()) && !/^(?:1[5-9]|20)\d\d$/.test(page.trim()) ? 'p. ' : ''}${page}`, 15, C.stone));
+      }
       block(ctx, [[serif(spec.body ?? '', 29, C.ink)], who], { x: 136, y: 236, w: 614, h: 278 }, { lineSpacingMultiple: 1.3 });
       const tasks = spec.tasks?.length ? spec.tasks.slice(0, 3) : (spec.bullets ?? []).slice(0, 3).map((text) => ({ verb: '', text }));
       if (plan.mode) block(ctx, [modeRun(ctx)], { x: 870, y: 190, w: 330, h: 60 });

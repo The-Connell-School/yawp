@@ -248,8 +248,15 @@ test.describe("Lesson Planner — Brian's third run", () => {
       );
       const listed = page.getByTestId('plan-step').filter({ hasText: 'Class starter' });
       await expect(listed.getByTestId('plan-step-toggle')).toHaveCount(0);
-      await expect(listed.getByTestId('plan-step-choice')).toHaveText('Pick an option below');
+      // The list sits under the whole lesson: its options are above, and the
+      // button goes to them (Kevin, Dec 3).
+      await expect(listed.getByTestId('plan-step-choice')).toHaveText('Choose one above');
+      await listed.getByTestId('plan-step-choice').click();
+      await expect(starterStep).toBeInViewport();
       await expect(page.getByTestId('daily-pages-stack-toggle')).toHaveCount(3);
+      // Once one is picked, the list says so too.
+      await page.getByTestId('daily-pages-stack-toggle').first().click();
+      await expect(listed.getByTestId('plan-step-choice')).toHaveText('In your lesson');
     });
 
     test('adding from a card marks its step; the framing step is its three notes', async ({

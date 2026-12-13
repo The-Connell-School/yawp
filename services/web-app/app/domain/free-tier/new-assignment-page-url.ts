@@ -1,3 +1,16 @@
+/**
+ * `tutor=off` starts the builder's tutor toggle off (Kevin, Dec 9): how the
+ * Lesson Planner hands over a cold write, an essay students write on their
+ * own. Any other value, or none, leaves the toggle at its default (on).
+ */
+export const TUTOR_PARAM = 'tutor';
+export const TUTOR_OFF = 'off';
+
+/** Whether a link asked for the tutor to start off. */
+export function tutorOffRequested(params: URLSearchParams): boolean {
+  return params.get(TUTOR_PARAM) === TUTOR_OFF;
+}
+
 export type NewAssignmentPageHrefOptions = {
   assignmentTypeId?: string;
   classId?: string | null;
@@ -8,6 +21,8 @@ export type NewAssignmentPageHrefOptions = {
   apHistoryLibraryEntryId?: string | null;
   /** Where to return after a successful create (in-app path). */
   exitTo?: string | null;
+  /** False starts the tutor toggle off (a cold write). Left out: the default. */
+  tutorEnabled?: boolean;
 };
 
 export function buildNewAssignmentPageHref(input: NewAssignmentPageHrefOptions) {
@@ -27,6 +42,7 @@ export function buildNewAssignmentPageHref(input: NewAssignmentPageHrefOptions) 
   if (apHistoryLibraryEntryId) {
     params.set('apHistoryLibraryEntryId', apHistoryLibraryEntryId);
   }
+  if (input.tutorEnabled === false) params.set(TUTOR_PARAM, TUTOR_OFF);
   const query = params.toString();
   return query ? `/app/assignments/new?${query}` : '/app/assignments/new';
 }

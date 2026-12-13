@@ -181,14 +181,10 @@ test.describe("Lesson Planner — Brian's fourth run", () => {
     const create = starter.getByTestId('stack-create-assignment');
     await expect(create).toHaveAttribute('href', /back=stack/);
     await create.click();
-    // Stack links land on the assignment type page with stack return context.
-    await expect(page).toHaveURL(
-      new RegExp(
-        `/app/assignment-types/.+back=stack`
-      )
-    );
-    await expect(page.getByTestId('back-to-lesson')).toHaveAttribute('href', `/app/lesson-planner/${conversationId}/packet`);
-    await page.getByTestId('back-to-lesson').click();
+    // The builder opens with the prompt; its Back goes to the stack.
+    await expect(page).toHaveURL(/\/app\/assignments\/new/, { timeout: 20_000 });
+    await expect(page.locator('#abv3-prompt')).not.toHaveValue('');
+    await page.getByTestId('assignment-builder-v3').getByRole('link', { name: 'Back' }).click();
     await expect(page).toHaveURL(new RegExp(`/app/lesson-planner/${conversationId}/packet`));
   });
 

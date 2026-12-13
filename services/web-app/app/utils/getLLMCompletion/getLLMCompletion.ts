@@ -80,10 +80,24 @@ interface Params {
   /** Disable automatic cross-provider transfer for sensitive workloads. */
   allowFallbackProvider?: boolean;
   signal?: AbortSignal;
-  /** Metadata-only redacts payloads; audit-only skips persistence for internal scratch checks. */
-  logPayload?: 'full' | 'metadata-only' | 'audit-only';
+  /**
+   * Metadata-only redacts payloads; response-only redacts the input but keeps
+   * the model's answer (for calls whose input is sensitive or huge and whose
+   * answer is not); audit-only skips persistence for internal scratch checks.
+   */
+  logPayload?: 'full' | 'metadata-only' | 'response-only' | 'audit-only';
   /** Known names or direct identifiers that must be scrubbed from LlmLog text. */
   deidentificationPhrases?: unknown;
+  /** Anthropic only: sent as `output_config` (e.g. `{ effort: 'low' }` for a small, fast call). */
+  outputConfig?: Record<string, unknown>;
+  /**
+   * Anthropic only: stream the reply, and call this with the text written so
+   * far each time more arrives (the lesson planner draws its slides while it
+   * writes them). The call still resolves to the whole reply. Within one call
+   * the text only grows; a new round of a tool loop starts it again. A throw
+   * here is ignored: watching the text must never fail the call.
+   */
+  onText?: (textSoFar: string) => void;
 }
 
 async function logLlmCall(data: {
@@ -98,17 +112,19 @@ async function logLlmCall(data: {
   totalTokens?: number;
   durationMs?: number;
   metadata?: Record<string, unknown>;
-  logPayload?: 'full' | 'metadata-only' | 'audit-only';
+  logPayload?: 'full' | 'metadata-only' | 'response-only' | 'audit-only';
   deidentificationPhrases?: unknown;
 }) {
   if (data.logPayload === 'audit-only') return;
   const metadataOnly = data.logPayload === 'metadata-only';
+  const responseOnly = data.logPayload === 'response-only';
+  const redactInput = metadataOnly || responseOnly;
   try {
     await createDeidentifiedLlmLog(prisma, {
       model: data.model,
       provider: data.provider,
-      systemPrompt: metadataOnly ? undefined : data.systemPrompt,
-      messages: metadataOnly
+      systemPrompt: redactInput ? undefined : data.systemPrompt,
+      messages: redactInput
         ? {
             redacted: true,
             messageCount:
@@ -118,7 +134,7 @@ async function logLlmCall(data: {
           }
         : (data.messages as object),
       response: metadataOnly ? undefined : data.response,
-      error: metadataOnly && data.error ? 'LLM request failed' : data.error,
+      error: redactInput && data.error ? 'LLM request failed' : data.error,
       inputTokens: data.inputTokens,
       outputTokens: data.outputTokens,
       totalTokens: data.totalTokens,
@@ -126,7 +142,7 @@ async function logLlmCall(data: {
       deidentificationPhrases: data.deidentificationPhrases,
       metadata: {
         ...data.metadata,
-        ...(metadataOnly ? { payloadLogging: 'metadata-only' } : {}),
+        ...(redactInput ? { payloadLogging: data.logPayload } : {}),
       } as object,
     });
   } catch (err) {
@@ -229,6 +245,23 @@ function buildLogMetadata({
   };
 }
 
+/** One round, streamed: the same message `create` returns, with the text reported as it comes. */
+async function streamAnthropicMessage(
+  request: Record<string, unknown>,
+  signal: AbortSignal | undefined,
+  onText: (textSoFar: string) => void
+) {
+  const stream = anthropic.messages.stream(request as any, signal ? { signal } : undefined);
+  stream.on('text', (_delta, snapshot) => {
+    try {
+      onText(snapshot);
+    } catch {
+      // Watching the text must never fail the call.
+    }
+  });
+  return stream.finalMessage();
+}
+
 async function runAnthropicCompletion(params: Params, startTime: number) {
   // Preserve the system param's shape (string vs. cacheable block array) so
   // any `cache_control` breakpoint the caller set survives tab-stripping.
@@ -266,10 +299,13 @@ async function runAnthropicCompletion(params: Params, startTime: number) {
         messages: messages as any,
         ...anthropicSamplingParams(params.model, params.temperature),
         ...(params.tools?.length ? { tools: params.tools as any } : {}),
+        ...(params.outputConfig ? { output_config: params.outputConfig } : {}),
       };
-      const message = params.signal
-        ? await anthropic.messages.create(request, { signal: params.signal })
-        : await anthropic.messages.create(request);
+      const message = params.onText
+        ? await streamAnthropicMessage(request, params.signal, params.onText)
+        : params.signal
+          ? await anthropic.messages.create(request, { signal: params.signal })
+          : await anthropic.messages.create(request);
 
       totalInputTokens += message.usage?.input_tokens ?? 0;
       totalOutputTokens += message.usage?.output_tokens ?? 0;

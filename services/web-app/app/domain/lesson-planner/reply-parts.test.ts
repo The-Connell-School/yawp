@@ -55,7 +55,7 @@ describe('splitReplyParts', () => {
     expect(part!.kind).toBe('exit-ticket');
     if (part!.kind !== 'exit-ticket') throw new Error('wrong part');
     expect(part.ticket.config.mode).toBe('basic');
-    expect(part.ticket.prompt).toContain('what you learned today');
+    expect(part.ticket.prompt).toStartWith('What did you learn today?');
   });
 
   test('a ticket it cannot build produces nothing and shifts nothing', () => {

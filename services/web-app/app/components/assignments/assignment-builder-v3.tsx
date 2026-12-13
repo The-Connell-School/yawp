@@ -100,6 +100,11 @@ export type AssignmentBuilderV3Defaults = {
   prompt: string;
   pointValue: string;
   dueAt: string;
+  /**
+   * Where the tutor toggle starts on a new assignment. False for a cold write
+   * handed over by the Lesson Planner (Dec 9). Left out: on.
+   */
+  tutorEnabled?: boolean;
 };
 
 export type AssignmentBuilderV3Props = {
@@ -265,8 +270,11 @@ export function AssignmentBuilderV3({
     editing?.strictness ?? DEFAULT_GRADING_ASSISTANT_STRICTNESS_LEVEL
   );
   const [tutorEnabled, setTutorEnabled] = useState(
-    editing?.tutorEnabled ?? true
+    editing?.tutorEnabled ?? defaults.tutorEnabled ?? true
   );
+  // Started off for a cold write: say why, while it is still off.
+  const coldWriteTutorNote =
+    !isEdit && defaults.tutorEnabled === false && !tutorEnabled;
   const [groupProjectEnabled, setGroupProjectEnabled] = useState(
     editing?.collaborationEnabled ?? false
   );
@@ -986,6 +994,11 @@ export function AssignmentBuilderV3({
                   markDirty();
                 }}
               />
+              {coldWriteTutorNote ? (
+                <p className="abv3-settings-helper" data-testid="abv3-cold-write-tutor-note">
+                  Off for a cold write: students write this one on their own, as your lesson planned it. The tutor can’t be switched on or off once the assignment is created.
+                </p>
+              ) : null}
               {showGroupProjectToggle ? (
                 <Abv3Switch
                   id="abv3-group-project"
