@@ -96,8 +96,11 @@ describe('parseAssignmentTypeRubricConfig', () => {
         (category) => category.key === 'grammar_and_mechanics'
       )?.weight
     ).toBe(0.1);
-    expect(config.promptConfig.instructionsPreset).toBe(
-      'legacy_thesis_driven_essay'
+    expect(config.promptConfig.gradingInstructions).toContain(
+      'UNIVERSAL GRADING ASSISTANT INSTRUCTIONS'
+    );
+    expect(config.promptConfig.gradingInstructions).toContain(
+      'Start at about a 10th grade reading level'
     );
   });
 });

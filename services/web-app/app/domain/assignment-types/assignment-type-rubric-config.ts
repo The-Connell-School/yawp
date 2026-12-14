@@ -1,4 +1,9 @@
 import { rubricCategories } from '~/domain/grading/rubric';
+import { composeGradingAssistantInstructions } from '~/domain/grading/universal-grading-assistant-block';
+import {
+  gradingAssistantRubricInstructions,
+  gradingAssistantScoreScaleInstructions,
+} from '~/domain/grading/rubric-instructions';
 import {
   DEFAULT_OUTPUT_SCHEMA_JSON,
   parsePromptConfig,
@@ -135,8 +140,13 @@ const thesisRubric: RubricData = {
   })),
 };
 
+const legacyThesisDrivenEssayTypeInstructions = `${gradingAssistantRubricInstructions}\n\n${gradingAssistantScoreScaleInstructions}`;
+
 const thesisPromptConfig: PromptConfigData = {
-  instructionsPreset: 'legacy_thesis_driven_essay',
+  gradingInstructions: composeGradingAssistantInstructions({
+    typeInstructions: legacyThesisDrivenEssayTypeInstructions,
+    readingLevelGradePhrase: '10th',
+  }),
 };
 
 const thesisDefaultConfig: AssignmentTypeRubricConfig = {
@@ -149,6 +159,25 @@ const thesisDefaultConfig: AssignmentTypeRubricConfig = {
     'Represents the pre-existing Yawp thesis-driven essay grading assistant path.',
   rubricIncomplete: false,
   defaultLabel: 'Thesis-driven essay grading assistant',
+};
+
+const fiveParagraphEssayPromptConfig: PromptConfigData = {
+  gradingInstructions: composeGradingAssistantInstructions({
+    typeInstructions: legacyThesisDrivenEssayTypeInstructions,
+    readingLevelGradePhrase: '8th',
+  }),
+};
+
+const fiveParagraphEssayConfig: AssignmentTypeRubricConfig = {
+  source: 'thesis-default',
+  scoringScale: parseScoringScale(null),
+  rubric: thesisRubric,
+  promptConfig: fiveParagraphEssayPromptConfig,
+  outputSchema: { ...DEFAULT_OUTPUT_SCHEMA_JSON },
+  calibrationNotes:
+    'The platform 5-Paragraph Essay uses the thesis-driven essay grading assistant path.',
+  rubricIncomplete: false,
+  defaultLabel: 'The 5-Paragraph Essay grading assistant',
 };
 
 /**
@@ -279,6 +308,12 @@ const defaultRubricConfigsByKind: Record<string, AssignmentTypeRubricConfig> = {
   [CLAIM_EVIDENCE_REASONING_ASSIGNMENT_TYPE_KIND]: claimEvidenceReasoningConfig,
   [STRODE_AUTOBIOGRAPHY_ASSIGNMENT_TYPE_KIND]: strodeAutobiographyConfig,
   [ACT_WRITING_ASSIGNMENT_TYPE_KIND]: actWritingConfig,
+  five_paragraph_essay: fiveParagraphEssayConfig,
+  thesis_driven_essay: {
+    ...thesisDefaultConfig,
+    source: 'assignment-type',
+    defaultLabel: 'Thesis-driven essay grading assistant',
+  },
 };
 
 function getDefaultRubricConfig(
