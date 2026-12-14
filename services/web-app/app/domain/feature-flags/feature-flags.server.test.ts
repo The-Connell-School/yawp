@@ -26,6 +26,7 @@ const {
   TEACHER_PROMPT_GENERATOR_FLAG,
   DOCUMENT_EDITOR_V2_FLAG,
   YAWP_ON_ASSIGNMENT_CREATE_FLAG,
+  YAWP_ON_STUDENT_SUBMIT_FLAG,
   EXIT_TICKET_GRADING_V2_FLAG,
   TEACHER_LOUNGE_FLAG,
   EXIT_TICKET_BUILDER_V3_FLAG,
@@ -251,6 +252,32 @@ describe('feature flags (server)', () => {
       expect(await isFeatureFlagEnabled(YAWP_ON_ASSIGNMENT_CREATE_FLAG, 'org-2')).toBe(false);
       expect(prisma.setting.findUnique).toHaveBeenCalledWith({
         where: { name: 'feature_flag.yawp-on-assignment-create' },
+        select: { value: true },
+      });
+    } finally {
+      if (previous === undefined) delete process.env.YAWP_ENVIRONMENT;
+      else process.env.YAWP_ENVIRONMENT = previous;
+    }
+  });
+
+  test('Yawp! on student submit: on for demo and previews, per school on production', async () => {
+    const previous = process.env.YAWP_ENVIRONMENT;
+    try {
+      for (const environment of ['demo', 'preview']) {
+        process.env.YAWP_ENVIRONMENT = environment;
+        prisma.setting.findUnique.mockResolvedValue(null);
+        expect(await isFeatureFlagEnabled(YAWP_ON_STUDENT_SUBMIT_FLAG, 'org-1')).toBe(true);
+      }
+      process.env.YAWP_ENVIRONMENT = 'production';
+      prisma.setting.findUnique.mockResolvedValue(null);
+      expect(await isFeatureFlagEnabled(YAWP_ON_STUDENT_SUBMIT_FLAG, 'org-1')).toBe(false);
+      prisma.setting.findUnique.mockResolvedValue({
+        value: '{"mode":"targeted","orgIds":["org-1"]}',
+      });
+      expect(await isFeatureFlagEnabled(YAWP_ON_STUDENT_SUBMIT_FLAG, 'org-1')).toBe(true);
+      expect(await isFeatureFlagEnabled(YAWP_ON_STUDENT_SUBMIT_FLAG, 'org-2')).toBe(false);
+      expect(prisma.setting.findUnique).toHaveBeenCalledWith({
+        where: { name: 'feature_flag.yawp-on-student-submit' },
         select: { value: true },
       });
     } finally {
@@ -501,6 +528,7 @@ describe('feature flags (server)', () => {
       EXIT_TICKET_GRADING_V2_FLAG,
       DOCUMENT_EDITOR_V2_FLAG,
       YAWP_ON_ASSIGNMENT_CREATE_FLAG,
+      YAWP_ON_STUDENT_SUBMIT_FLAG,
     ]);
     expect(flags[1]).toMatchObject({ key: INTERNAL_RUBRICS_FLAG, mode: 'off', enabled: false });
     expect(flags[2]).toMatchObject({ key: FREE_TIER_FLAG, mode: 'off', enabled: false });
@@ -564,6 +592,7 @@ describe('feature flags (server)', () => {
       EXIT_TICKET_GRADING_V2_FLAG,
       DOCUMENT_EDITOR_V2_FLAG,
       YAWP_ON_ASSIGNMENT_CREATE_FLAG,
+      YAWP_ON_STUDENT_SUBMIT_FLAG,
     ]);
     expect(flags[0]).toMatchObject({ mode: 'off', enabled: false });
     const where = prisma.setting.findMany.mock.calls[0]?.[0].where;

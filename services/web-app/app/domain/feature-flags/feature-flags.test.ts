@@ -46,6 +46,7 @@ import {
   EXIT_TICKET_GRADING_V2_FLAG,
   DOCUMENT_EDITOR_V2_FLAG,
   YAWP_ON_ASSIGNMENT_CREATE_FLAG,
+  YAWP_ON_STUDENT_SUBMIT_FLAG,
   FOLDED_FREE_TIER_LEGACY_SETTINGS,
   isFreeTierGloballyEnabled,
   featureFlagSettingName,
@@ -141,6 +142,7 @@ describe('feature flag registry', () => {
       EXIT_TICKET_GRADING_V2_FLAG,
       DOCUMENT_EDITOR_V2_FLAG,
       YAWP_ON_ASSIGNMENT_CREATE_FLAG,
+      YAWP_ON_STUDENT_SUBMIT_FLAG,
     ]);
   });
 

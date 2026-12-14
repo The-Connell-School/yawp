@@ -527,6 +527,10 @@ model Assignment {
   /// composite renormalizes over what is left. Offered only for assignment
   /// types whose rubric grades grammar at all.
   grammarGradingEnabled           Boolean?
+  /// The teacher's per-assignment toggle for the "Yaaawp!" sound when a
+  /// student submits (Brian, Dec 14 2026). The celebration (confetti and the
+  /// logo) always plays; this only turns the sound on or off. Defaults on.
+  celebrationSoundEnabled         Boolean           @default(true)
   /// Unused since 2026-10-08: Daily Pages writing conditions were removed; kept for data.
   /// (Was "Time students have to write", in minutes.)
   writingTimeMinutes              Int?

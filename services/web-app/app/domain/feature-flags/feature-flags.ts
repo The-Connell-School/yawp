@@ -287,6 +287,15 @@ export const DOCUMENT_EDITOR_V2_FLAG = 'document-editor-v2' as const;
 export const YAWP_ON_ASSIGNMENT_CREATE_FLAG = 'yawp-on-assignment-create' as const;
 
 /**
+ * Brian (Dec 14): students get the Yawp! celebration (confetti and the logo)
+ * every time they submit, and every assignment builder gets a "Celebration
+ * sound" switch so the teacher decides whether Brian's "Yaaawp!" plays with
+ * it. Off, everyone, or a list of schools. Free-tier classes get it either
+ * way. Default off on production; on by default on demo and PR previews.
+ */
+export const YAWP_ON_STUDENT_SUBMIT_FLAG = 'yawp-on-student-submit' as const;
+
+/**
  * Legacy Internal API / Setting names aliased to {@link FREE_TIER_FLAG}. Runtime
  * reads only `feature_flag.free_tier`; these rows are not OR-merged.
  */
@@ -505,6 +514,11 @@ export const FEATURE_FLAGS = {
     label: 'Yawp! celebration on assignment create (school teachers)',
     description:
       "School teachers see the Yawp! celebration (confetti, the logo, and Brian's \"Yaaawp!\") every time they create an assignment, from the new assignment page, an assignment type page, or a class. Free-tier teachers always get it. Off: school teachers create assignments without it. No data changes either way. Off on production by default; demo and PR previews default on.",
+  },
+  [YAWP_ON_STUDENT_SUBMIT_FLAG]: {
+    label: 'Yawp! celebration on student submit',
+    description:
+      "Students see the Yawp! celebration (confetti and the logo) every time they submit, and every assignment builder shows a Celebration sound switch that decides whether Brian's \"Yaaawp!\" plays with it (on by default). Free-tier classes always get it. Off: students submit without it and builders hide the switch. Off on production by default; demo and PR previews default on.",
   },
 } as const satisfies Record<string, { label: string; description: string }>;
 
