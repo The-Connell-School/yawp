@@ -74,6 +74,10 @@ ${UNIVERSAL_READING_LEVEL_SECTION}
 
 WHAT YOU CAN SEE.`;
 
+/** Universal block copy that predates the inner READING LEVEL section (prod partial upgrades). */
+export const UNIVERSAL_GRADING_ASSISTANT_BLOCK_LEGACY_PARTIAL =
+  UNIVERSAL_GRADING_ASSISTANT_BLOCK.replace(NEW_FORMAT_TO_WHAT, OLD_FORMAT_TO_WHAT);
+
 const READING_LEVEL_LINE_PATTERNS = [
   /Start at about an? [\w\s-]+ grade reading level, and adjust up or down to the writing on the page\.\s*/gi,
   /Write feedback the student can read on their own: about a [\w\s-]+ grade reading level[^\n]*\n*/gi,

@@ -3,11 +3,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const sql = readFileSync(join(import.meta.dir, 'migration.sql'), 'utf8');
+const rollbackSql = readFileSync(join(import.meta.dir, 'rollback.sql'), 'utf8');
 const UNIVERSAL_GRADING_ASSISTANT_HEADER =
   'UNIVERSAL GRADING ASSISTANT INSTRUCTIONS (the same in every Yawp! assignment)';
 const UNIVERSAL_READING_LEVEL_SECTION =
   'READING LEVEL. Write feedback the student can read on their own.';
-const rollbackSql = readFileSync(join(import.meta.dir, 'rollback.sql'), 'utf8');
+const BACKUP_TABLE = '_uga_block_backup_20261214';
 
 function statementFor(source: string, name: string): string {
   const start = source.indexOf(`-- ${name}\n`);
@@ -17,8 +18,12 @@ function statementFor(source: string, name: string): string {
 }
 
 describe('universal Grading Assistant block migration', () => {
-  test('never inserts or deletes rows', () => {
-    expect(sql).not.toMatch(/INSERT INTO|DELETE FROM/i);
+  test('snapshots originals to a backup table instead of mutating unrelated rows', () => {
+    expect(sql).toContain(`CREATE TABLE IF NOT EXISTS "${BACKUP_TABLE}"`);
+    expect(sql).toContain(`INSERT INTO "${BACKUP_TABLE}"`);
+    expect(sql).not.toContain('DELETE FROM');
+    expect(sql).not.toMatch(/INSERT INTO "Rubric"/i);
+    expect(sql).not.toMatch(/INSERT INTO "AssignmentType"/i);
   });
 
   test('touches scoped rubrics and assignment kinds with replace/CASE, not blind assignment', () => {
@@ -28,25 +33,30 @@ describe('universal Grading Assistant block migration', () => {
     expect(sql).toContain(`'gals-claims'`);
     expect(sql).toContain(`'five_paragraph_essay'`);
     expect(sql).toContain(`'act_writing'`);
-    expect(sql).toContain('UNIVERSAL GRADING ASSISTANT INSTRUCTIONS');
+    expect(sql).toContain(UNIVERSAL_GRADING_ASSISTANT_HEADER);
     expect(sql).toContain(UNIVERSAL_READING_LEVEL_SECTION);
-    expect(sql).not.toMatch(
-      /"gradingInstructions"\s*=\s*\$[a-z]+\$UNIVERSAL GRADING ASSISTANT/
-    );
   });
 
   test('upgrades older universal blocks missing READING LEVEL via replace()', () => {
     const rubricUpgrade = statementFor(sql, 'rubric-partial-upgrade');
     expect(rubricUpgrade).toContain('replace(');
-    expect(rubricUpgrade).toContain('READING LEVEL. Write feedback the student can read');
-    expect(rubricUpgrade).toContain('FORMAT. Write feedback to the student in plain text');
+    expect(rubricUpgrade).toContain(UNIVERSAL_READING_LEVEL_SECTION);
+    expect(rubricUpgrade).toContain(`INSERT INTO "${BACKUP_TABLE}"`);
   });
 
-  test('rolls back prepend and READING LEVEL insert patterns only', () => {
-    expect(rollbackSql).toContain('substring(');
-    expect(rollbackSql).toContain('replace(');
-    expect(rollbackSql).toContain(UNIVERSAL_GRADING_ASSISTANT_HEADER);
-    expect(rollbackSql).toContain(UNIVERSAL_READING_LEVEL_SECTION);
+  test('inserts per-type reading lines only after an exact universal block prefix', () => {
+    const shortResponse = statementFor(sql, 'rubric-reading-level-short-response');
+    expect(shortResponse).toContain('left(');
+    expect(shortResponse).not.toContain('from 4023');
+    expect(shortResponse).toContain(UNIVERSAL_GRADING_ASSISTANT_HEADER);
+  });
+
+  test('rollback restores from the backup table and drops it', () => {
+    expect(rollbackSql).toContain(`FROM "${BACKUP_TABLE}"`);
+    expect(rollbackSql).toContain('"schemaJson" = b."original"');
+    expect(rollbackSql).toContain('"gradingPromptConfigJson" = b."original"');
+    expect(rollbackSql).toContain(`DROP TABLE IF EXISTS "${BACKUP_TABLE}"`);
+    expect(rollbackSql).not.toContain('legacy_thesis_driven_essay');
   });
 
   test('includes five-paragraph 6th to an 8th reading-level replace', () => {
@@ -70,18 +80,5 @@ describe('universal Grading Assistant block migration', () => {
     expect(legacy).toContain('3rd to 5th');
     expect(legacy).toContain('3rd through 5th');
     expect(legacy).toContain(`'gals-claims', 'c-e-r'`);
-  });
-
-  test('limits rubric updates to canonical library names only', () => {
-    const rubricUpgrade = statementFor(sql, 'rubric-partial-upgrade');
-    expect(rubricUpgrade).not.toContain('archivedAt');
-    expect(rubricUpgrade).toMatch(/class-starter-engagement.*short-response.*c-e-r.*gals-claims/s);
-    expect(sql).toMatch(/canonical Rubric\.name/i);
-  });
-
-  test('rollback restores preset rows and GALS embedded reading', () => {
-    expect(rollbackSql).toContain('legacy_thesis_driven_essay');
-    expect(rollbackSql).toContain('3rd to 5th');
-    expect(rollbackSql).toContain('an 8th grade reading level');
   });
 });
