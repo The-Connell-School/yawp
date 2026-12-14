@@ -5,6 +5,10 @@ import {
   SUBMIT_DOCUMENT_GENERIC_ERROR,
   submitDocumentErrorTextForClient,
 } from './submit-document-client-messages';
+import {
+  celebrateStudentSubmit,
+  studentSubmitYawpFromResponse,
+} from '~/domain/submissions/student-submit-yawp.client';
 
 type Options = {
   documentId: string;
@@ -105,6 +109,8 @@ export function useDocumentSubmit({
         }
 
         toast.success('Submitted!');
+        const yawpCelebration = studentSubmitYawpFromResponse(body);
+        if (yawpCelebration) celebrateStudentSubmit(yawpCelebration);
         onSubmitted?.({
           id: submission.id,
           title: submission.title,

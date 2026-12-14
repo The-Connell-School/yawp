@@ -23,6 +23,7 @@ import { useEffect } from 'react';
 import { GeneralErrorBoundary } from './components/error-boundary.tsx';
 import { GlobalLoading } from './components/global-loading.tsx';
 import { Toaster } from './components/toaster.tsx';
+import { StudentSubmitYawp } from './components/student-submit-yawp.tsx';
 import { useNonce } from './contexts/nonce.ts';
 import { useInternalCopyMarker } from './hooks/useInternalCopyMarker.ts';
 import { authSessionStorage } from './cookie-session-storages/authentication.server.ts';
@@ -611,6 +612,7 @@ export default function App({ loaderData: data }: Route.ComponentProps) {
           }
         />
       ) : null}
+      <StudentSubmitYawp />
       <Toaster toast={data.toast} />
     </Document>
   );
