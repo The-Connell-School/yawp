@@ -46,6 +46,7 @@ import {
   resolveCollaborationForAssignmentCreate,
 } from '~/utils/assignment-collaboration.server';
 import { parseAssignmentTutorEnabled } from '~/utils/assignment-tutor-enabled.server';
+import { celebrationSoundData } from '~/utils/assignment-celebration-sound.server';
 import { parseAssignmentGrammarGrading } from '~/utils/assignment-grammar-grading.server';
 import {
   exitTicketGradingModeFor,
@@ -399,6 +400,7 @@ export async function action({ request }: ActionFunctionArgs) {
         }),
         tutorEnabled,
         grammarGradingEnabled,
+        ...celebrationSoundData(formData),
         ...rubricOverrideData,
         ...collaboration,
       },
@@ -503,6 +505,7 @@ export async function action({ request }: ActionFunctionArgs) {
         ...rubricOverrideData,
         tutorEnabled,
         grammarGradingEnabled,
+        ...celebrationSoundData(formData),
         ...collaboration,
         ...promptAttachmentData,
         ...(exitTicketConfigJson ? { exitTicketConfigJson } : {}),

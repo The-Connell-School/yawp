@@ -75,6 +75,7 @@ import {
   parseAssignmentRubricOverrides,
 } from '~/utils/assignment-grading-intent.server';
 import { parseAssignmentTutorEnabled } from '~/utils/assignment-tutor-enabled.server';
+import { celebrationSoundData } from '~/utils/assignment-celebration-sound.server';
 import {
   exitTicketGradingModeFor,
   resolveAssignmentPrompt,
@@ -192,6 +193,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
           rubricTotalPoints: true,
           gradingMode: true,
           tutorEnabled: true,
+          celebrationSoundEnabled: true,
           collaborationEnabled: true,
           collaborationGroupMode: true,
           collaborationGroupSize: true,
@@ -384,6 +386,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       rubricTotalPoints: active.assignment.rubricTotalPoints,
       gradingMode: active.assignment.gradingMode,
       tutorEnabled: active.assignment.tutorEnabled,
+      celebrationSoundEnabled: active.assignment.celebrationSoundEnabled,
       collaborationGroupMode: active.assignment.collaborationGroupMode,
       collaborationGroupSize: active.assignment.collaborationGroupSize,
       gradingAssistantStrictnessLevel: active.assignment
@@ -687,6 +690,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
             }),
             gradingAssistantStrictnessLevel: gradingAssistantStrictnessLevel!,
             tutorEnabled: tutorEnabledResult.value,
+            ...celebrationSoundData(formData),
             ...promptAttachmentData,
           },
           classIds: [classId],
@@ -810,6 +814,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
           ...(formData.has('tutorEnabled')
             ? { tutorEnabled: tutorEnabledResult.value }
             : {}),
+          ...celebrationSoundData(formData),
           ...promptAttachmentData,
         },
       });
@@ -1193,6 +1198,7 @@ export default function AssignmentDetailRoute() {
             assignment.gradingMode === 'bands' ? 'bands' : 'step'
           }
           initialTutorEnabled={assignment.tutorEnabled}
+          initialCelebrationSoundEnabled={assignment.celebrationSoundEnabled}
           initialCollaborationEnabled={Boolean(data.collaboration)}
           initialCollaborationGroupMode={toCollaborationGroupMode(
             assignment.collaborationGroupMode

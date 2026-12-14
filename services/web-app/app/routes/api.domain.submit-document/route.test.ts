@@ -476,7 +476,7 @@ describe('api.domain.submit-document', () => {
         method: 'POST',
         body: form,
       }),
-    } as any)) as { data: { success: boolean; yawpCelebration: unknown } };
+    } as any)) as unknown as { data: { success: boolean; yawpCelebration: unknown } };
 
     expect(response.data.success).toBe(true);
     expect(response.data.yawpCelebration).toEqual({ sound: false });
@@ -498,7 +498,7 @@ describe('api.domain.submit-document', () => {
         method: 'POST',
         body: form,
       }),
-    } as any)) as { data: { yawpCelebration: unknown } };
+    } as any)) as unknown as { data: { yawpCelebration: unknown } };
 
     expect(response.data.yawpCelebration).toBeNull();
     expect(loadStudentSubmitYawp).toHaveBeenCalledWith(

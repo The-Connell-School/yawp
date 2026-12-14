@@ -161,7 +161,7 @@ describe('useDocumentSubmit', () => {
     const saveNow = mock(async () => 'synced' as const);
     const editorBridgeRef = {
       current: { getContent: () => ({ html: '<p>x</p>', text: 'x' }), saveNow },
-    } as RefObject<EditorBridge>;
+    } as unknown as RefObject<EditorBridge>;
     globalThis.fetch = mock(async () =>
       Response.json({
         submission: {
