@@ -81,6 +81,15 @@ export async function createAssignmentDeployedToClasses(params: {
         classIds: result.classIds,
         assignmentId: result.assignment.id,
       });
+      // Brian Teacher's demo class (demo/dev only): the auto students start
+      // writing in the background; the teacher is not kept waiting.
+      const { applyDemoClassForNewClassAssignments } = await import(
+        '~/dev-panel/demo-class/demo-class.server'
+      );
+      await applyDemoClassForNewClassAssignments({
+        classIds: result.classIds,
+        assignmentId: result.assignment.id,
+      }).catch(() => {});
     }
     return result.assignment;
   });

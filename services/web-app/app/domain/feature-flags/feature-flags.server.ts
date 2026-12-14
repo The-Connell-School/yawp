@@ -32,6 +32,7 @@ import {
   ASSIGNMENT_TYPE_LESSON_PLANS_FLAG,
   HOW_TO_TEACH_IT_FLAG,
   DOCUMENT_EDITOR_V2_FLAG,
+  YAWP_ON_ASSIGNMENT_CREATE_FLAG,
   EXIT_TICKET_GRADING_V2_FLAG,
   SOURCE_PACKETS_FLAG,
   AP_LANG_PRACTICE_FLAG,
@@ -106,7 +107,8 @@ function runtimeDefaultOn(key: FeatureFlagKey, env: Record<string, string | unde
     key === DOCUMENT_EDITOR_V2_FLAG ||
     key === EXIT_TICKET_GRADING_V2_FLAG ||
     key === SOURCE_PACKETS_FLAG ||
-    key === AP_LANG_PRACTICE_FLAG
+    key === AP_LANG_PRACTICE_FLAG ||
+    key === YAWP_ON_ASSIGNMENT_CREATE_FLAG
   );
 }
 

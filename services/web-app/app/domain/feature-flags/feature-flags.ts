@@ -297,6 +297,15 @@ export const SOURCE_PACKETS_FLAG = 'source_packets' as const;
 export const AP_LANG_PRACTICE_FLAG = 'ap_lang_practice' as const;
 
 /**
+ * Brian (Dec 11): school (paid) teachers get the Yawp! celebration (confetti,
+ * the logo, Brian's "Yaaawp!") every time they create an assignment, the way
+ * free-tier teachers already do. Off, everyone, or a list of schools. Free-tier
+ * teachers get it either way. Default off on production; on by default on demo
+ * and PR previews.
+ */
+export const YAWP_ON_ASSIGNMENT_CREATE_FLAG = 'yawp-on-assignment-create' as const;
+
+/**
  * Legacy Internal API / Setting names aliased to {@link FREE_TIER_FLAG}. Runtime
  * reads only `feature_flag.free_tier`; these rows are not OR-merged.
  */
@@ -520,6 +529,11 @@ export const FEATURE_FLAGS = {
     label: 'Document editor v2',
     description:
       'Shows the redesigned student document editor (glass chrome, margin comments, tutor step header). Global only: off or everyone — no school targeting. Off on production and demo by default (this switch controls demo); PR previews default on. Staff can force v2 on production with ?editor=v2 when signed in as a platform admin.',
+  },
+  [YAWP_ON_ASSIGNMENT_CREATE_FLAG]: {
+    label: 'Yawp! celebration on assignment create (school teachers)',
+    description:
+      "School teachers see the Yawp! celebration (confetti, the logo, and Brian's \"Yaaawp!\") every time they create an assignment, from the new assignment page, an assignment type page, or a class. Free-tier teachers always get it. Off: school teachers create assignments without it. No data changes either way. Off on production by default; demo and PR previews default on.",
   },
 } as const satisfies Record<string, { label: string; description: string }>;
 

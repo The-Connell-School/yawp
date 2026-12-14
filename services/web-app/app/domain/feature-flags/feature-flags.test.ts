@@ -47,6 +47,7 @@ import {
   DOCUMENT_EDITOR_V2_FLAG,
   SOURCE_PACKETS_FLAG,
   AP_LANG_PRACTICE_FLAG,
+  YAWP_ON_ASSIGNMENT_CREATE_FLAG,
   FOLDED_FREE_TIER_LEGACY_SETTINGS,
   isFreeTierGloballyEnabled,
   featureFlagSettingName,
@@ -143,6 +144,7 @@ describe('feature flag registry', () => {
       SOURCE_PACKETS_FLAG,
       AP_LANG_PRACTICE_FLAG,
       DOCUMENT_EDITOR_V2_FLAG,
+      YAWP_ON_ASSIGNMENT_CREATE_FLAG,
     ]);
   });
 
