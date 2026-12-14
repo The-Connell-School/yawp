@@ -53,5 +53,10 @@ describe("demo 5-Paragraph Essay rubric (production's)", () => {
       instructions.indexOf('5-PARAGRAPH ESSAY: ASSIGNMENT INSTRUCTIONS')
     );
     expect(instructions).toContain('middle school student, grades 6 to 8');
+    // Brian, Dec 14: an 8th grade start that scales; wording never moves the score.
+    expect(instructions).toContain('READING LEVEL.');
+    expect(instructions).toContain('8th grade reading level');
+    expect(instructions).not.toContain('6th grade reading level');
+    expect(instructions).toContain('never the standard, the rubric, or the score');
   });
 });
