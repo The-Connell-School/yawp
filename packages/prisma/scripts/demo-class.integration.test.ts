@@ -8,6 +8,7 @@ import {
   DEMO_CLASS_STUDENTS,
   DEMO_CLASS_TEACHER,
 } from '../../../services/web-app/app/dev-panel/demo-class/demo-class-roster';
+import { FREE_CLASSROOM_ASSIGNMENT_KINDS } from '../../../services/web-app/app/domain/free-tier/free-classroom-assignment-kinds';
 import {
   applyDemoClassForNewClassAssignments,
   demoClassDefaultDeps,
@@ -123,6 +124,24 @@ describe('demo class (real Postgres)', () => {
     expect(users.every((u) => u.password?.hash && !u.simulatedForClassId)).toBe(true);
   });
 
+  test('scopes Brian Teacher to the free-tier types only', async () => {
+    const membership = await prisma.orgMembership.findFirstOrThrow({
+      where: { user: { email: DEMO_CLASS_TEACHER.email } },
+      select: {
+        assignmentTypesCustomized: true,
+        assignmentTypeAssignments: {
+          select: { assignmentType: { select: { kind: true, title: true } } },
+        },
+      },
+    });
+    expect(membership.assignmentTypesCustomized).toBe(true);
+    const kinds = membership.assignmentTypeAssignments.map((a) => a.assignmentType.kind);
+    // seed-local-dev has no AP Lang types, so the list is the free-tier bundle.
+    expect(new Set(kinds)).toEqual(new Set(FREE_CLASSROOM_ASSIGNMENT_KINDS));
+    const titles = membership.assignmentTypeAssignments.map((a) => a.assignmentType.title);
+    expect(titles.some((title) => title.includes('GBA 300'))).toBe(false);
+  });
+
   test('the first dashboard visit builds the starter set and grades part of it', async () => {
     const teacher = await prisma.user.findUniqueOrThrow({
       where: { email: DEMO_CLASS_TEACHER.email },
@@ -135,9 +154,8 @@ describe('demo class (real Postgres)', () => {
       select: { id: true, assignment: { select: { assignmentType: { select: { kind: true } } } } },
     });
     const kinds = classAssignments.map((ca) => ca.assignment.assignmentType.kind);
-    expect(kinds).toContain('thesis_driven_essay');
-    expect(kinds).toContain('class_starter');
-    expect(kinds).toContain('exit_ticket');
+    // One of each free-tier type, and nothing else.
+    expect(new Set(kinds)).toEqual(new Set(FREE_CLASSROOM_ASSIGNMENT_KINDS));
     expect(new Set(kinds).size).toBe(kinds.length);
 
     for (const { id } of classAssignments) {
@@ -235,6 +253,39 @@ describe('demo class (real Postgres)', () => {
     expect(graded.gradedByMembershipId).toBe(teacher.id);
     // The stand-in session is gone afterwards.
     expect(await prisma.session.count({ where: { userId: teacher.userId } })).toBe(sessionsBefore);
+  });
+
+  test('a class holding work of another type is archived and BRIAN9 starts fresh', async () => {
+    const before = await demoClass();
+    const act = await prisma.assignmentType.findFirstOrThrow({
+      where: { kind: 'act_writing', archivedAt: null },
+      select: { id: true },
+    });
+    await prisma.assignment.create({
+      data: {
+        assignmentTypeId: act.id,
+        title: 'ACT left over from the first starter set',
+        prompt: 'Public libraries.',
+        classAssignments: { create: { classId: before.id } },
+      },
+    });
+
+    const result = await seedDemoClass(prisma);
+    expect(result).toMatchObject({ retiredOldClass: true });
+    const old = await prisma.class.findUniqueOrThrow({
+      where: { id: before.id },
+      select: { isArchived: true, code: true },
+    });
+    expect(old.isArchived).toBe(true);
+    expect(old.code).not.toBe(DEMO_CLASS.code);
+    const fresh = await demoClass();
+    expect(fresh.id).not.toBe(before.id);
+    expect(fresh.students).toHaveLength(20);
+    expect(await prisma.classAssignment.count({ where: { classId: fresh.id } })).toBe(0);
+
+    // The fresh class holds nothing off-list, so a rerun leaves it alone.
+    expect(await seedDemoClass(prisma)).toMatchObject({ retiredOldClass: false });
+    expect((await demoClass()).id).toBe(fresh.id);
   });
 
   test('does nothing when the dev panel runtime is off', async () => {

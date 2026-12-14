@@ -8,6 +8,12 @@
  * real Grading Assistant, which this toolbox has neither of). See
  * services/web-app/app/dev-panel/demo-class/.
  *
+ * Brian Teacher's assignment types are scoped to his membership: the
+ * free-tier bundle plus the AP types being built (DEMO_CLASS_TEACHER_TYPE_KINDS).
+ * A class still holding work of any other type (the first starter set had
+ * Short Response and ACT) is archived under a new code, and a fresh BRIAN9 is
+ * made in its place, so his next dashboard visit builds the starter set again.
+ *
  * Idempotent: a rerun finds everyone by email and changes nothing. It runs on
  * the demo database and local dev databases only, never on PR previews (each
  * would get 21 extra people) and never anywhere that is not local Postgres.
@@ -27,6 +33,7 @@ import {
   DEMO_CLASS_SCHOOL_NAME,
   DEMO_CLASS_STUDENTS,
   DEMO_CLASS_TEACHER,
+  DEMO_CLASS_TEACHER_TYPE_KINDS,
 } from '../../../services/web-app/app/dev-panel/demo-class/demo-class-roster.ts';
 import { currentSchoolYear } from '../../../services/web-app/app/utils/school-year.ts';
 import { logScriptError } from '../../../services/web-app/app/utils/log-script-error.server';
@@ -87,6 +94,76 @@ async function ensureUser(
   return { userId: user.id, membershipId: membership.id };
 }
 
+/**
+ * Saves Brian Teacher's own list of assignment types: the platform types
+ * whose kind is on DEMO_CLASS_TEACHER_TYPE_KINDS. His membership is marked
+ * customized, which the type picker and dashboard honor ahead of the school
+ * and org lists. With none of those types on the database (a bare local
+ * seed) he is left on the school's list rather than given nothing.
+ */
+export async function scopeDemoTeacherAssignmentTypes(
+  prisma: PrismaClient,
+  membershipId: string
+) {
+  const types = await prisma.assignmentType.findMany({
+    where: {
+      kind: { in: [...DEMO_CLASS_TEACHER_TYPE_KINDS] },
+      archivedAt: null,
+      ownerOrgId: null,
+    },
+    select: { id: true },
+  });
+  const typeIds = types.map((type) => type.id);
+  if (typeIds.length === 0) return typeIds;
+  await prisma.$transaction([
+    prisma.teacherAssignmentType.deleteMany({
+      where: { membershipId, assignmentTypeId: { notIn: typeIds } },
+    }),
+    prisma.teacherAssignmentType.createMany({
+      data: typeIds.map((assignmentTypeId) => ({ membershipId, assignmentTypeId })),
+      skipDuplicates: true,
+    }),
+    prisma.orgMembership.update({
+      where: { id: membershipId },
+      data: { assignmentTypesCustomized: true },
+    }),
+  ]);
+  return typeIds;
+}
+
+/**
+ * Graded work can't be deleted (its activity log is immutable), so a class
+ * holding assignments of a type Brian Teacher no longer has is moved out of
+ * the way instead: archived, under a code that frees BRIAN9 for a new class.
+ */
+async function retireClassWithOtherTypes(
+  prisma: PrismaClient,
+  params: { schoolId: string; allowedTypeIds: string[] }
+) {
+  if (params.allowedTypeIds.length === 0) return false;
+  const klass = await prisma.class.findFirst({
+    where: {
+      schoolId: params.schoolId,
+      code: DEMO_CLASS.code,
+      classAssignments: {
+        some: {
+          assignment: { assignmentTypeId: { notIn: params.allowedTypeIds } },
+        },
+      },
+    },
+    select: { id: true },
+  });
+  if (!klass) return false;
+  await prisma.class.update({
+    where: { id: klass.id },
+    data: {
+      code: `${DEMO_CLASS.code}-OLD-${Date.now()}`,
+      isArchived: true,
+    },
+  });
+  return true;
+}
+
 export async function seedDemoClass(prisma: PrismaClient) {
   const organization = await prisma.organization.findUnique({
     where: { id: DEMO_CLASS_ORG_ID },
@@ -106,6 +183,14 @@ export async function seedDemoClass(prisma: PrismaClient) {
   await prisma.orgMembership.update({
     where: { id: teacher.membershipId },
     data: { schools: { connect: { id: school.id } } },
+  });
+  const allowedTypeIds = await scopeDemoTeacherAssignmentTypes(
+    prisma,
+    teacher.membershipId
+  );
+  const retiredOldClass = await retireClassWithOtherTypes(prisma, {
+    schoolId: school.id,
+    allowedTypeIds,
   });
 
   const klass =
@@ -150,6 +235,8 @@ export async function seedDemoClass(prisma: PrismaClient) {
     classId: klass.id,
     teacherEmail: DEMO_CLASS_TEACHER.email,
     students: DEMO_CLASS_STUDENTS.length,
+    assignmentTypes: allowedTypeIds.length,
+    retiredOldClass,
   };
 }
 

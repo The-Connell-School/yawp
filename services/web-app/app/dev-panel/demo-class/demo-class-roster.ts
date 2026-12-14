@@ -10,6 +10,8 @@
  * Pure data: the Prisma seed and the web app both import it.
  */
 
+import { FREE_CLASSROOM_BUNDLE_KIND_ORDER } from '../../domain/free-tier/free-classroom-assignment-kinds';
+
 export const DEMO_CLASS_ORG_ID = 'local-dev-org';
 export const DEMO_CLASS_SCHOOL_NAME = 'North Ridge High';
 export const DEMO_CLASS_PASSWORD = 'yawp-dev';
@@ -26,6 +28,29 @@ export const DEMO_CLASS = {
   /** Fixed so the seed can find its own class again on every deploy. */
   code: 'BRIAN9',
 } as const;
+
+/**
+ * AP English practice types, by kind. They show up for Brian Teacher once a
+ * type with that kind exists on the demo database (AP Lang is still on its
+ * own branch as of Dec 14 2026); until then they are simply skipped.
+ */
+export const DEMO_CLASS_AP_TYPE_KINDS = [
+  'ap_lang_synthesis',
+  'ap_lang_rhetorical_analysis',
+  'ap_lang_argument',
+] as const;
+
+/**
+ * Brian (Dec 14 2026): Brian Teacher sees only the assignment types a
+ * free-tier teacher gets, plus the AP types being built. Nothing else from
+ * the demo's catalog (GBA 300, Nonverbal Communication, Short Response, ACT,
+ * QA types). The seed saves this list on his membership, so it scopes him
+ * alone and leaves every other demo persona's tiles as they are.
+ */
+export const DEMO_CLASS_TEACHER_TYPE_KINDS: readonly string[] = [
+  ...FREE_CLASSROOM_BUNDLE_KIND_ORDER,
+  ...DEMO_CLASS_AP_TYPE_KINDS,
+];
 
 export type DemoClassAbility =
   | 'advanced'

@@ -237,25 +237,4 @@ export const DEMO_CLASS_STARTER_ASSIGNMENTS: readonly DemoClassStarterAssignment
       prompt:
         'Write a thesis statement that answers this question: What is the most important lesson Odysseus learns on his journey home?',
     },
-    {
-      kind: 'daily_pages',
-      title: 'Choosing What We Read',
-      prompt:
-        'Should students have a say in which books they read in English class? Explain what you think and why.',
-    },
-    {
-      kind: 'act_writing',
-      title: 'ACT Practice: Public Libraries',
-      prompt: `Public Libraries in a Digital Age
-
-Many towns are debating whether public libraries still deserve tax money now that so much information is free online. Some people see libraries as outdated; others say they matter more than ever. Read and carefully consider these perspectives.
-
-Perspective One: Libraries are a relic. Almost everything a person needs to know is online, so towns should spend that money on things residents actually use.
-
-Perspective Two: Libraries are not just about books. They give everyone free internet, quiet places to study, and help from trained staff, which many families cannot get anywhere else.
-
-Perspective Three: Libraries should survive only if they change. They should become community tech centers and maker spaces instead of rooms full of shelves.
-
-Write a unified, coherent essay about the future of public libraries. In your essay, be sure to: clearly state your own perspective and analyze its relationship with at least one other perspective; develop and support your ideas with reasoning and examples; organize your ideas clearly and logically; communicate your ideas effectively in standard written English.`,
-    },
   ];

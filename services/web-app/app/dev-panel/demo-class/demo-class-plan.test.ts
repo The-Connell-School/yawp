@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import {
   DEMO_CLASS_AUTO_STUDENTS,
   DEMO_CLASS_STUDENTS,
+  DEMO_CLASS_TEACHER_TYPE_KINDS,
   demoClassAutoStudentByEmail,
   isDemoClassTeacherEmail,
 } from './demo-class-roster';
@@ -129,11 +130,12 @@ describe('writer prompt and document text', () => {
 });
 
 describe('starter assignments', () => {
-  test('cover every free-tier bundle kind plus Short Response and ACT', () => {
+  test('cover every free-tier bundle kind and nothing outside the free tier', () => {
     const kinds = DEMO_CLASS_STARTER_ASSIGNMENTS.map((a) => a.kind);
     for (const kind of FREE_CLASSROOM_ASSIGNMENT_KINDS) expect(kinds).toContain(kind);
-    expect(kinds).toContain('daily_pages');
-    expect(kinds).toContain('act_writing');
+    for (const kind of kinds) expect(DEMO_CLASS_TEACHER_TYPE_KINDS).toContain(kind);
+    expect(kinds).not.toContain('daily_pages');
+    expect(kinds).not.toContain('act_writing');
     expect(new Set(kinds).size).toBe(kinds.length);
   });
 
