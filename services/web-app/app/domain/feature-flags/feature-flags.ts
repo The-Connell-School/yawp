@@ -257,7 +257,8 @@ export const EXIT_TICKET_CLASS_SUMMARY_FLAG = 'exit-ticket-class-summary' as con
  * My Assignments and a class's Assignments tab list assignments in sections,
  * one per assignment type (every exit ticket together, every Daily Pages
  * together), with the same collapsible headings the Documents page uses when
- * it is grouped. Off: the single flat table, as before.
+ * it is grouped. Off: the single flat table, as before. Default off on
+ * production; demo and PR previews default on.
  */
 export const ASSIGNMENTS_GROUPED_BY_TYPE_FLAG = 'assignments-grouped-by-type' as const;
 
@@ -489,7 +490,7 @@ export const FEATURE_FLAGS = {
   [ASSIGNMENTS_GROUPED_BY_TYPE_FLAG]: {
     label: 'Assignments grouped by type',
     description:
-      'My Assignments and each class’s Assignments tab show one collapsible section per assignment type (Exit Ticket, Short Response, The Thesis-Driven Essay…), with the same headings and counts as the grouped Documents page. Search, sort and delete work inside the sections. Off: one flat, paginated table. No data changes either way.',
+      'My Assignments and each class’s Assignments tab show one collapsible section per assignment type (Exit Ticket, Short Response, The Thesis-Driven Essay…), with the same headings and counts as the grouped Documents page. Search, sort and delete work inside the sections. Off: one flat, paginated table. No data changes either way. Off on production by default; demo and PR previews default on.',
   },
   [EXIT_TICKET_GRADING_V2_FLAG]: {
     label: 'Exit ticket grading v2',
