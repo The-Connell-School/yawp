@@ -8,10 +8,18 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { CANONICAL_GRADING_INSTRUCTIONS_BY_KIND } from '../../../services/web-app/app/domain/grading/canonical-grading-assistant-instructions';
 import {
+  GALS_LEGACY_EMBEDDED_READING_LINES,
   UNIVERSAL_GRADING_ASSISTANT_BLOCK,
   UNIVERSAL_READING_LEVEL_SECTION,
+  typeReadingLevelLine,
 } from '../../../services/web-app/app/domain/grading/universal-grading-assistant-block';
+
+const THESIS_PRESET_UNIFIED =
+  CANONICAL_GRADING_INSTRUCTIONS_BY_KIND.thesis_driven_essay;
+const FIVE_PE_PRESET_UNIFIED =
+  CANONICAL_GRADING_INSTRUCTIONS_BY_KIND.five_paragraph_essay;
 
 const MIGRATION_DIR = join(
   import.meta.dir,
@@ -55,10 +63,6 @@ function dq(tag: string, body: string): string {
   return `$${tag}$${body}$${tag}$`;
 }
 
-function readingLevelLine(phrase: string): string {
-  return `Start at about a ${phrase} grade reading level, and adjust up or down to the writing on the page.`;
-}
-
 function rubricGradingInstr(alias = 'r'): string {
   return `(${alias}."schemaJson"#>>'{promptConfig,gradingInstructions}')`;
 }
@@ -95,15 +99,15 @@ function insertReadingLevelExpr(
 ): string {
   if (!readingLevel) return instrExpr;
   const line = readingLevelLine(readingLevel);
-  const tail = dq('uga_tail', UNIVERSAL_TAIL);
-  const insertAfter = dq('uga_insert_after', `${UNIVERSAL_TAIL}\n\n${line}`);
+  const block = dq('uga_block', UNIVERSAL_GRADING_ASSISTANT_BLOCK);
+  const lineDq = dq('uga_line', line);
   const lineLike = dq('uga_line_like', `%${line}%`);
+  const bodyStart = UNIVERSAL_GRADING_ASSISTANT_BLOCK.length + 1;
 
   return `CASE
     WHEN ${instrExpr} LIKE ${dq('uga_hdr', 'UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%')}
       AND ${instrExpr} NOT LIKE ${lineLike}
-      AND strpos(${instrExpr}, ${tail}) > 0
-    THEN replace(${instrExpr}, ${tail}, ${insertAfter})
+    THEN ${block} || E'\\n\\n' || ${lineDq} || E'\\n\\n' || btrim(substring(${instrExpr} from ${bodyStart}))
     ELSE ${instrExpr}
   END`;
 }
@@ -112,17 +116,35 @@ function rubricNamesList(): string {
   return SCOPED_RUBRIC_NAMES.map((r) => `'${r.name}'`).join(', ');
 }
 
+function readingLevelLine(phrase: string): string {
+  return typeReadingLevelLine(phrase);
+}
+
 function assignmentKindsList(): string {
   return SCOPED_ASSIGNMENT_KINDS.map((k) => `'${k.kind}'`).join(', ');
+}
+
+function libraryRubricWhere(alias = 'r'): string {
+  return `${alias}.name IN (${rubricNamesList()})
+  AND ${alias}."archivedAt" IS NULL`;
+}
+
+function stripLegacyGalsCerExpr(instrExpr: string): string {
+  let expr = instrExpr;
+  for (const [index, line] of GALS_LEGACY_EMBEDDED_READING_LINES.entries()) {
+    expr = `replace(${expr}, ${dq(`uga_gals_legacy_${index}`, line)}, '')`;
+  }
+  return expr;
 }
 
 function buildMigrationSql(): string {
   let sql = `SET lock_timeout = '5s';
 
 -- Brian Connell (Dec 2026): prepend the universal Grading Assistant block to each
--- in-scope built-in rubric and assignment-type prompt, upgrade older copies that
--- lack READING LEVEL, and insert each type's per-assignment reading-level line once.
--- replace() and CASE guards keep admin edits outside these patterns intact.
+-- in-scope built-in library rubric (canonical Rubric.name only; no owner on Rubric)
+-- and assignment-type prompt, upgrade older copies that lack READING LEVEL, and
+-- insert each type's per-assignment reading-level line once. replace() and CASE
+-- guards keep admin edits outside these patterns intact.
 `;
 
   sql += `
@@ -136,7 +158,7 @@ SET
     true
   ),
   "updatedAt" = NOW()
-WHERE r.name IN (${rubricNamesList()})
+WHERE ${libraryRubricWhere('r')}
   AND btrim(coalesce(${rubricGradingInstr('r')}, '')) <> '';
 `;
 
@@ -211,22 +233,43 @@ SET
 WHERE at."kind" = 'five_paragraph_essay'
   AND ${assignmentGradingInstr('at')} LIKE ${dq('uga_6th_like', `%${readingLevelLine('6th')}%`)};
 
--- cer-gals-legacy-reading-feedback
+-- gals-cer-legacy-embedded-reading
 UPDATE "Rubric" AS r
 SET
   "schemaJson" = jsonb_set(
     r."schemaJson",
     '{promptConfig,gradingInstructions}',
-    to_jsonb(replace(
-      ${rubricGradingInstr('r')},
-      ${dq('uga_gals_old', "Write feedback the student can read on their own: about a 3rd through 5th grade reading level. Keep sentences short.")},
-      ''
-    )),
+    to_jsonb(${stripLegacyGalsCerExpr(rubricGradingInstr('r'))}),
     true
   ),
   "updatedAt" = NOW()
-WHERE r.name IN ('gals-claims')
-  AND ${rubricGradingInstr('r')} LIKE ${dq('uga_gals_like', '%3rd through 5th%')};
+WHERE ${libraryRubricWhere('r')}
+  AND r.name IN ('gals-claims', 'c-e-r')
+  AND (
+    ${rubricGradingInstr('r')} LIKE ${dq('uga_gals_like_a', '%3rd to 5th%')}
+    OR ${rubricGradingInstr('r')} LIKE ${dq('uga_gals_like_b', '%3rd through 5th%')}
+    OR ${rubricGradingInstr('r')} LIKE ${dq('uga_cer_like', '%Write feedback the student can read on their own: about a%grade reading level%')}
+  );
+
+-- thesis-preset-to-unified
+UPDATE "AssignmentType" AS at
+SET
+  "gradingPromptConfigJson" = (coalesce(at."gradingPromptConfigJson", '{}'::jsonb) - 'instructionsPreset')
+    || jsonb_build_object('gradingInstructions', to_jsonb(${dq('uga_thesis_preset', THESIS_PRESET_UNIFIED)})),
+  "updatedAt" = NOW()
+WHERE at."kind" = 'thesis_driven_essay'
+  AND btrim(coalesce(${assignmentGradingInstr('at')}, '')) = ''
+  AND at."gradingPromptConfigJson"#>>'{instructionsPreset}' = 'legacy_thesis_driven_essay';
+
+-- five-paragraph-preset-to-unified
+UPDATE "AssignmentType" AS at
+SET
+  "gradingPromptConfigJson" = (coalesce(at."gradingPromptConfigJson", '{}'::jsonb) - 'instructionsPreset')
+    || jsonb_build_object('gradingInstructions', to_jsonb(${dq('uga_five_pe_preset', FIVE_PE_PRESET_UNIFIED)})),
+  "updatedAt" = NOW()
+WHERE at."kind" = 'five_paragraph_essay'
+  AND btrim(coalesce(${assignmentGradingInstr('at')}, '')) = ''
+  AND at."gradingPromptConfigJson"#>>'{instructionsPreset}' = 'legacy_thesis_driven_essay';
 `;
 
   return sql;
@@ -235,31 +278,60 @@ WHERE r.name IN ('gals-claims')
 function buildRollbackSql(): string {
   const oldFmt = dq('uga_rb_old_fmt', OLD_FORMAT_TO_WHAT);
   const newFmt = dq('uga_rb_new_fmt', NEW_FORMAT_TO_WHAT);
-  const universal = dq('uga_rb_universal', UNIVERSAL_GRADING_ASSISTANT_BLOCK);
-  const prefix = `${UNIVERSAL_GRADING_ASSISTANT_BLOCK}\n\n`;
-  const prefixDq = dq('uga_rb_prefix', prefix);
   const headerLike = dq('uga_rb_hdr', 'UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%');
   const readingLike = dq(
     'uga_rb_reading_like',
     '%READING LEVEL. Write feedback the student can read%'
   );
 
-  const rollbackInstr = (expr: string) => `CASE
-    WHEN ${expr} LIKE ${headerLike}
-      AND strpos(${expr}, ${prefixDq}) = 1
-    THEN substring(${expr} from ${prefix.length + 1})
-    WHEN ${expr} LIKE ${headerLike}
-      AND ${expr} LIKE ${readingLike}
-      AND strpos(${expr}, ${newFmt}) > 0
-    THEN replace(${expr}, ${newFmt}, ${oldFmt})
-    ELSE ${expr}
+  const rollbackInstr = (expr: string) => {
+    const tailDq = dq('uga_rb_tail', UNIVERSAL_TAIL);
+    const withSixth = `replace(${expr}, ${dq('uga_rb_8th', readingLevelLine('8th'))}, ${dq('uga_rb_6th', readingLevelLine('6th'))})`;
+    return `CASE
+    WHEN ${withSixth} LIKE ${headerLike}
+      AND ${withSixth} LIKE ${readingLike}
+      AND strpos(${withSixth}, ${newFmt}) > 0
+    THEN CASE
+      WHEN strpos(replace(${withSixth}, ${newFmt}, ${oldFmt}), ${tailDq}) > 0
+      THEN btrim(substring(replace(${withSixth}, ${newFmt}, ${oldFmt}) from strpos(replace(${withSixth}, ${newFmt}, ${oldFmt}), ${tailDq}) + ${UNIVERSAL_TAIL.length}))
+      ELSE replace(${withSixth}, ${newFmt}, ${oldFmt})
+    END
+    WHEN ${withSixth} LIKE ${headerLike}
+      AND strpos(${withSixth}, ${tailDq}) > 0
+    THEN btrim(substring(${withSixth} from strpos(${withSixth}, ${tailDq}) + ${UNIVERSAL_TAIL.length}))
+    ELSE ${withSixth}
+  END`;
+  };
+
+  let restoreGalsExpr = rubricGradingInstr('r');
+  const galsLegacy = GALS_LEGACY_EMBEDDED_READING_LINES[0];
+  restoreGalsExpr = `CASE
+    WHEN ${restoreGalsExpr} NOT LIKE ${dq('uga_rb_gals_like', `%${galsLegacy.slice(0, 40)}%`)}
+      AND strpos(${restoreGalsExpr}, ${dq('uga_rb_gals_heading', 'Grading Assistant instructions\n')}) > 0
+    THEN replace(
+      ${restoreGalsExpr},
+      ${dq('uga_rb_gals_heading', 'Grading Assistant instructions\n')},
+      ${dq('uga_rb_gals_insert', `Grading Assistant instructions\n${galsLegacy}\n`)}
+    )
+    ELSE ${restoreGalsExpr}
   END`;
 
   return `SET lock_timeout = '5s';
 
--- Roll back universal block prepend and READING LEVEL section insert when the
--- text still matches the migration patterns. Per-type reading-level lines that
--- were added after the universal tail are not removed.
+-- Roll back universal-block migration when the row still matches the forward patterns.
+
+UPDATE "Rubric" AS r
+SET
+  "schemaJson" = jsonb_set(
+    r."schemaJson",
+    '{promptConfig,gradingInstructions}',
+    to_jsonb(${restoreGalsExpr}),
+    true
+  ),
+  "updatedAt" = NOW()
+WHERE r.name = 'gals-claims'
+  AND r."archivedAt" IS NULL
+  AND btrim(coalesce(${rubricGradingInstr('r')}, '')) <> '';
 
 UPDATE "Rubric" AS r
 SET
@@ -270,7 +342,7 @@ SET
     true
   ),
   "updatedAt" = NOW()
-WHERE r.name IN (${rubricNamesList()})
+WHERE ${libraryRubricWhere('r')}
   AND btrim(coalesce(${rubricGradingInstr('r')}, '')) <> '';
 
 UPDATE "AssignmentType" AS at
@@ -284,6 +356,22 @@ SET
   "updatedAt" = NOW()
 WHERE at."kind" IN (${assignmentKindsList()})
   AND btrim(coalesce(${assignmentGradingInstr('at')}, '')) <> '';
+
+UPDATE "AssignmentType" AS at
+SET
+  "gradingPromptConfigJson" = (coalesce(at."gradingPromptConfigJson", '{}'::jsonb) - 'gradingInstructions')
+    || jsonb_build_object('instructionsPreset', 'legacy_thesis_driven_essay'),
+  "updatedAt" = NOW()
+WHERE at."kind" = 'thesis_driven_essay'
+  AND ${assignmentGradingInstr('at')} = ${dq('uga_rb_thesis_exact', THESIS_PRESET_UNIFIED)};
+
+UPDATE "AssignmentType" AS at
+SET
+  "gradingPromptConfigJson" = (coalesce(at."gradingPromptConfigJson", '{}'::jsonb) - 'gradingInstructions')
+    || jsonb_build_object('instructionsPreset', 'legacy_thesis_driven_essay'),
+  "updatedAt" = NOW()
+WHERE at."kind" = 'five_paragraph_essay'
+  AND ${assignmentGradingInstr('at')} = ${dq('uga_rb_five_pe_exact', FIVE_PE_PRESET_UNIFIED)};
 `;
 }
 

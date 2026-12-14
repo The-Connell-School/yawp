@@ -49,10 +49,37 @@ describe('universal Grading Assistant block migration', () => {
     expect(rollbackSql).toContain(UNIVERSAL_READING_LEVEL_SECTION);
   });
 
-  test('includes five-paragraph 6th to 8th reading-level replace', () => {
+  test('includes five-paragraph 6th to an 8th reading-level replace', () => {
     const fivePe = statementFor(sql, 'five-paragraph-reading-level-replace');
     expect(fivePe).toContain(`"kind" = 'five_paragraph_essay'`);
     expect(fivePe).toContain('6th grade reading level');
-    expect(fivePe).toContain('8th grade reading level');
+    expect(fivePe).toContain('an 8th grade reading level');
+  });
+
+  test('converts preset-only thesis and five-paragraph essay rows', () => {
+    const thesis = statementFor(sql, 'thesis-preset-to-unified');
+    expect(thesis).toContain(`"kind" = 'thesis_driven_essay'`);
+    expect(thesis).toContain(`#>>'{instructionsPreset}' = 'legacy_thesis_driven_essay'`);
+    expect(thesis).toContain(`- 'instructionsPreset'`);
+    const fivePe = statementFor(sql, 'five-paragraph-preset-to-unified');
+    expect(fivePe).toContain(`"kind" = 'five_paragraph_essay'`);
+  });
+
+  test('strips real GALS legacy embedded reading copy', () => {
+    const legacy = statementFor(sql, 'gals-cer-legacy-embedded-reading');
+    expect(legacy).toContain('3rd to 5th');
+    expect(legacy).toContain('3rd through 5th');
+    expect(legacy).toContain(`'gals-claims', 'c-e-r'`);
+  });
+
+  test('limits rubric updates to non-archived canonical library names', () => {
+    expect(sql).toContain('"archivedAt" IS NULL');
+    expect(sql).toMatch(/Library rubrics only|canonical Rubric\.name/i);
+  });
+
+  test('rollback restores preset rows and GALS embedded reading', () => {
+    expect(rollbackSql).toContain('legacy_thesis_driven_essay');
+    expect(rollbackSql).toContain('3rd to 5th');
+    expect(rollbackSql).toContain('an 8th grade reading level');
   });
 });
