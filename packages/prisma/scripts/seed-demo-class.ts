@@ -9,9 +9,10 @@
  * services/web-app/app/dev-panel/demo-class/.
  *
  * Brian Teacher's assignment types are scoped to his membership: the
- * free-tier bundle plus the AP types being built (DEMO_CLASS_TEACHER_TYPE_KINDS).
+ * free-tier bundle, Short Response, and the AP types being built
+ * (DEMO_CLASS_TEACHER_TYPE_KINDS).
  * A class still holding work of any other type (the first starter set had
- * Short Response and ACT) is archived under a new code, and a fresh BRIAN9 is
+ * an ACT assignment) is archived under a new code, and a fresh BRIAN9 is
  * made in its place, so his next dashboard visit builds the starter set again.
  *
  * Idempotent: a rerun finds everyone by email and changes nothing. It runs on

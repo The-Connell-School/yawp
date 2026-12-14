@@ -124,7 +124,7 @@ describe('demo class (real Postgres)', () => {
     expect(users.every((u) => u.password?.hash && !u.simulatedForClassId)).toBe(true);
   });
 
-  test('scopes Brian Teacher to the free-tier types only', async () => {
+  test('scopes Brian Teacher to the free-tier types plus Short Response', async () => {
     const membership = await prisma.orgMembership.findFirstOrThrow({
       where: { user: { email: DEMO_CLASS_TEACHER.email } },
       select: {
@@ -136,8 +136,9 @@ describe('demo class (real Postgres)', () => {
     });
     expect(membership.assignmentTypesCustomized).toBe(true);
     const kinds = membership.assignmentTypeAssignments.map((a) => a.assignmentType.kind);
-    // seed-local-dev has no AP Lang types, so the list is the free-tier bundle.
-    expect(new Set(kinds)).toEqual(new Set(FREE_CLASSROOM_ASSIGNMENT_KINDS));
+    // seed-local-dev has no AP Lang types, so the list is the free-tier
+    // bundle and Short Response.
+    expect(new Set(kinds)).toEqual(new Set([...FREE_CLASSROOM_ASSIGNMENT_KINDS, 'daily_pages']));
     const titles = membership.assignmentTypeAssignments.map((a) => a.assignmentType.title);
     expect(titles.some((title) => title.includes('GBA 300'))).toBe(false);
   });
@@ -154,8 +155,8 @@ describe('demo class (real Postgres)', () => {
       select: { id: true, assignment: { select: { assignmentType: { select: { kind: true } } } } },
     });
     const kinds = classAssignments.map((ca) => ca.assignment.assignmentType.kind);
-    // One of each free-tier type, and nothing else.
-    expect(new Set(kinds)).toEqual(new Set(FREE_CLASSROOM_ASSIGNMENT_KINDS));
+    // One of each free-tier type and Short Response, and nothing else.
+    expect(new Set(kinds)).toEqual(new Set([...FREE_CLASSROOM_ASSIGNMENT_KINDS, 'daily_pages']));
     expect(new Set(kinds).size).toBe(kinds.length);
 
     for (const { id } of classAssignments) {

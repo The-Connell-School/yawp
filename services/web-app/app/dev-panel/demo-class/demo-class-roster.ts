@@ -41,14 +41,15 @@ export const DEMO_CLASS_AP_TYPE_KINDS = [
 ] as const;
 
 /**
- * Brian (Dec 14 2026): Brian Teacher sees only the assignment types a
- * free-tier teacher gets, plus the AP types being built. Nothing else from
- * the demo's catalog (GBA 300, Nonverbal Communication, Short Response, ACT,
- * QA types). The seed saves this list on his membership, so it scopes him
+ * Brian (Dec 14 2026): Brian Teacher sees the assignment types a free-tier
+ * teacher gets, Short Response as an eighth, and the AP types being built.
+ * Nothing else from the demo's catalog (GBA 300, Nonverbal Communication,
+ * ACT, QA types). The seed saves this list on his membership, so it scopes him
  * alone and leaves every other demo persona's tiles as they are.
  */
 export const DEMO_CLASS_TEACHER_TYPE_KINDS: readonly string[] = [
   ...FREE_CLASSROOM_BUNDLE_KIND_ORDER,
+  'daily_pages',
   ...DEMO_CLASS_AP_TYPE_KINDS,
 ];
 

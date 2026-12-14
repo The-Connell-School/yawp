@@ -237,4 +237,10 @@ export const DEMO_CLASS_STARTER_ASSIGNMENTS: readonly DemoClassStarterAssignment
       prompt:
         'Write a thesis statement that answers this question: What is the most important lesson Odysseus learns on his journey home?',
     },
+    {
+      kind: 'daily_pages',
+      title: 'Choosing What We Read',
+      prompt:
+        'Should students have a say in which books they read in English class? Explain what you think and why.',
+    },
   ];
