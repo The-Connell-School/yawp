@@ -84,8 +84,9 @@ export function HowToTeachIt({
     <section className="pb-6" data-testid="how-to-teach-it" data-tour="type-how-to-teach">
       <h2 className="text-base font-semibold">How to Teach It</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        These are the steps your students work through. Open a step to see what
-        students do and how the tutor helps.
+        These are the steps your students work through. Teach each move as
+        needed prior to students practicing on their documents. Open a step to
+        see what students do and how the tutor helps.
       </p>
       <Accordion type="multiple" className="mt-2">
         {modules.map((module) => (

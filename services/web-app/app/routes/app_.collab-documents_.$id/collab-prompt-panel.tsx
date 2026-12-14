@@ -24,7 +24,7 @@ export function CollabPromptPanel({
 
   return (
     <div
-      className="flex w-full shrink-0 flex-col bg-amber-50 pb-2"
+      className="flex w-full shrink-0 flex-col bg-background pb-2"
       data-testid="collab-prompt-side-panel"
     >
       <div className="flex items-center justify-between gap-8 border-b py-1 pl-4 pr-2">

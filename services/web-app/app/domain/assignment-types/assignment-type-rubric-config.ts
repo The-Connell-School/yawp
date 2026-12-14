@@ -16,6 +16,25 @@ import {
   ACT_WRITING_RUBRIC,
   ACT_WRITING_SCORING_SCALE,
 } from './act-writing-assignment-type';
+import {
+  AP_LANG_SYNTHESIS_ASSIGNMENT_TYPE_KIND,
+  AP_LANG_SYNTHESIS_CALIBRATION_NOTES,
+  AP_LANG_SYNTHESIS_PROMPT_CONFIG,
+  AP_LANG_SYNTHESIS_RUBRIC,
+  AP_LANG_SYNTHESIS_SCORING_SCALE,
+} from './ap-lang-synthesis-assignment-type';
+import {
+  AP_LANG_ARGUMENT_ASSIGNMENT_TYPE_KIND,
+  AP_LANG_ARGUMENT_CALIBRATION_NOTES,
+  AP_LANG_ARGUMENT_PROMPT_CONFIG,
+  AP_LANG_ARGUMENT_RUBRIC,
+  AP_LANG_ARGUMENT_SCORING_SCALE,
+  AP_LANG_RHETORICAL_ANALYSIS_ASSIGNMENT_TYPE_KIND,
+  AP_LANG_RHETORICAL_ANALYSIS_CALIBRATION_NOTES,
+  AP_LANG_RHETORICAL_ANALYSIS_PROMPT_CONFIG,
+  AP_LANG_RHETORICAL_ANALYSIS_RUBRIC,
+  AP_LANG_RHETORICAL_ANALYSIS_SCORING_SCALE,
+} from './ap-lang-rhetorical-analysis-and-argument-assignment-types';
 import { DAILY_PAGES_ASSIGNMENT_TYPE_KIND } from './daily-pages-rubric';
 import {
   CLASS_STARTER_ASSIGNMENT_TYPE_KIND,
@@ -86,7 +105,10 @@ export type AssignmentTypeRubricConfigSource =
   | 'exit-ticket-default'
   | 'gals-claims-default'
   | 'strode-autobiography-default'
-  | 'act-writing-default';
+  | 'act-writing-default'
+  | 'ap-lang-synthesis-default'
+  | 'ap-lang-rhetorical-analysis-default'
+  | 'ap-lang-argument-default';
 
 export type AssignmentTypeRubricConfigInput = {
   /**
@@ -259,6 +281,39 @@ const actWritingConfig: AssignmentTypeRubricConfig = {
   defaultLabel: 'ACT Writing',
 };
 
+const apLangSynthesisConfig: AssignmentTypeRubricConfig = {
+  source: 'ap-lang-synthesis-default',
+  scoringScale: AP_LANG_SYNTHESIS_SCORING_SCALE,
+  rubric: AP_LANG_SYNTHESIS_RUBRIC,
+  promptConfig: AP_LANG_SYNTHESIS_PROMPT_CONFIG,
+  outputSchema: { ...DEFAULT_OUTPUT_SCHEMA_JSON },
+  calibrationNotes: AP_LANG_SYNTHESIS_CALIBRATION_NOTES,
+  rubricIncomplete: false,
+  defaultLabel: 'AP Lang Synthesis',
+};
+
+const apLangRhetoricalAnalysisConfig: AssignmentTypeRubricConfig = {
+  source: 'ap-lang-rhetorical-analysis-default',
+  scoringScale: AP_LANG_RHETORICAL_ANALYSIS_SCORING_SCALE,
+  rubric: AP_LANG_RHETORICAL_ANALYSIS_RUBRIC,
+  promptConfig: AP_LANG_RHETORICAL_ANALYSIS_PROMPT_CONFIG,
+  outputSchema: { ...DEFAULT_OUTPUT_SCHEMA_JSON },
+  calibrationNotes: AP_LANG_RHETORICAL_ANALYSIS_CALIBRATION_NOTES,
+  rubricIncomplete: false,
+  defaultLabel: 'AP Lang Rhetorical Analysis',
+};
+
+const apLangArgumentConfig: AssignmentTypeRubricConfig = {
+  source: 'ap-lang-argument-default',
+  scoringScale: AP_LANG_ARGUMENT_SCORING_SCALE,
+  rubric: AP_LANG_ARGUMENT_RUBRIC,
+  promptConfig: AP_LANG_ARGUMENT_PROMPT_CONFIG,
+  outputSchema: { ...DEFAULT_OUTPUT_SCHEMA_JSON },
+  calibrationNotes: AP_LANG_ARGUMENT_CALIBRATION_NOTES,
+  rubricIncomplete: false,
+  defaultLabel: 'AP Lang Argument',
+};
+
 const defaultRubricConfigsByKind: Record<string, AssignmentTypeRubricConfig> = {
   [DAILY_PAGES_ASSIGNMENT_TYPE_KIND]: dailyPagesEngagementConfig,
   [CLASS_STARTER_ASSIGNMENT_TYPE_KIND]: classStarterConfig,
@@ -279,6 +334,9 @@ const defaultRubricConfigsByKind: Record<string, AssignmentTypeRubricConfig> = {
   [CLAIM_EVIDENCE_REASONING_ASSIGNMENT_TYPE_KIND]: claimEvidenceReasoningConfig,
   [STRODE_AUTOBIOGRAPHY_ASSIGNMENT_TYPE_KIND]: strodeAutobiographyConfig,
   [ACT_WRITING_ASSIGNMENT_TYPE_KIND]: actWritingConfig,
+  [AP_LANG_SYNTHESIS_ASSIGNMENT_TYPE_KIND]: apLangSynthesisConfig,
+  [AP_LANG_RHETORICAL_ANALYSIS_ASSIGNMENT_TYPE_KIND]: apLangRhetoricalAnalysisConfig,
+  [AP_LANG_ARGUMENT_ASSIGNMENT_TYPE_KIND]: apLangArgumentConfig,
 };
 
 function getDefaultRubricConfig(

@@ -18,6 +18,7 @@ import type { RubricData } from '~/domain/assignment-types/assignment-type-rubri
 const SCORING_SCALE_LABELS: Record<string, string> = {
   weighted_1_5: 'Weighted 1-5',
   act_writing_2_12: 'ACT Writing 2-12',
+  ap_6_point: 'AP 6-point',
   rubric_points: 'Rubric points',
 };
 

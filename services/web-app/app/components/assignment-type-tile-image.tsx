@@ -2,17 +2,20 @@ import { cn } from '~/utils/misc';
 
 export function AssignmentTypeTileImage({
   imageId,
+  src,
   alt = '',
   className,
 }: {
   imageId?: string | null;
+  /** A static image (e.g. the AP Lang tile), used ahead of imageId. */
+  src?: string | null;
   alt?: string;
   className?: string;
 }) {
-  if (imageId) {
+  if (src || imageId) {
     return (
       <img
-        src={`/api/image/course/${imageId}`}
+        src={src ?? `/api/image/course/${imageId}`}
         alt={alt}
         className={cn('object-cover', className)}
       />

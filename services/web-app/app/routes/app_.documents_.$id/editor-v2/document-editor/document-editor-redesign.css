@@ -154,9 +154,10 @@
   align-items: center;
   gap: 10px;
   border-radius: 14px;
-  background: hsl(48 90% 96% / 0.7);
+  /* Same color as the sources column (Brian, Dec 11): no yellow prompt. */
+  background: hsl(var(--background));
   backdrop-filter: blur(12px);
-  box-shadow: 0 0 0 1px hsl(45 50% 86% / 0.8);
+  box-shadow: 0 0 0 1px hsl(var(--border));
   border-bottom: none;
 }
 

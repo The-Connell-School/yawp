@@ -86,8 +86,10 @@ mock.module('~/utils/auth.server', () => ({
   requireUserId,
   requireMembership,
 }));
+const isFeatureFlagEnabled = mock(async () => true);
 mock.module('~/domain/feature-flags/feature-flags.server', () => ({
   isFreeTierEnabled,
+  isFeatureFlagEnabled,
 }));
 const isExitTicketGradingV2RolloutEnabled = mock(async () => false);
 mock.module(
@@ -230,5 +232,68 @@ describe('app.assignments.new route gate', () => {
       context: {} as never,
     } as never);
     expect(result.apHistoryLibraryEntryId).toBe('apush-dbq-1');
+  });
+  // Brian, Dec 11: the builder shows the sources beside the prompt, so the
+  // teacher sees what students will read before creating the assignment.
+  test('sourcePacketEntryId query loads that packet for the builder', async () => {
+    // Whatever the library holds in this run (another test file may mock it).
+    const { AP_LANG_SYNTHESIS_PACKETS } = await import(
+      '~/domain/source-packets/ap-lang-synthesis/packets'
+    );
+    const packet = AP_LANG_SYNTHESIS_PACKETS[0];
+    loadAssignmentBuilderV3Data.mockResolvedValueOnce({
+      assignmentTypes: [
+        {
+          id: 'type-syn',
+          title: 'AP Lang: Synthesis Essay',
+          kind: 'ap_lang_synthesis',
+          rubricName: null,
+          collaborationSupported: false,
+          gradesGrammar: false,
+          quotaExhausted: false,
+          unavailableReason: null,
+        },
+      ],
+      siteLicenseLockedAssignmentTiles: [],
+      classes: [{ id: 'class-1', label: 'Grade 11 · Period 1' }],
+    } as never);
+    const result = await loader({
+      request: new Request(
+        `http://localhost/app/assignments/new?assignmentTypeId=type-syn&sourcePacketEntryId=${packet.libraryEntryId}`
+      ),
+      params: {},
+      context: {} as never,
+    } as never);
+    expect(result.sourcePacketEntryId).toBe(packet.libraryEntryId);
+    expect(result.sourcePacket?.libraryEntryId).toBe(packet.libraryEntryId);
+    expect(result.sourcePacket?.sources.length).toBe(packet.sources.length);
+  });
+
+  test('no packet for the builder when the source_packets flag is off', async () => {
+    isFeatureFlagEnabled.mockResolvedValueOnce(false);
+    loadAssignmentBuilderV3Data.mockResolvedValueOnce({
+      assignmentTypes: [
+        {
+          id: 'type-syn',
+          title: 'AP Lang: Synthesis Essay',
+          kind: 'ap_lang_synthesis',
+          rubricName: null,
+          collaborationSupported: false,
+          gradesGrammar: false,
+          quotaExhausted: false,
+          unavailableReason: null,
+        },
+      ],
+      siteLicenseLockedAssignmentTiles: [],
+      classes: [{ id: 'class-1', label: 'Grade 11 · Period 1' }],
+    } as never);
+    const result = await loader({
+      request: new Request(
+        'http://localhost/app/assignments/new?assignmentTypeId=type-syn&sourcePacketEntryId=ap-lang-synthesis-lawns-and-water'
+      ),
+      params: {},
+      context: {} as never,
+    } as never);
+    expect(result.sourcePacket).toBeNull();
   });
 });

@@ -53,7 +53,7 @@ test('publication rejects an unknown scoring type with 422 and validation report
     ok: false,
     issues: [{
       path: '/scoringScale/type',
-      message: 'Scoring type must be one of weighted_1_5, weighted_percent, act_writing_2_12, rubric_points, points_scale.',
+      message: 'Scoring type must be one of weighted_1_5, weighted_percent, act_writing_2_12, ap_6_point, rubric_points, points_scale.',
     }],
   };
   const published = await http.publish(request({ ...payload, schema: invalid }));

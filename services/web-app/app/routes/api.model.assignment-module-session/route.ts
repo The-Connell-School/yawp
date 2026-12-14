@@ -1,4 +1,5 @@
 import { data as dataResponse, type ActionFunctionArgs } from 'react-router';
+import { withoutHiddenScoreStep } from '~/domain/ap-lang/score-step';
 import { validationError, parseFormData } from '@rvf/react-router';
 import { z } from 'zod';
 import { requireMembership, requireUserId } from '~/utils/auth.server.js';
@@ -69,7 +70,7 @@ export async function action({ request }: ActionFunctionArgs) {
         // extra query entirely.
         group: { select: { id: true } },
         apHistorySnapshot: true,
-        assignment: { select: { apHistorySnapshot: true } },
+        assignment: { select: { apHistorySnapshot: true, scoreStepEnabled: true } },
       },
     }),
     prisma.assignmentModule.findUnique({
@@ -132,7 +133,10 @@ export async function action({ request }: ActionFunctionArgs) {
       where: { id: existing.id },
       include: cmsInclude(),
     });
-    return dataResponse({ created: touched, cms });
+    return dataResponse({
+      created: touched,
+      cms: withoutHiddenScoreStep(cms, document.assignment?.scoreStepEnabled),
+    });
   }
 
   // Creating a session seeds an assistant message that shows up in the student's
@@ -207,5 +211,8 @@ export async function action({ request }: ActionFunctionArgs) {
     include: cmsInclude(),
   });
 
-  return dataResponse({ created, cms });
+  return dataResponse({
+    created,
+    cms: withoutHiddenScoreStep(cms, document.assignment?.scoreStepEnabled),
+  });
 }

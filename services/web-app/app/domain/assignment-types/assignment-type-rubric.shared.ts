@@ -15,6 +15,7 @@ export const RUBRIC_SCORING_SCALE_TYPES = [
   'weighted_1_5',
   'weighted_percent',
   'act_writing_2_12',
+  'ap_6_point',
   'rubric_points',
   'points_scale',
 ] as const;

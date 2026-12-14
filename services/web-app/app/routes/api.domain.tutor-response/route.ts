@@ -23,6 +23,7 @@ import {
 import { isApHistorySnapshot } from '~/domain/ap-history/schema';
 import { buildApHistoryTutorSystemPrompt } from '~/domain/ap-history/tutor-prompt';
 import { parseStoredExitTicketConfig } from '~/domain/assignment-types/exit-ticket';
+import { assignmentSourcePacketContext } from '~/domain/source-packets/assignment-source-context.server';
 import { buildExitTicketTutorContext } from '~/domain/assignment-types/exit-ticket-tutor-context';
 import {
   resolveApHistorySectionTutorInstructions,
@@ -97,10 +98,13 @@ function buildAssignmentContextMessage({
   title,
   prompt,
   exitTicketConfigJson,
+  sourcePacketBlock = null,
 }: {
   title: string | null;
   prompt: string;
   exitTicketConfigJson?: unknown;
+  /** The assignment's sources, the same ones the student reads in the column. */
+  sourcePacketBlock?: string | null;
 }) {
   const normalizedTitle = title?.trim();
   const normalizedPrompt = prompt.trim();
@@ -120,6 +124,7 @@ function buildAssignmentContextMessage({
       ? `<assignment_prompt>${escapeContextText(normalizedPrompt)}</assignment_prompt>`
       : null,
     '</assignment_context>',
+    sourcePacketBlock,
     exitTicketNotes,
   ]
     .filter((part): part is string => part !== null)
@@ -239,6 +244,7 @@ export async function action({ request }: ActionFunctionArgs) {
 	                tutorEnabled: true,
 	                apHistorySnapshot: true,
 	                exitTicketConfigJson: true,
+	                sourcePacket: true,
 	              },
 	            },
 	          },
@@ -379,7 +385,13 @@ export async function action({ request }: ActionFunctionArgs) {
     }));
 
     const assignmentContext = cms.document.assignment
-      ? buildAssignmentContextMessage(cms.document.assignment)
+      ? buildAssignmentContextMessage({
+          ...cms.document.assignment,
+          sourcePacketBlock: await assignmentSourcePacketContext(
+            cms.document.assignment.sourcePacket,
+            profile.organization.id
+          ),
+        })
       : null;
     const assignmentContextMessages: {
       role: AgentType;

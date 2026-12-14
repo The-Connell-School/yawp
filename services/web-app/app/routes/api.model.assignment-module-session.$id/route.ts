@@ -1,4 +1,5 @@
 import { invariant } from '@epic-web/invariant';
+import { withoutHiddenScoreStep } from '~/domain/ap-lang/score-step';
 import { data as dataResponse, type ActionFunctionArgs } from 'react-router';
 import { validationError, parseFormData } from '@rvf/react-router';
 import { z } from 'zod';
@@ -73,7 +74,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
       document: {
         select: {
           apHistorySnapshot: true,
-          assignment: { select: { apHistorySnapshot: true } },
+          assignment: { select: { apHistorySnapshot: true, scoreStepEnabled: true } },
         },
       },
     },
@@ -184,5 +185,13 @@ export async function action({ request, params }: ActionFunctionArgs) {
     },
   });
 
-  return dataResponse({ cms: updatedCms }, { status: 200 });
+  return dataResponse(
+    {
+      cms: withoutHiddenScoreStep(
+        updatedCms,
+        cms.document?.assignment?.scoreStepEnabled
+      ),
+    },
+    { status: 200 }
+  );
 }

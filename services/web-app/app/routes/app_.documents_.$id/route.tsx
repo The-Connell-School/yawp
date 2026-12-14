@@ -1,4 +1,5 @@
 import { invariant } from '@epic-web/invariant';
+import { isHiddenScoreStep } from '~/domain/ap-lang/score-step';
 import { isExitTicketAssignmentType } from '~/domain/assignment-types/exit-ticket';
 import {
   type LoaderFunctionArgs,
@@ -68,6 +69,9 @@ import { prisma } from '~/utils/db.server';
 import { hasEffectivePlatformAdmin } from '~/utils/preview-access.server';
 import { redirectWithToast } from '~/utils/toast.server';
 import { ensureAssignmentModuleSessionsForDocument } from '~/domain/documents.server';
+import { SOURCE_PACKETS_FLAG } from '~/domain/feature-flags/feature-flags';
+import { isFeatureFlagEnabled } from '~/domain/feature-flags/feature-flags.server';
+import { parseSourcePacket } from '~/domain/source-packets/source-packet';
 import { collaborationRoomWhere } from '~/domain/collaboration/room.server';
 import { documentReadWhereForProfile } from '~/utils/document-access.server';
 import {
@@ -297,7 +301,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
           prompt: true,
           promptAttachmentName: true,
           apHistorySnapshot: true,
+          sourcePacket: true,
           tutorEnabled: true,
+          scoreStepEnabled: true,
           assignmentType: { select: { systemKey: true, kind: true } },
         },
       },
@@ -461,9 +467,30 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       moduleSessionsByModuleId.set(session.assignmentModuleId, session);
     }
   }
-  const orderedModuleSessions = Array.from(
-    moduleSessionsByModuleId.values()
-  ).filter((session) => session.assignmentModule.deletedAt == null);
+  // AP Lang: a teacher can turn off the final Score my Essay step (Dec 11).
+  // Its session stays in the database; students just never see the step.
+  const scoreStepEnabled = doc.assignment?.scoreStepEnabled;
+  const orderedModuleSessions = Array.from(moduleSessionsByModuleId.values())
+    .filter((session) => session.assignmentModule.deletedAt == null)
+    .filter(
+      (session) => !isHiddenScoreStep(session.assignmentModuleId, scoreStepEnabled)
+    )
+    .map((session) => {
+      const type = session.assignmentModule.assignmentType;
+      if (!type || scoreStepEnabled !== false) return session;
+      return {
+        ...session,
+        assignmentModule: {
+          ...session.assignmentModule,
+          assignmentType: {
+            ...type,
+            assignmentModules: type.assignmentModules.filter(
+              (m) => !isHiddenScoreStep(m.id, scoreStepEnabled)
+            ),
+          },
+        },
+      };
+    });
 
   const { currentCms, currentCmsIdx } = resolveCurrentAssignmentModuleSession(
     orderedModuleSessions,
@@ -555,6 +582,13 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   // Free classroom teachers get a tour of the writing page.
   const guidedTours = await loadGuidedTours(userId, profile, request);
 
+  // The sources column beside the essay (source_packets flag).
+  const sourcePacket =
+    doc.assignment?.sourcePacket != null &&
+    (await isFeatureFlagEnabled(SOURCE_PACKETS_FLAG, profile.organization?.id))
+      ? parseSourcePacket(doc.assignment.sourcePacket)
+      : null;
+
   const isPlatformAdmin = isStaffForDocumentEditorOverride(user?.isAdmin);
   const documentEditorStaffOptOut = isDocumentEditorV2StaffOptOut(
     request,
@@ -615,6 +649,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       profile.role === 'STUDENT' &&
       !hasEffectivePlatformAdmin(user?.isAdmin),
     documentNavigation,
+    sourcePacket,
     isTeacherAssignmentPreview:
       doc.artifactKind === 'TEACHER_ASSIGNMENT_PREVIEW',
     },
@@ -705,7 +740,7 @@ export function AssignmentPromptStrip({
   return (
     <section
       data-testid="assignment-prompt-strip"
-      className="border-b bg-amber-50/80 px-3 py-2"
+      className="border-b bg-background px-3 py-2"
     >
       <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">

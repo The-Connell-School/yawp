@@ -8,6 +8,14 @@ import { isScored, type RubricDisplayCategory } from './rubric-display';
 export const ACT_WRITING_SCORING_TYPE = 'act_writing_2_12';
 
 /**
+ * The AP English scale (Dec 10, 2026): the College Board's additive 6-point
+ * rubric, Thesis 0-1, Evidence and Commentary 0-4, Sophistication 0-1. The
+ * score is the sum of the rows, out of 6, the number an AP reader gives.
+ * Never a percent or a letter: a 4 is a solid AP score, not a D.
+ */
+export const AP_SIX_POINT_SCORING_TYPE = 'ap_6_point';
+
+/**
  * The grade fields a scoring scale records.
  *
  * A percentage scale records `numericPercentage` and a letter. A scale that
@@ -72,6 +80,17 @@ export function rubricScaleGradeFields({
       numericPercentage: null,
       letterGrade: null,
       score: `${composite}/12`,
+    };
+  }
+
+  if (scoringType === AP_SIX_POINT_SCORING_TYPE) {
+    const total = categories.reduce((sum, item) => sum + item.score, 0);
+    const clamped = Math.max(0, Math.min(maxScore, Math.round(total)));
+    return {
+      overallScore: clamped,
+      numericPercentage: null,
+      letterGrade: null,
+      score: `${clamped}/${maxScore}`,
     };
   }
 

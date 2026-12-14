@@ -151,6 +151,8 @@ describe('internal feature-flag endpoints', () => {
       'exit-ticket-class-summary',
       'assignments-grouped-by-type',
       'exit-ticket-grading-v2',
+      'source_packets',
+      'ap_lang_practice',
       'document-editor-v2',
       'yawp-on-assignment-create',
     ]);
@@ -260,6 +262,8 @@ describe('internal feature-flag endpoints', () => {
       'exit-ticket-class-summary',
       'assignments-grouped-by-type',
       'exit-ticket-grading-v2',
+      'source_packets',
+      'ap_lang_practice',
       'document-editor-v2',
       'yawp-on-assignment-create',
     ]);

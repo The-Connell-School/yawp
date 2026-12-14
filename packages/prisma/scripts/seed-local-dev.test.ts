@@ -19,8 +19,9 @@ describe('local dev seed fixtures', () => {
     expect(bundle.manifest.version).toBe(2);
     expect(bundle.manifest.sourceDatabaseUrl).toBe('production-config-export');
     // 12 exported from production, plus the Exit Ticket type the product
-    // seeds itself because the admin creator cannot set `kind`.
-    expect(bundle.assignmentTypes).toHaveLength(13);
+    // seeds itself because the admin creator cannot set `kind`, plus the
+    // three AP Lang practice types seeded by code (Dec 10, 2026).
+    expect(bundle.assignmentTypes).toHaveLength(16);
     expect(bundle.rubrics).toHaveLength(2);
     expect(
       bundle.assignmentTypes.some(

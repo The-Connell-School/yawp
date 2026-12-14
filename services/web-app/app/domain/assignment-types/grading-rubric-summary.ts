@@ -43,6 +43,7 @@ const SCALE_NAMES: Record<string, string> = {
   weighted_1_5: 'Weighted 1–5',
   weighted_percent: 'Weighted percent',
   act_writing_2_12: 'ACT Writing 2–12',
+  ap_6_point: 'AP 6-point',
   rubric_points: 'Rubric points',
   points_scale: 'Points',
 };

@@ -100,6 +100,12 @@ mock.module('~/domain/assignment-types/how-to-teach-it.server', () => ({
 }));
 
 const { action, loader, showModulesAccordion } = await import('./route');
+const { isFeatureFlagEnabled } = await import(
+  '~/domain/feature-flags/feature-flags.server'
+);
+const { AP_LANG_PRACTICE_FLAG } = await import(
+  '~/domain/feature-flags/feature-flags'
+);
 
 function makeAssignmentType(overrides: Record<string, unknown> = {}) {
   return {
@@ -646,6 +652,69 @@ describe('app.assignment-types.$id loader Class Starter prompt library', () => {
 
     expect(classStarter.data.promptLibrary.totalCount).toBe(200);
     expect(classStarter.data.shortFormPromptLibrary).toBeNull();
+  });
+
+  test('AP Lang Argument gets its own prompt library, for teachers only', async () => {
+    getAvailableAssignmentTypesForScopes.mockResolvedValueOnce([
+      withOrganizationAssignment(
+        makeAssignmentType({ title: 'AP Lang: Argument Essay', kind: 'ap_lang_argument' })
+      ),
+    ]);
+    const teacher = (await loader({
+      request: new Request('https://example.test/app/assignment-types/at-1'),
+      params: { id: 'at-1' },
+    } as never)) as any;
+    expect(teacher.data.apLangArgumentLibrary.prompts.length).toBeGreaterThanOrEqual(10);
+    expect(teacher.data.promptLibrary).toBeNull();
+
+    requireMembership.mockResolvedValueOnce({
+      id: 'profile-1',
+      role: 'STUDENT',
+      organization: { id: 'org-1', name: 'Org' },
+    });
+    getAvailableAssignmentTypesForScopes.mockResolvedValueOnce([
+      withOrganizationAssignment(
+        makeAssignmentType({ title: 'AP Lang: Argument Essay', kind: 'ap_lang_argument' })
+      ),
+    ]);
+    const student = (await loader({
+      request: new Request('https://example.test/app/assignment-types/at-1'),
+      params: { id: 'at-1' },
+    } as never)) as any;
+    expect(student.data.apLangArgumentLibrary).toBeNull();
+  });
+
+  test('AP Lang essay pages go back to the AP Lang homepage when the flag is on', async () => {
+    const previous = process.env.YAWP_ENVIRONMENT;
+    try {
+      process.env.YAWP_ENVIRONMENT = 'preview';
+      getAvailableAssignmentTypesForScopes.mockResolvedValueOnce([
+        withOrganizationAssignment(
+          makeAssignmentType({ title: 'AP Lang: Synthesis Essay', kind: 'ap_lang_synthesis' })
+        ),
+      ]);
+      const apLang = (await loader({
+        request: new Request('https://example.test/app/assignment-types/at-1'),
+        params: { id: 'at-1' },
+      } as never)) as any;
+      // Follows the flag as this run resolves it (CI runs this file beside
+      // others that mock the flags module). The e2e spec checks the link.
+      expect(apLang.data.backToApLang).toBe(
+        await isFeatureFlagEnabled(AP_LANG_PRACTICE_FLAG, 'org-1')
+      );
+
+      getAvailableAssignmentTypesForScopes.mockResolvedValueOnce([
+        withOrganizationAssignment(makeAssignmentType({ title: 'Class Starter' })),
+      ]);
+      const other = (await loader({
+        request: new Request('https://example.test/app/assignment-types/at-1'),
+        params: { id: 'at-1' },
+      } as never)) as any;
+      expect(other.data.backToApLang).toBe(false);
+    } finally {
+      if (previous === undefined) delete process.env.YAWP_ENVIRONMENT;
+      else process.env.YAWP_ENVIRONMENT = previous;
+    }
   });
 
   test('returns all teacher classes for assignment creation', async () => {

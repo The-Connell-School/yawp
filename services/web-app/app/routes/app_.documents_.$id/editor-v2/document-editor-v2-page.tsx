@@ -24,7 +24,9 @@ import {
   Compass,
   MessageCircle,
   PanelLeft,
+  BookOpen,
 } from 'lucide-react';
+import { SourcePacketColumn } from '~/components/source-packets/source-packet-column';
 import {
   useCallback,
   useEffect,
@@ -261,6 +263,8 @@ export function DocumentEditorV2Page() {
   const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false);
   const [mobileTutorSheetOpen, setMobileTutorSheetOpen] = useState(false);
   const [mobileCommentsSheetOpen, setMobileCommentsSheetOpen] = useState(false);
+  const [mobileSourcesSheetOpen, setMobileSourcesSheetOpen] = useState(false);
+  const sourcePacket = data.sourcePacket ?? null;
   const [submissionTitle, setSubmissionTitle] = useState('');
   const [showOldComments, setShowOldComments] = useState(false);
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
@@ -1236,6 +1240,13 @@ export function DocumentEditorV2Page() {
                 />
               </div>
             )}
+            {/* Sources always sit to the right of the document (Brian, Dec 10). */}
+            {sourcePacket && !isMobile ? (
+              <SourcePacketColumn
+                packet={sourcePacket}
+                storageKey={data.doc.id}
+              />
+            ) : null}
           </div>
         {isMobile ? (
           <nav
@@ -1257,6 +1268,19 @@ export function DocumentEditorV2Page() {
               >
                 <MessageSquareText className="h-4 w-4" aria-hidden />
                 <span>Tutor</span>
+              </button>
+            ) : null}
+            {sourcePacket ? (
+              <button
+                type="button"
+                role="tab"
+                className="doc-editor-mobile-tab"
+                aria-selected={mobileSourcesSheetOpen}
+                data-testid="mobile-sources-tab"
+                onClick={() => setMobileSourcesSheetOpen(true)}
+              >
+                <BookOpen className="h-4 w-4" aria-hidden />
+                <span>Sources</span>
               </button>
             ) : null}
             <button
@@ -1308,6 +1332,27 @@ export function DocumentEditorV2Page() {
         ) : null}
         {isMobile ? (
         <>
+          {sourcePacket ? (
+            <Sheet
+              open={mobileSourcesSheetOpen}
+              onOpenChange={setMobileSourcesSheetOpen}
+            >
+              <SheetContent
+                side="bottom"
+                className="h-[min(80vh,640px)] overflow-hidden p-0"
+                data-testid="mobile-sources-sheet"
+              >
+                <SheetHeader className="sr-only">
+                  <SheetTitle>Sources</SheetTitle>
+                </SheetHeader>
+                <SourcePacketColumn
+                  packet={sourcePacket}
+                  storageKey={data.doc.id}
+                  className="w-full border-0"
+                />
+              </SheetContent>
+            </Sheet>
+          ) : null}
           <Sheet open={mobileTutorSheetOpen} onOpenChange={setMobileTutorSheetOpen}>
             <SheetContent
               side="bottom"

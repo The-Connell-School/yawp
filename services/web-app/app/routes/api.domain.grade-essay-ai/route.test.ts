@@ -996,6 +996,69 @@ describe('api.domain.grade-essay-ai', () => {
     expect(promptIndex).toBeLessThan(essayIndex);
   });
 
+  async function gradeWithSourcePacket(flagValue: string | null) {
+    prisma.setting.findUnique.mockResolvedValue(
+      flagValue === null ? null : { value: flagValue }
+    );
+    prisma.submission.findFirst.mockResolvedValue(
+      mockSubmission({
+        id: 'sub-packet',
+        document: {
+          id: 'doc-packet',
+          membershipId: 'student-profile-1',
+          assignmentTypeId: 'assignment-type-legacy',
+          assignmentType: { id: 'assignment-type-legacy', kind: null, title: 'Synthesis' },
+          assignment: {
+            id: 'assignment-packet',
+            gradingAssistantStrictnessLevel: 'intermediate',
+            prompt: 'Write an essay that develops your position on outdoor lighting.',
+            sourcePacket: {
+              version: 1,
+              libraryEntryId: 'p1',
+              title: 'Outdoor lighting',
+              introduction: 'Towns are debating outdoor lighting.',
+              task: 'Write an essay that develops your position on outdoor lighting.',
+              sources: [
+                {
+                  key: 'a',
+                  label: 'A',
+                  title: 'Park Service',
+                  introLine: 'The following is excerpted from a National Park Service page.',
+                  citation: 'National Park Service.',
+                  mediaType: 'text',
+                  body: 'Half of the Earth is in darkness.',
+                  origin: 'public-domain',
+                },
+              ],
+            },
+          },
+          classAssignment: { class: { schoolId: 'school-1' } },
+          membership: { classesAsStudent: [], user: { name: 'Jordan Student' } },
+        },
+      })
+    );
+    const form = new FormData();
+    form.append('submissionId', 'sub-packet');
+    await action({
+      request: new Request('https://example.com/api/domain/grade-essay-ai', {
+        method: 'POST',
+        body: form,
+      }),
+    } as any);
+    return getLLMCompletion.mock.calls[0]?.[0]?.messages?.[0]?.content as string;
+  }
+
+  test('gives the Grading Assistant the source packet when the flag is on', async () => {
+    const prompt = await gradeWithSourcePacket('true');
+    expect(prompt).toContain('<source_packet title="Outdoor lighting">');
+    expect(prompt).toContain('Half of the Earth is in darkness.');
+  });
+
+  test('leaves the source packet out of grading when the flag is off', async () => {
+    const prompt = await gradeWithSourcePacket(null);
+    expect(prompt).not.toContain('<source_packet');
+  });
+
   test('says explicitly when the assignment has no prompt, instead of an empty section', async () => {
     prisma.submission.findFirst.mockResolvedValue(
       mockSubmission({
