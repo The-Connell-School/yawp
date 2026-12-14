@@ -751,6 +751,7 @@ compute_tooling_fingerprint() {
         packages/prisma/scripts/seed-local-dev.ts \
         packages/prisma/scripts/seed-demo-class.ts \
         services/web-app/app/dev-panel/demo-class/demo-class-roster.ts \
+        services/web-app/app/dev-panel/demo-class/demo-five-paragraph-rubric.ts \
         packages/prisma/scripts/seed-class-starter-assignment-type.ts \
         packages/prisma/scripts/apply-daily-pages-engagement-v2-seed.ts \
         packages/prisma/scripts/seed-preview-signon-qa.ts \
