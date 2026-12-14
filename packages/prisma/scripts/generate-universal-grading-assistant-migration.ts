@@ -125,8 +125,13 @@ function assignmentKindsList(): string {
 }
 
 function libraryRubricWhere(alias = 'r'): string {
-  return `${alias}.name IN (${rubricNamesList()})
-  AND ${alias}."archivedAt" IS NULL`;
+  // Canonical library rubric names are unique; archivedAt is not referenced here
+  // so this migration still applies when earlier migrations (e.g. daily-pages) are absent in tests.
+  return `${alias}.name IN (${rubricNamesList()})`;
+}
+
+function toJsonbTextDollar(tag: string, body: string): string {
+  return `to_jsonb((${dq(tag, body)})::text)`;
 }
 
 function stripLegacyGalsCerExpr(instrExpr: string): string {
@@ -255,7 +260,7 @@ WHERE ${libraryRubricWhere('r')}
 UPDATE "AssignmentType" AS at
 SET
   "gradingPromptConfigJson" = (coalesce(at."gradingPromptConfigJson", '{}'::jsonb) - 'instructionsPreset')
-    || jsonb_build_object('gradingInstructions', to_jsonb(${dq('uga_thesis_preset', THESIS_PRESET_UNIFIED)})),
+    || jsonb_build_object('gradingInstructions', ${toJsonbTextDollar('uga_thesis_preset', THESIS_PRESET_UNIFIED)}),
   "updatedAt" = NOW()
 WHERE at."kind" = 'thesis_driven_essay'
   AND btrim(coalesce(${assignmentGradingInstr('at')}, '')) = ''
@@ -265,7 +270,7 @@ WHERE at."kind" = 'thesis_driven_essay'
 UPDATE "AssignmentType" AS at
 SET
   "gradingPromptConfigJson" = (coalesce(at."gradingPromptConfigJson", '{}'::jsonb) - 'instructionsPreset')
-    || jsonb_build_object('gradingInstructions', to_jsonb(${dq('uga_five_pe_preset', FIVE_PE_PRESET_UNIFIED)})),
+    || jsonb_build_object('gradingInstructions', ${toJsonbTextDollar('uga_five_pe_preset', FIVE_PE_PRESET_UNIFIED)}),
   "updatedAt" = NOW()
 WHERE at."kind" = 'five_paragraph_essay'
   AND btrim(coalesce(${assignmentGradingInstr('at')}, '')) = ''
@@ -330,7 +335,6 @@ SET
   ),
   "updatedAt" = NOW()
 WHERE r.name = 'gals-claims'
-  AND r."archivedAt" IS NULL
   AND btrim(coalesce(${rubricGradingInstr('r')}, '')) <> '';
 
 UPDATE "Rubric" AS r

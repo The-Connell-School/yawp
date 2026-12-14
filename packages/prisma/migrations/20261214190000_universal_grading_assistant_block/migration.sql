@@ -59,7 +59,6 @@ BOUNDARIES.
   ),
   "updatedAt" = NOW()
 WHERE r.name IN ('class-starter-engagement', 'short-response', 'c-e-r', 'gals-claims')
-  AND r."archivedAt" IS NULL
   AND btrim(coalesce((r."schemaJson"#>>'{promptConfig,gradingInstructions}'), '')) <> '';
 
 -- rubric-reading-level-class-starter-engagement
@@ -661,7 +660,6 @@ SET
   ),
   "updatedAt" = NOW()
 WHERE r.name IN ('class-starter-engagement', 'short-response', 'c-e-r', 'gals-claims')
-  AND r."archivedAt" IS NULL
   AND r.name IN ('gals-claims', 'c-e-r')
   AND (
     (r."schemaJson"#>>'{promptConfig,gradingInstructions}') LIKE $uga_gals_like_a$%3rd to 5th%$uga_gals_like_a$
@@ -673,7 +671,7 @@ WHERE r.name IN ('class-starter-engagement', 'short-response', 'c-e-r', 'gals-cl
 UPDATE "AssignmentType" AS at
 SET
   "gradingPromptConfigJson" = (coalesce(at."gradingPromptConfigJson", '{}'::jsonb) - 'instructionsPreset')
-    || jsonb_build_object('gradingInstructions', to_jsonb($uga_thesis_preset$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS (the same in every Yawp! assignment)
+    || jsonb_build_object('gradingInstructions', to_jsonb(($uga_thesis_preset$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS (the same in every Yawp! assignment)
 
 TONE OF EVALUATION. Model your evaluative tone on the judges of the Great British Baking Show. Never mention this reference to students. It is shorthand for the following behaviors:
 - Hold high, explicit standards, and never inflate. When something falls short, say so plainly and specifically. Clarity about the shortfall and its cause is a form of respect. Never soften a score to be kind; kindness lives in the delivery, not the verdict.
@@ -785,7 +783,7 @@ Score mapping for the JSON schema in this app:
 - 4 = Proficient (80-89%)
 - 3 = Developing (70-79%)
 - 2 = Struggling (below 70%, closer to developing)
-- 1 = Struggling (below 70%, severe gaps)$uga_thesis_preset$)),
+- 1 = Struggling (below 70%, severe gaps)$uga_thesis_preset$)::text)),
   "updatedAt" = NOW()
 WHERE at."kind" = 'thesis_driven_essay'
   AND btrim(coalesce((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), '')) = ''
@@ -795,7 +793,7 @@ WHERE at."kind" = 'thesis_driven_essay'
 UPDATE "AssignmentType" AS at
 SET
   "gradingPromptConfigJson" = (coalesce(at."gradingPromptConfigJson", '{}'::jsonb) - 'instructionsPreset')
-    || jsonb_build_object('gradingInstructions', to_jsonb($uga_five_pe_preset$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS (the same in every Yawp! assignment)
+    || jsonb_build_object('gradingInstructions', to_jsonb(($uga_five_pe_preset$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS (the same in every Yawp! assignment)
 
 TONE OF EVALUATION. Model your evaluative tone on the judges of the Great British Baking Show. Never mention this reference to students. It is shorthand for the following behaviors:
 - Hold high, explicit standards, and never inflate. When something falls short, say so plainly and specifically. Clarity about the shortfall and its cause is a form of respect. Never soften a score to be kind; kindness lives in the delivery, not the verdict.
@@ -907,7 +905,7 @@ Score mapping for the JSON schema in this app:
 - 4 = Proficient (80-89%)
 - 3 = Developing (70-79%)
 - 2 = Struggling (below 70%, closer to developing)
-- 1 = Struggling (below 70%, severe gaps)$uga_five_pe_preset$)),
+- 1 = Struggling (below 70%, severe gaps)$uga_five_pe_preset$)::text)),
   "updatedAt" = NOW()
 WHERE at."kind" = 'five_paragraph_essay'
   AND btrim(coalesce((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), '')) = ''

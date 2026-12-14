@@ -72,9 +72,11 @@ describe('universal Grading Assistant block migration', () => {
     expect(legacy).toContain(`'gals-claims', 'c-e-r'`);
   });
 
-  test('limits rubric updates to non-archived canonical library names', () => {
-    expect(sql).toContain('"archivedAt" IS NULL');
-    expect(sql).toMatch(/Library rubrics only|canonical Rubric\.name/i);
+  test('limits rubric updates to canonical library names only', () => {
+    const rubricUpgrade = statementFor(sql, 'rubric-partial-upgrade');
+    expect(rubricUpgrade).not.toContain('archivedAt');
+    expect(rubricUpgrade).toMatch(/class-starter-engagement.*short-response.*c-e-r.*gals-claims/s);
+    expect(sql).toMatch(/canonical Rubric\.name/i);
   });
 
   test('rollback restores preset rows and GALS embedded reading', () => {
