@@ -59,6 +59,14 @@ function readingLevelLine(phrase: string): string {
   return `Start at about a ${phrase} grade reading level, and adjust up or down to the writing on the page.`;
 }
 
+function rubricGradingInstr(alias = 'r'): string {
+  return `(${alias}."schemaJson"#>>'{promptConfig,gradingInstructions}')`;
+}
+
+function assignmentGradingInstr(alias = 'at'): string {
+  return `(coalesce(${alias}."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}')`;
+}
+
 function transformExpr(instrExpr: string): string {
   const universal = dq('uga_universal', UNIVERSAL_GRADING_ASSISTANT_BLOCK);
   const oldFmt = dq('uga_old_fmt', OLD_FORMAT_TO_WHAT);
@@ -76,7 +84,7 @@ function transformExpr(instrExpr: string): string {
     THEN replace(${instrExpr}, ${oldFmt}, ${newFmt})
     WHEN btrim(coalesce(${instrExpr}, '')) <> ''
       AND ${instrExpr} NOT LIKE ${headerLike}
-    THEN ${universal} || E'\\n\\n' || ${instrExpr}
+    THEN ${universal} || E'\\n\\n' || (${instrExpr})
     ELSE ${instrExpr}
   END`;
 }
@@ -124,17 +132,17 @@ SET
   "schemaJson" = jsonb_set(
     r."schemaJson",
     '{promptConfig,gradingInstructions}',
-    to_jsonb(${transformExpr(`r."schemaJson"#>>'{promptConfig,gradingInstructions}'`)}),
+    to_jsonb(${transformExpr(rubricGradingInstr('r'))}),
     true
   ),
   "updatedAt" = NOW()
 WHERE r.name IN (${rubricNamesList()})
-  AND btrim(coalesce(r."schemaJson"#>>'{promptConfig,gradingInstructions}', '')) <> '';
+  AND btrim(coalesce(${rubricGradingInstr('r')}, '')) <> '';
 `;
 
   for (const { name, readingLevel } of SCOPED_RUBRIC_NAMES) {
     if (!readingLevel) continue;
-    const instr = `r."schemaJson"#>>'{promptConfig,gradingInstructions}'`;
+    const instr = rubricGradingInstr('r');
     sql += `
 -- rubric-reading-level-${name}
 UPDATE "Rubric" AS r
@@ -147,7 +155,7 @@ SET
   ),
   "updatedAt" = NOW()
 WHERE r.name = '${name}'
-  AND btrim(coalesce(r."schemaJson"#>>'{promptConfig,gradingInstructions}', '')) <> '';
+  AND btrim(coalesce(${rubricGradingInstr('r')}, '')) <> '';
 `;
   }
 
@@ -158,17 +166,17 @@ SET
   "gradingPromptConfigJson" = jsonb_set(
     coalesce(at."gradingPromptConfigJson", '{}'::jsonb),
     '{gradingInstructions}',
-    to_jsonb(${transformExpr(`at."gradingPromptConfigJson"#>>'{gradingInstructions}'`)}),
+    to_jsonb(${transformExpr(assignmentGradingInstr('at'))}),
     true
   ),
   "updatedAt" = NOW()
 WHERE at."kind" IN (${assignmentKindsList()})
-  AND btrim(coalesce(at."gradingPromptConfigJson"#>>'{gradingInstructions}', '')) <> '';
+  AND btrim(coalesce(${assignmentGradingInstr('at')}, '')) <> '';
 `;
 
   for (const { kind, readingLevel } of SCOPED_ASSIGNMENT_KINDS) {
     if (!readingLevel) continue;
-    const instr = `at."gradingPromptConfigJson"#>>'{gradingInstructions}'`;
+    const instr = assignmentGradingInstr('at');
     sql += `
 -- assignment-reading-level-${kind}
 UPDATE "AssignmentType" AS at
@@ -181,7 +189,7 @@ SET
   ),
   "updatedAt" = NOW()
 WHERE at."kind" = '${kind}'
-  AND btrim(coalesce(at."gradingPromptConfigJson"#>>'{gradingInstructions}', '')) <> '';
+  AND btrim(coalesce(${assignmentGradingInstr('at')}, '')) <> '';
 `;
   }
 
@@ -193,7 +201,7 @@ SET
     coalesce(at."gradingPromptConfigJson", '{}'::jsonb),
     '{gradingInstructions}',
     to_jsonb(replace(
-      at."gradingPromptConfigJson"#>>'{gradingInstructions}',
+      ${assignmentGradingInstr('at')},
       ${dq('uga_6th', readingLevelLine('6th'))},
       ${dq('uga_8th', readingLevelLine('8th'))}
     )),
@@ -201,7 +209,7 @@ SET
   ),
   "updatedAt" = NOW()
 WHERE at."kind" = 'five_paragraph_essay'
-  AND at."gradingPromptConfigJson"#>>'{gradingInstructions}' LIKE ${dq('uga_6th_like', `%${readingLevelLine('6th')}%`)};
+  AND ${assignmentGradingInstr('at')} LIKE ${dq('uga_6th_like', `%${readingLevelLine('6th')}%`)};
 
 -- cer-gals-legacy-reading-feedback
 UPDATE "Rubric" AS r
@@ -210,7 +218,7 @@ SET
     r."schemaJson",
     '{promptConfig,gradingInstructions}',
     to_jsonb(replace(
-      r."schemaJson"#>>'{promptConfig,gradingInstructions}',
+      ${rubricGradingInstr('r')},
       ${dq('uga_gals_old', "Write feedback the student can read on their own: about a 3rd through 5th grade reading level. Keep sentences short.")},
       ''
     )),
@@ -218,7 +226,7 @@ SET
   ),
   "updatedAt" = NOW()
 WHERE r.name IN ('gals-claims')
-  AND r."schemaJson"#>>'{promptConfig,gradingInstructions}' LIKE ${dq('uga_gals_like', '%3rd through 5th%')};
+  AND ${rubricGradingInstr('r')} LIKE ${dq('uga_gals_like', '%3rd through 5th%')};
 `;
 
   return sql;
@@ -258,24 +266,24 @@ SET
   "schemaJson" = jsonb_set(
     r."schemaJson",
     '{promptConfig,gradingInstructions}',
-    to_jsonb(${rollbackInstr(`r."schemaJson"#>>'{promptConfig,gradingInstructions}'`)}),
+    to_jsonb(${rollbackInstr(rubricGradingInstr('r'))}),
     true
   ),
   "updatedAt" = NOW()
 WHERE r.name IN (${rubricNamesList()})
-  AND btrim(coalesce(r."schemaJson"#>>'{promptConfig,gradingInstructions}', '')) <> '';
+  AND btrim(coalesce(${rubricGradingInstr('r')}, '')) <> '';
 
 UPDATE "AssignmentType" AS at
 SET
   "gradingPromptConfigJson" = jsonb_set(
     coalesce(at."gradingPromptConfigJson", '{}'::jsonb),
     '{gradingInstructions}',
-    to_jsonb(${rollbackInstr(`at."gradingPromptConfigJson"#>>'{gradingInstructions}'`)}),
+    to_jsonb(${rollbackInstr(assignmentGradingInstr('at'))}),
     true
   ),
   "updatedAt" = NOW()
 WHERE at."kind" IN (${assignmentKindsList()})
-  AND btrim(coalesce(at."gradingPromptConfigJson"#>>'{gradingInstructions}', '')) <> '';
+  AND btrim(coalesce(${assignmentGradingInstr('at')}, '')) <> '';
 `;
 }
 

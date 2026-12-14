@@ -12,20 +12,20 @@ SET
     r."schemaJson",
     '{promptConfig,gradingInstructions}',
     to_jsonb(CASE
-    WHEN r."schemaJson"#>>'{promptConfig,gradingInstructions}' LIKE $uga_like$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_like$
-      AND r."schemaJson"#>>'{promptConfig,gradingInstructions}' NOT LIKE $uga_reading_like$%READING LEVEL. Write feedback the student can read%$uga_reading_like$
-      AND strpos(r."schemaJson"#>>'{promptConfig,gradingInstructions}', $uga_old_fmt$FORMAT. Write feedback to the student in plain text: no hashtags, asterisks, or emojis. Keep it concise enough to read in a minute or two.
+    WHEN (r."schemaJson"#>>'{promptConfig,gradingInstructions}') LIKE $uga_like$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_like$
+      AND (r."schemaJson"#>>'{promptConfig,gradingInstructions}') NOT LIKE $uga_reading_like$%READING LEVEL. Write feedback the student can read%$uga_reading_like$
+      AND strpos((r."schemaJson"#>>'{promptConfig,gradingInstructions}'), $uga_old_fmt$FORMAT. Write feedback to the student in plain text: no hashtags, asterisks, or emojis. Keep it concise enough to read in a minute or two.
 
 WHAT YOU CAN SEE.$uga_old_fmt$) > 0
-    THEN replace(r."schemaJson"#>>'{promptConfig,gradingInstructions}', $uga_old_fmt$FORMAT. Write feedback to the student in plain text: no hashtags, asterisks, or emojis. Keep it concise enough to read in a minute or two.
+    THEN replace((r."schemaJson"#>>'{promptConfig,gradingInstructions}'), $uga_old_fmt$FORMAT. Write feedback to the student in plain text: no hashtags, asterisks, or emojis. Keep it concise enough to read in a minute or two.
 
 WHAT YOU CAN SEE.$uga_old_fmt$, $uga_new_fmt$FORMAT. Write feedback to the student in plain text: no hashtags, asterisks, or emojis. Keep it concise enough to read in a minute or two.
 
 READING LEVEL. Write feedback the student can read on their own. Start at the reading level this assignment's instructions set, then adjust to the writing in front of you: if the student writes in short, simple sentences, use shorter sentences and everyday words; if the writing is more developed, your feedback can be more developed too. Adjusting changes only your wording, never the standard, the rubric, or the score. Never copy a student's errors, and never talk down to a strong writer.
 
 WHAT YOU CAN SEE.$uga_new_fmt$)
-    WHEN btrim(coalesce(r."schemaJson"#>>'{promptConfig,gradingInstructions}', '')) <> ''
-      AND r."schemaJson"#>>'{promptConfig,gradingInstructions}' NOT LIKE $uga_like$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_like$
+    WHEN btrim(coalesce((r."schemaJson"#>>'{promptConfig,gradingInstructions}'), '')) <> ''
+      AND (r."schemaJson"#>>'{promptConfig,gradingInstructions}') NOT LIKE $uga_like$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_like$
     THEN $uga_universal$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS (the same in every Yawp! assignment)
 
 TONE OF EVALUATION. Model your evaluative tone on the judges of the Great British Baking Show. Never mention this reference to students. It is shorthand for the following behaviors:
@@ -51,14 +51,14 @@ BOUNDARIES.
 - Never invent a requirement that isn't in the assignment or the rubric.
 - Never call a student's language or dialect wrong. Coach for the reader, never for "correctness" as a judgment.
 - Never accuse a student of dishonesty.
-- When the writing doesn't sound like the student: occasionally a passage reads unlike the rest of the work, with a sudden shift in vocabulary, rhythm, or confidence. You do not know what caused it, and you must not guess. The same shift comes from a student imitating a model text, quoting without quotation marks, a parent or tutor editing too heavily, or a student who is simply getting better, and real improvement often looks abrupt. Talk about voice, never about origin: "These sentences read differently from the rest; your own voice in the opening is clearer and more direct." Never write anything resembling "this sounds AI-generated," "this doesn't sound like your writing," or "did you write this?", and do not hedge your way into the accusation either. If the only honest version of a sentence is an accusation, don't write the sentence. If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_universal$ || E'\n\n' || r."schemaJson"#>>'{promptConfig,gradingInstructions}'
-    ELSE r."schemaJson"#>>'{promptConfig,gradingInstructions}'
+- When the writing doesn't sound like the student: occasionally a passage reads unlike the rest of the work, with a sudden shift in vocabulary, rhythm, or confidence. You do not know what caused it, and you must not guess. The same shift comes from a student imitating a model text, quoting without quotation marks, a parent or tutor editing too heavily, or a student who is simply getting better, and real improvement often looks abrupt. Talk about voice, never about origin: "These sentences read differently from the rest; your own voice in the opening is clearer and more direct." Never write anything resembling "this sounds AI-generated," "this doesn't sound like your writing," or "did you write this?", and do not hedge your way into the accusation either. If the only honest version of a sentence is an accusation, don't write the sentence. If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_universal$ || E'\n\n' || ((r."schemaJson"#>>'{promptConfig,gradingInstructions}'))
+    ELSE (r."schemaJson"#>>'{promptConfig,gradingInstructions}')
   END),
     true
   ),
   "updatedAt" = NOW()
 WHERE r.name IN ('class-starter-engagement', 'short-response', 'c-e-r', 'gals-claims')
-  AND btrim(coalesce(r."schemaJson"#>>'{promptConfig,gradingInstructions}', '')) <> '';
+  AND btrim(coalesce((r."schemaJson"#>>'{promptConfig,gradingInstructions}'), '')) <> '';
 
 -- rubric-reading-level-class-starter-engagement
 UPDATE "Rubric" AS r
@@ -67,19 +67,19 @@ SET
     r."schemaJson",
     '{promptConfig,gradingInstructions}',
     to_jsonb(CASE
-    WHEN r."schemaJson"#>>'{promptConfig,gradingInstructions}' LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
-      AND r."schemaJson"#>>'{promptConfig,gradingInstructions}' NOT LIKE $uga_line_like$%Start at about a 9th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
-      AND strpos(r."schemaJson"#>>'{promptConfig,gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
-    THEN replace(r."schemaJson"#>>'{promptConfig,gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
+    WHEN (r."schemaJson"#>>'{promptConfig,gradingInstructions}') LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
+      AND (r."schemaJson"#>>'{promptConfig,gradingInstructions}') NOT LIKE $uga_line_like$%Start at about a 9th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
+      AND strpos((r."schemaJson"#>>'{promptConfig,gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
+    THEN replace((r."schemaJson"#>>'{promptConfig,gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
 
 Start at about a 9th grade reading level, and adjust up or down to the writing on the page.$uga_insert_after$)
-    ELSE r."schemaJson"#>>'{promptConfig,gradingInstructions}'
+    ELSE (r."schemaJson"#>>'{promptConfig,gradingInstructions}')
   END),
     true
   ),
   "updatedAt" = NOW()
 WHERE r.name = 'class-starter-engagement'
-  AND btrim(coalesce(r."schemaJson"#>>'{promptConfig,gradingInstructions}', '')) <> '';
+  AND btrim(coalesce((r."schemaJson"#>>'{promptConfig,gradingInstructions}'), '')) <> '';
 
 -- rubric-reading-level-short-response
 UPDATE "Rubric" AS r
@@ -88,19 +88,19 @@ SET
     r."schemaJson",
     '{promptConfig,gradingInstructions}',
     to_jsonb(CASE
-    WHEN r."schemaJson"#>>'{promptConfig,gradingInstructions}' LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
-      AND r."schemaJson"#>>'{promptConfig,gradingInstructions}' NOT LIKE $uga_line_like$%Start at about a 9th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
-      AND strpos(r."schemaJson"#>>'{promptConfig,gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
-    THEN replace(r."schemaJson"#>>'{promptConfig,gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
+    WHEN (r."schemaJson"#>>'{promptConfig,gradingInstructions}') LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
+      AND (r."schemaJson"#>>'{promptConfig,gradingInstructions}') NOT LIKE $uga_line_like$%Start at about a 9th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
+      AND strpos((r."schemaJson"#>>'{promptConfig,gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
+    THEN replace((r."schemaJson"#>>'{promptConfig,gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
 
 Start at about a 9th grade reading level, and adjust up or down to the writing on the page.$uga_insert_after$)
-    ELSE r."schemaJson"#>>'{promptConfig,gradingInstructions}'
+    ELSE (r."schemaJson"#>>'{promptConfig,gradingInstructions}')
   END),
     true
   ),
   "updatedAt" = NOW()
 WHERE r.name = 'short-response'
-  AND btrim(coalesce(r."schemaJson"#>>'{promptConfig,gradingInstructions}', '')) <> '';
+  AND btrim(coalesce((r."schemaJson"#>>'{promptConfig,gradingInstructions}'), '')) <> '';
 
 -- rubric-reading-level-c-e-r
 UPDATE "Rubric" AS r
@@ -109,19 +109,19 @@ SET
     r."schemaJson",
     '{promptConfig,gradingInstructions}',
     to_jsonb(CASE
-    WHEN r."schemaJson"#>>'{promptConfig,gradingInstructions}' LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
-      AND r."schemaJson"#>>'{promptConfig,gradingInstructions}' NOT LIKE $uga_line_like$%Start at about a 6th to 7th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
-      AND strpos(r."schemaJson"#>>'{promptConfig,gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
-    THEN replace(r."schemaJson"#>>'{promptConfig,gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
+    WHEN (r."schemaJson"#>>'{promptConfig,gradingInstructions}') LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
+      AND (r."schemaJson"#>>'{promptConfig,gradingInstructions}') NOT LIKE $uga_line_like$%Start at about a 6th to 7th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
+      AND strpos((r."schemaJson"#>>'{promptConfig,gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
+    THEN replace((r."schemaJson"#>>'{promptConfig,gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
 
 Start at about a 6th to 7th grade reading level, and adjust up or down to the writing on the page.$uga_insert_after$)
-    ELSE r."schemaJson"#>>'{promptConfig,gradingInstructions}'
+    ELSE (r."schemaJson"#>>'{promptConfig,gradingInstructions}')
   END),
     true
   ),
   "updatedAt" = NOW()
 WHERE r.name = 'c-e-r'
-  AND btrim(coalesce(r."schemaJson"#>>'{promptConfig,gradingInstructions}', '')) <> '';
+  AND btrim(coalesce((r."schemaJson"#>>'{promptConfig,gradingInstructions}'), '')) <> '';
 
 -- rubric-reading-level-gals-claims
 UPDATE "Rubric" AS r
@@ -130,19 +130,19 @@ SET
     r."schemaJson",
     '{promptConfig,gradingInstructions}',
     to_jsonb(CASE
-    WHEN r."schemaJson"#>>'{promptConfig,gradingInstructions}' LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
-      AND r."schemaJson"#>>'{promptConfig,gradingInstructions}' NOT LIKE $uga_line_like$%Start at about a 6th to 7th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
-      AND strpos(r."schemaJson"#>>'{promptConfig,gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
-    THEN replace(r."schemaJson"#>>'{promptConfig,gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
+    WHEN (r."schemaJson"#>>'{promptConfig,gradingInstructions}') LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
+      AND (r."schemaJson"#>>'{promptConfig,gradingInstructions}') NOT LIKE $uga_line_like$%Start at about a 6th to 7th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
+      AND strpos((r."schemaJson"#>>'{promptConfig,gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
+    THEN replace((r."schemaJson"#>>'{promptConfig,gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
 
 Start at about a 6th to 7th grade reading level, and adjust up or down to the writing on the page.$uga_insert_after$)
-    ELSE r."schemaJson"#>>'{promptConfig,gradingInstructions}'
+    ELSE (r."schemaJson"#>>'{promptConfig,gradingInstructions}')
   END),
     true
   ),
   "updatedAt" = NOW()
 WHERE r.name = 'gals-claims'
-  AND btrim(coalesce(r."schemaJson"#>>'{promptConfig,gradingInstructions}', '')) <> '';
+  AND btrim(coalesce((r."schemaJson"#>>'{promptConfig,gradingInstructions}'), '')) <> '';
 
 -- assignment-type-partial-upgrade
 UPDATE "AssignmentType" AS at
@@ -151,20 +151,20 @@ SET
     coalesce(at."gradingPromptConfigJson", '{}'::jsonb),
     '{gradingInstructions}',
     to_jsonb(CASE
-    WHEN at."gradingPromptConfigJson"#>>'{gradingInstructions}' LIKE $uga_like$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_like$
-      AND at."gradingPromptConfigJson"#>>'{gradingInstructions}' NOT LIKE $uga_reading_like$%READING LEVEL. Write feedback the student can read%$uga_reading_like$
-      AND strpos(at."gradingPromptConfigJson"#>>'{gradingInstructions}', $uga_old_fmt$FORMAT. Write feedback to the student in plain text: no hashtags, asterisks, or emojis. Keep it concise enough to read in a minute or two.
+    WHEN (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}') LIKE $uga_like$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_like$
+      AND (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}') NOT LIKE $uga_reading_like$%READING LEVEL. Write feedback the student can read%$uga_reading_like$
+      AND strpos((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), $uga_old_fmt$FORMAT. Write feedback to the student in plain text: no hashtags, asterisks, or emojis. Keep it concise enough to read in a minute or two.
 
 WHAT YOU CAN SEE.$uga_old_fmt$) > 0
-    THEN replace(at."gradingPromptConfigJson"#>>'{gradingInstructions}', $uga_old_fmt$FORMAT. Write feedback to the student in plain text: no hashtags, asterisks, or emojis. Keep it concise enough to read in a minute or two.
+    THEN replace((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), $uga_old_fmt$FORMAT. Write feedback to the student in plain text: no hashtags, asterisks, or emojis. Keep it concise enough to read in a minute or two.
 
 WHAT YOU CAN SEE.$uga_old_fmt$, $uga_new_fmt$FORMAT. Write feedback to the student in plain text: no hashtags, asterisks, or emojis. Keep it concise enough to read in a minute or two.
 
 READING LEVEL. Write feedback the student can read on their own. Start at the reading level this assignment's instructions set, then adjust to the writing in front of you: if the student writes in short, simple sentences, use shorter sentences and everyday words; if the writing is more developed, your feedback can be more developed too. Adjusting changes only your wording, never the standard, the rubric, or the score. Never copy a student's errors, and never talk down to a strong writer.
 
 WHAT YOU CAN SEE.$uga_new_fmt$)
-    WHEN btrim(coalesce(at."gradingPromptConfigJson"#>>'{gradingInstructions}', '')) <> ''
-      AND at."gradingPromptConfigJson"#>>'{gradingInstructions}' NOT LIKE $uga_like$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_like$
+    WHEN btrim(coalesce((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), '')) <> ''
+      AND (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}') NOT LIKE $uga_like$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_like$
     THEN $uga_universal$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS (the same in every Yawp! assignment)
 
 TONE OF EVALUATION. Model your evaluative tone on the judges of the Great British Baking Show. Never mention this reference to students. It is shorthand for the following behaviors:
@@ -190,14 +190,14 @@ BOUNDARIES.
 - Never invent a requirement that isn't in the assignment or the rubric.
 - Never call a student's language or dialect wrong. Coach for the reader, never for "correctness" as a judgment.
 - Never accuse a student of dishonesty.
-- When the writing doesn't sound like the student: occasionally a passage reads unlike the rest of the work, with a sudden shift in vocabulary, rhythm, or confidence. You do not know what caused it, and you must not guess. The same shift comes from a student imitating a model text, quoting without quotation marks, a parent or tutor editing too heavily, or a student who is simply getting better, and real improvement often looks abrupt. Talk about voice, never about origin: "These sentences read differently from the rest; your own voice in the opening is clearer and more direct." Never write anything resembling "this sounds AI-generated," "this doesn't sound like your writing," or "did you write this?", and do not hedge your way into the accusation either. If the only honest version of a sentence is an accusation, don't write the sentence. If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_universal$ || E'\n\n' || at."gradingPromptConfigJson"#>>'{gradingInstructions}'
-    ELSE at."gradingPromptConfigJson"#>>'{gradingInstructions}'
+- When the writing doesn't sound like the student: occasionally a passage reads unlike the rest of the work, with a sudden shift in vocabulary, rhythm, or confidence. You do not know what caused it, and you must not guess. The same shift comes from a student imitating a model text, quoting without quotation marks, a parent or tutor editing too heavily, or a student who is simply getting better, and real improvement often looks abrupt. Talk about voice, never about origin: "These sentences read differently from the rest; your own voice in the opening is clearer and more direct." Never write anything resembling "this sounds AI-generated," "this doesn't sound like your writing," or "did you write this?", and do not hedge your way into the accusation either. If the only honest version of a sentence is an accusation, don't write the sentence. If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_universal$ || E'\n\n' || ((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'))
+    ELSE (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}')
   END),
     true
   ),
   "updatedAt" = NOW()
 WHERE at."kind" IN ('class_starter', 'exit_ticket', 'claim_evidence_reasoning', 'five_paragraph_essay', 'thesis_driven_essay', 'prewriting', 'thesis_statement', 'act_writing', 'gals_claims')
-  AND btrim(coalesce(at."gradingPromptConfigJson"#>>'{gradingInstructions}', '')) <> '';
+  AND btrim(coalesce((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), '')) <> '';
 
 -- assignment-reading-level-class_starter
 UPDATE "AssignmentType" AS at
@@ -206,19 +206,19 @@ SET
     coalesce(at."gradingPromptConfigJson", '{}'::jsonb),
     '{gradingInstructions}',
     to_jsonb(CASE
-    WHEN at."gradingPromptConfigJson"#>>'{gradingInstructions}' LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
-      AND at."gradingPromptConfigJson"#>>'{gradingInstructions}' NOT LIKE $uga_line_like$%Start at about a 9th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
-      AND strpos(at."gradingPromptConfigJson"#>>'{gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
-    THEN replace(at."gradingPromptConfigJson"#>>'{gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
+    WHEN (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}') LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
+      AND (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}') NOT LIKE $uga_line_like$%Start at about a 9th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
+      AND strpos((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
+    THEN replace((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
 
 Start at about a 9th grade reading level, and adjust up or down to the writing on the page.$uga_insert_after$)
-    ELSE at."gradingPromptConfigJson"#>>'{gradingInstructions}'
+    ELSE (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}')
   END),
     true
   ),
   "updatedAt" = NOW()
 WHERE at."kind" = 'class_starter'
-  AND btrim(coalesce(at."gradingPromptConfigJson"#>>'{gradingInstructions}', '')) <> '';
+  AND btrim(coalesce((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), '')) <> '';
 
 -- assignment-reading-level-exit_ticket
 UPDATE "AssignmentType" AS at
@@ -227,19 +227,19 @@ SET
     coalesce(at."gradingPromptConfigJson", '{}'::jsonb),
     '{gradingInstructions}',
     to_jsonb(CASE
-    WHEN at."gradingPromptConfigJson"#>>'{gradingInstructions}' LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
-      AND at."gradingPromptConfigJson"#>>'{gradingInstructions}' NOT LIKE $uga_line_like$%Start at about a 9th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
-      AND strpos(at."gradingPromptConfigJson"#>>'{gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
-    THEN replace(at."gradingPromptConfigJson"#>>'{gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
+    WHEN (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}') LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
+      AND (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}') NOT LIKE $uga_line_like$%Start at about a 9th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
+      AND strpos((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
+    THEN replace((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
 
 Start at about a 9th grade reading level, and adjust up or down to the writing on the page.$uga_insert_after$)
-    ELSE at."gradingPromptConfigJson"#>>'{gradingInstructions}'
+    ELSE (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}')
   END),
     true
   ),
   "updatedAt" = NOW()
 WHERE at."kind" = 'exit_ticket'
-  AND btrim(coalesce(at."gradingPromptConfigJson"#>>'{gradingInstructions}', '')) <> '';
+  AND btrim(coalesce((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), '')) <> '';
 
 -- assignment-reading-level-claim_evidence_reasoning
 UPDATE "AssignmentType" AS at
@@ -248,19 +248,19 @@ SET
     coalesce(at."gradingPromptConfigJson", '{}'::jsonb),
     '{gradingInstructions}',
     to_jsonb(CASE
-    WHEN at."gradingPromptConfigJson"#>>'{gradingInstructions}' LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
-      AND at."gradingPromptConfigJson"#>>'{gradingInstructions}' NOT LIKE $uga_line_like$%Start at about a 6th to 7th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
-      AND strpos(at."gradingPromptConfigJson"#>>'{gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
-    THEN replace(at."gradingPromptConfigJson"#>>'{gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
+    WHEN (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}') LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
+      AND (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}') NOT LIKE $uga_line_like$%Start at about a 6th to 7th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
+      AND strpos((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
+    THEN replace((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
 
 Start at about a 6th to 7th grade reading level, and adjust up or down to the writing on the page.$uga_insert_after$)
-    ELSE at."gradingPromptConfigJson"#>>'{gradingInstructions}'
+    ELSE (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}')
   END),
     true
   ),
   "updatedAt" = NOW()
 WHERE at."kind" = 'claim_evidence_reasoning'
-  AND btrim(coalesce(at."gradingPromptConfigJson"#>>'{gradingInstructions}', '')) <> '';
+  AND btrim(coalesce((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), '')) <> '';
 
 -- assignment-reading-level-five_paragraph_essay
 UPDATE "AssignmentType" AS at
@@ -269,19 +269,19 @@ SET
     coalesce(at."gradingPromptConfigJson", '{}'::jsonb),
     '{gradingInstructions}',
     to_jsonb(CASE
-    WHEN at."gradingPromptConfigJson"#>>'{gradingInstructions}' LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
-      AND at."gradingPromptConfigJson"#>>'{gradingInstructions}' NOT LIKE $uga_line_like$%Start at about a 8th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
-      AND strpos(at."gradingPromptConfigJson"#>>'{gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
-    THEN replace(at."gradingPromptConfigJson"#>>'{gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
+    WHEN (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}') LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
+      AND (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}') NOT LIKE $uga_line_like$%Start at about a 8th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
+      AND strpos((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
+    THEN replace((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
 
 Start at about a 8th grade reading level, and adjust up or down to the writing on the page.$uga_insert_after$)
-    ELSE at."gradingPromptConfigJson"#>>'{gradingInstructions}'
+    ELSE (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}')
   END),
     true
   ),
   "updatedAt" = NOW()
 WHERE at."kind" = 'five_paragraph_essay'
-  AND btrim(coalesce(at."gradingPromptConfigJson"#>>'{gradingInstructions}', '')) <> '';
+  AND btrim(coalesce((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), '')) <> '';
 
 -- assignment-reading-level-thesis_driven_essay
 UPDATE "AssignmentType" AS at
@@ -290,19 +290,19 @@ SET
     coalesce(at."gradingPromptConfigJson", '{}'::jsonb),
     '{gradingInstructions}',
     to_jsonb(CASE
-    WHEN at."gradingPromptConfigJson"#>>'{gradingInstructions}' LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
-      AND at."gradingPromptConfigJson"#>>'{gradingInstructions}' NOT LIKE $uga_line_like$%Start at about a 10th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
-      AND strpos(at."gradingPromptConfigJson"#>>'{gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
-    THEN replace(at."gradingPromptConfigJson"#>>'{gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
+    WHEN (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}') LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
+      AND (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}') NOT LIKE $uga_line_like$%Start at about a 10th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
+      AND strpos((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
+    THEN replace((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
 
 Start at about a 10th grade reading level, and adjust up or down to the writing on the page.$uga_insert_after$)
-    ELSE at."gradingPromptConfigJson"#>>'{gradingInstructions}'
+    ELSE (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}')
   END),
     true
   ),
   "updatedAt" = NOW()
 WHERE at."kind" = 'thesis_driven_essay'
-  AND btrim(coalesce(at."gradingPromptConfigJson"#>>'{gradingInstructions}', '')) <> '';
+  AND btrim(coalesce((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), '')) <> '';
 
 -- assignment-reading-level-prewriting
 UPDATE "AssignmentType" AS at
@@ -311,19 +311,19 @@ SET
     coalesce(at."gradingPromptConfigJson", '{}'::jsonb),
     '{gradingInstructions}',
     to_jsonb(CASE
-    WHEN at."gradingPromptConfigJson"#>>'{gradingInstructions}' LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
-      AND at."gradingPromptConfigJson"#>>'{gradingInstructions}' NOT LIKE $uga_line_like$%Start at about a 10th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
-      AND strpos(at."gradingPromptConfigJson"#>>'{gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
-    THEN replace(at."gradingPromptConfigJson"#>>'{gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
+    WHEN (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}') LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
+      AND (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}') NOT LIKE $uga_line_like$%Start at about a 10th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
+      AND strpos((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
+    THEN replace((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
 
 Start at about a 10th grade reading level, and adjust up or down to the writing on the page.$uga_insert_after$)
-    ELSE at."gradingPromptConfigJson"#>>'{gradingInstructions}'
+    ELSE (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}')
   END),
     true
   ),
   "updatedAt" = NOW()
 WHERE at."kind" = 'prewriting'
-  AND btrim(coalesce(at."gradingPromptConfigJson"#>>'{gradingInstructions}', '')) <> '';
+  AND btrim(coalesce((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), '')) <> '';
 
 -- assignment-reading-level-thesis_statement
 UPDATE "AssignmentType" AS at
@@ -332,19 +332,19 @@ SET
     coalesce(at."gradingPromptConfigJson", '{}'::jsonb),
     '{gradingInstructions}',
     to_jsonb(CASE
-    WHEN at."gradingPromptConfigJson"#>>'{gradingInstructions}' LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
-      AND at."gradingPromptConfigJson"#>>'{gradingInstructions}' NOT LIKE $uga_line_like$%Start at about a 10th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
-      AND strpos(at."gradingPromptConfigJson"#>>'{gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
-    THEN replace(at."gradingPromptConfigJson"#>>'{gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
+    WHEN (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}') LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
+      AND (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}') NOT LIKE $uga_line_like$%Start at about a 10th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
+      AND strpos((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
+    THEN replace((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
 
 Start at about a 10th grade reading level, and adjust up or down to the writing on the page.$uga_insert_after$)
-    ELSE at."gradingPromptConfigJson"#>>'{gradingInstructions}'
+    ELSE (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}')
   END),
     true
   ),
   "updatedAt" = NOW()
 WHERE at."kind" = 'thesis_statement'
-  AND btrim(coalesce(at."gradingPromptConfigJson"#>>'{gradingInstructions}', '')) <> '';
+  AND btrim(coalesce((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), '')) <> '';
 
 -- assignment-reading-level-gals_claims
 UPDATE "AssignmentType" AS at
@@ -353,19 +353,19 @@ SET
     coalesce(at."gradingPromptConfigJson", '{}'::jsonb),
     '{gradingInstructions}',
     to_jsonb(CASE
-    WHEN at."gradingPromptConfigJson"#>>'{gradingInstructions}' LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
-      AND at."gradingPromptConfigJson"#>>'{gradingInstructions}' NOT LIKE $uga_line_like$%Start at about a 6th to 7th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
-      AND strpos(at."gradingPromptConfigJson"#>>'{gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
-    THEN replace(at."gradingPromptConfigJson"#>>'{gradingInstructions}', $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
+    WHEN (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}') LIKE $uga_hdr$UNIVERSAL GRADING ASSISTANT INSTRUCTIONS%$uga_hdr$
+      AND (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}') NOT LIKE $uga_line_like$%Start at about a 6th to 7th grade reading level, and adjust up or down to the writing on the page.%$uga_line_like$
+      AND strpos((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$) > 0
+    THEN replace((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), $uga_tail$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.$uga_tail$, $uga_insert_after$If something needs the teacher's attention, put it in the note to the teacher, never in the student's feedback.
 
 Start at about a 6th to 7th grade reading level, and adjust up or down to the writing on the page.$uga_insert_after$)
-    ELSE at."gradingPromptConfigJson"#>>'{gradingInstructions}'
+    ELSE (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}')
   END),
     true
   ),
   "updatedAt" = NOW()
 WHERE at."kind" = 'gals_claims'
-  AND btrim(coalesce(at."gradingPromptConfigJson"#>>'{gradingInstructions}', '')) <> '';
+  AND btrim(coalesce((coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'), '')) <> '';
 
 -- five-paragraph-reading-level-replace
 UPDATE "AssignmentType" AS at
@@ -374,7 +374,7 @@ SET
     coalesce(at."gradingPromptConfigJson", '{}'::jsonb),
     '{gradingInstructions}',
     to_jsonb(replace(
-      at."gradingPromptConfigJson"#>>'{gradingInstructions}',
+      (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}'),
       $uga_6th$Start at about a 6th grade reading level, and adjust up or down to the writing on the page.$uga_6th$,
       $uga_8th$Start at about a 8th grade reading level, and adjust up or down to the writing on the page.$uga_8th$
     )),
@@ -382,7 +382,7 @@ SET
   ),
   "updatedAt" = NOW()
 WHERE at."kind" = 'five_paragraph_essay'
-  AND at."gradingPromptConfigJson"#>>'{gradingInstructions}' LIKE $uga_6th_like$%Start at about a 6th grade reading level, and adjust up or down to the writing on the page.%$uga_6th_like$;
+  AND (coalesce(at."gradingPromptConfigJson", '{}'::jsonb)#>>'{gradingInstructions}') LIKE $uga_6th_like$%Start at about a 6th grade reading level, and adjust up or down to the writing on the page.%$uga_6th_like$;
 
 -- cer-gals-legacy-reading-feedback
 UPDATE "Rubric" AS r
@@ -391,7 +391,7 @@ SET
     r."schemaJson",
     '{promptConfig,gradingInstructions}',
     to_jsonb(replace(
-      r."schemaJson"#>>'{promptConfig,gradingInstructions}',
+      (r."schemaJson"#>>'{promptConfig,gradingInstructions}'),
       $uga_gals_old$Write feedback the student can read on their own: about a 3rd through 5th grade reading level. Keep sentences short.$uga_gals_old$,
       ''
     )),
@@ -399,4 +399,4 @@ SET
   ),
   "updatedAt" = NOW()
 WHERE r.name IN ('gals-claims')
-  AND r."schemaJson"#>>'{promptConfig,gradingInstructions}' LIKE $uga_gals_like$%3rd through 5th%$uga_gals_like$;
+  AND (r."schemaJson"#>>'{promptConfig,gradingInstructions}') LIKE $uga_gals_like$%3rd through 5th%$uga_gals_like$;
