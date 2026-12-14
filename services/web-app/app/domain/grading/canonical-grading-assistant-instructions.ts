@@ -69,7 +69,7 @@ export const EXPECTED_READING_LEVEL_LINE_BY_KIND: Partial<
   class_starter: typeReadingLevelLine('9th'),
   exit_ticket: typeReadingLevelLine('9th'),
   claim_evidence_reasoning: typeReadingLevelLine('6th to 7th'),
-  five_paragraph_essay: typeReadingLevelLine('8th'),
+  five_paragraph_essay: typeReadingLevelLine('8th'), // "an 8th"
   thesis_driven_essay: typeReadingLevelLine('10th'),
   prewriting: typeReadingLevelLine('10th'),
   thesis_statement: typeReadingLevelLine('10th'),

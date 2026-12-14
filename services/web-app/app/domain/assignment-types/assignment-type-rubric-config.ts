@@ -388,8 +388,36 @@ export function parseAssignmentTypeRubricConfig(
   const completeness = classifyAssignmentTypeRubric(rubric);
 
   if (completeness === 'none') {
+    const defaultConfig = getDefaultRubricConfig(input.assignmentTypeKind);
+    const savedPrompt = parsePromptConfig(input.gradingPromptConfigJson);
+    const savedInstructions = savedPrompt.gradingInstructions?.trim() ?? '';
+    const savedPreset = savedPrompt.instructionsPreset?.trim() ?? '';
+    if (
+      savedPreset === 'legacy_thesis_driven_essay' &&
+      !savedInstructions
+    ) {
+      return {
+        ...defaultConfig,
+        promptConfig: {
+          ...defaultConfig.promptConfig,
+          gradingInstructions: '',
+          instructionsPreset: savedPreset,
+        },
+        rubricIncomplete: false,
+      };
+    }
+    if (savedInstructions) {
+      return {
+        ...defaultConfig,
+        promptConfig: {
+          ...defaultConfig.promptConfig,
+          ...savedPrompt,
+        },
+        rubricIncomplete: false,
+      };
+    }
     return {
-      ...getDefaultRubricConfig(input.assignmentTypeKind),
+      ...defaultConfig,
       rubricIncomplete: false,
     };
   }

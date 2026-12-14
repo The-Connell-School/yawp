@@ -37,7 +37,31 @@ BOUNDARIES.
 
 /** Marker between the universal block and this assignment type's own instructions. */
 export function typeReadingLevelLine(gradePhrase: string): string {
-  return `Start at about a ${gradePhrase} grade reading level, and adjust up or down to the writing on the page.`;
+  const trimmed = gradePhrase.trim();
+  const article = trimmed.startsWith('8') ? 'an' : 'a';
+  return `Start at about ${article} ${trimmed} grade reading level, and adjust up or down to the writing on the page.`;
+}
+
+/** Legacy per-type reading hints embedded in type body text (not the standard line above). */
+export const GALS_LEGACY_EMBEDDED_READING_LINES = [
+  'Write feedback the student can read on their own: about a 3rd to 5th grade reading level, short sentences, everyday words, plain text.',
+  'Write feedback the student can read on their own: about a 3rd through 5th grade reading level. Keep sentences short.',
+] as const;
+
+export const CER_LEGACY_EMBEDDED_READING_LINE_PATTERNS = [
+  /Write feedback the student can read on their own: about a [\w\s-]+ grade reading level[^\n]*\n*/gi,
+  /Start at about an? [\w\s-]+ grade reading level, and adjust up or down to the writing on the page\.\s*/gi,
+] as const;
+
+export function stripLegacyEmbeddedReadingLines(text: string): string {
+  let out = text;
+  for (const line of GALS_LEGACY_EMBEDDED_READING_LINES) {
+    out = out.split(line).join('');
+  }
+  for (const pattern of CER_LEGACY_EMBEDDED_READING_LINE_PATTERNS) {
+    out = out.replace(pattern, '');
+  }
+  return out.replace(/\n{3,}/g, '\n\n').trim();
 }
 
 const OLD_FORMAT_TO_WHAT = `FORMAT. Write feedback to the student in plain text: no hashtags, asterisks, or emojis. Keep it concise enough to read in a minute or two.
