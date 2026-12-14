@@ -36,6 +36,13 @@ import {
   DEMO_CLASS_TEACHER,
   DEMO_CLASS_TEACHER_TYPE_KINDS,
 } from '../../../services/web-app/app/dev-panel/demo-class/demo-class-roster.ts';
+import {
+  DEMO_FIVE_PARAGRAPH_CALIBRATION_NOTES,
+  DEMO_FIVE_PARAGRAPH_PROMPT_CONFIG,
+  DEMO_FIVE_PARAGRAPH_RUBRIC,
+  DEMO_FIVE_PARAGRAPH_SCORING_SCALE,
+  THESIS_FALLBACK_CATEGORY_KEY,
+} from '../../../services/web-app/app/dev-panel/demo-class/demo-five-paragraph-rubric.ts';
 import { currentSchoolYear } from '../../../services/web-app/app/utils/school-year.ts';
 import { logScriptError } from '../../../services/web-app/app/utils/log-script-error.server';
 
@@ -133,6 +140,37 @@ export async function scopeDemoTeacherAssignmentTypes(
 }
 
 /**
+ * Gives the 5-Paragraph Essay production's own rubric (Brian, Dec 14 2026)
+ * in place of the Thesis-Driven Essay fallback the bundle seed wrote. Only a
+ * type still on that fallback (or with no rubric) is changed, so a rubric
+ * someone edits by hand on demo is left alone.
+ */
+export async function applyDemoFiveParagraphRubric(prisma: PrismaClient) {
+  const type = await prisma.assignmentType.findUnique({
+    where: { kind: 'five_paragraph_essay' },
+    select: { id: true, rubricJson: true },
+  });
+  if (!type) return false;
+  const categories = (type.rubricJson as { categories?: Array<{ key?: string }> } | null)
+    ?.categories;
+  const onFallback =
+    !categories ||
+    categories.some((category) => category.key === THESIS_FALLBACK_CATEGORY_KEY);
+  if (!onFallback) return false;
+  await prisma.assignmentType.update({
+    where: { id: type.id },
+    data: {
+      rubricId: null,
+      scoringScaleJson: DEMO_FIVE_PARAGRAPH_SCORING_SCALE,
+      rubricJson: DEMO_FIVE_PARAGRAPH_RUBRIC,
+      gradingPromptConfigJson: DEMO_FIVE_PARAGRAPH_PROMPT_CONFIG,
+      gradingCalibrationNotes: DEMO_FIVE_PARAGRAPH_CALIBRATION_NOTES,
+    },
+  });
+  return true;
+}
+
+/**
  * Graded work can't be deleted (its activity log is immutable), so a class
  * holding assignments of a type Brian Teacher no longer has is moved out of
  * the way instead: archived, under a code that frees BRIAN9 for a new class.
@@ -185,6 +223,7 @@ export async function seedDemoClass(prisma: PrismaClient) {
     where: { id: teacher.membershipId },
     data: { schools: { connect: { id: school.id } } },
   });
+  const fiveParagraphRubricApplied = await applyDemoFiveParagraphRubric(prisma);
   const allowedTypeIds = await scopeDemoTeacherAssignmentTypes(
     prisma,
     teacher.membershipId
@@ -238,6 +277,7 @@ export async function seedDemoClass(prisma: PrismaClient) {
     students: DEMO_CLASS_STUDENTS.length,
     assignmentTypes: allowedTypeIds.length,
     retiredOldClass,
+    fiveParagraphRubricApplied,
   };
 }
 

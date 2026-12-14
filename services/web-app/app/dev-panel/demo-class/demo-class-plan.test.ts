@@ -125,7 +125,24 @@ describe('writer prompt and document text', () => {
   test('turns paragraphs into editor HTML and escapes markup', () => {
     const doc = demoClassTextToDocument('First line\nstill first.\n\n\nSecond <b>&</b> last.\n');
     expect(doc.text).toBe('First line still first.\n\nSecond <b>&</b> last.');
-    expect(doc.html).toBe('<p>First line still first.</p><p>Second &lt;b&gt;&amp;&lt;/b&gt; last.</p>');
+    expect(doc.html).toBe(
+      '<p>First line still first.</p><p></p><p>Second &lt;b&gt;&amp;&lt;/b&gt; last.</p>'
+    );
+  });
+
+  test('centers a title and leaves a blank line under it and between paragraphs', () => {
+    const doc = demoClassTextToDocument(
+      'TITLE: The Hunter Becomes the Hunted\n\nFirst paragraph.\n\nSecond paragraph.'
+    );
+    expect(doc.html).toBe(
+      '<p style="text-align: center">The Hunter Becomes the Hunted</p><p></p>' +
+        '<p>First paragraph.</p><p></p><p>Second paragraph.</p>'
+    );
+    expect(doc.text).toBe('The Hunter Becomes the Hunted\n\nFirst paragraph.\n\nSecond paragraph.');
+  });
+
+  test('a single paragraph has no spacer and no title', () => {
+    expect(demoClassTextToDocument('Just one.').html).toBe('<p>Just one.</p>');
   });
 });
 

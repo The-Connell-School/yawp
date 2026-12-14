@@ -124,6 +124,24 @@ describe('demo class (real Postgres)', () => {
     expect(users.every((u) => u.password?.hash && !u.simulatedForClassId)).toBe(true);
   });
 
+  test("puts production's 5-Paragraph rubric on the type, once", async () => {
+    const type = await prisma.assignmentType.findUniqueOrThrow({
+      where: { kind: 'five_paragraph_essay' },
+      select: { rubricJson: true, gradingPromptConfigJson: true },
+    });
+    const categories = (type.rubricJson as { categories: Array<{ label: string; weight: number }> })
+      .categories;
+    expect(categories.map((c) => [c.label, c.weight])).toEqual([
+      ['Thesis and Focus', 0.2],
+      ['Support and Explanation', 0.35],
+      ['Organization', 0.25],
+      ['Conventions', 0.2],
+    ]);
+    expect(JSON.stringify(type.gradingPromptConfigJson)).not.toContain('legacy_thesis_driven_essay');
+    // Already on the real rubric, so a rerun leaves it alone.
+    expect(await seedDemoClass(prisma)).toMatchObject({ fiveParagraphRubricApplied: false });
+  });
+
   test('scopes Brian Teacher to the free-tier types plus Short Response', async () => {
     const membership = await prisma.orgMembership.findFirstOrThrow({
       where: { user: { email: DEMO_CLASS_TEACHER.email } },
