@@ -14,6 +14,15 @@ const GALS_SIXTH_TO_SEVENTH = typeReadingLevelLine('6th to 7th');
 const ACT_TENTH = typeReadingLevelLine('10th');
 const CER_SIXTH_TO_SEVENTH = typeReadingLevelLine('6th to 7th');
 
+test('GB-49 per-type reading lines match the exact Brian-approved literals', () => {
+  expect(ACT_TENTH).toBe(
+    'Start at about a 10th grade reading level, and adjust up or down to the writing on the page.'
+  );
+  expect(GALS_THIRD_TO_FIFTH).toBe(
+    'Start at about a 3rd to 5th grade reading level, and adjust up or down to the writing on the page.'
+  );
+});
+
 describe('GB-49 reading-level lines (ACT 10th, GALS 3rd–5th)', () => {
   test('ACT Writing places the 10th-grade line once, immediately after the universal block', () => {
     const instructions = ACT_WRITING_PROMPT_CONFIG.gradingInstructions ?? '';
