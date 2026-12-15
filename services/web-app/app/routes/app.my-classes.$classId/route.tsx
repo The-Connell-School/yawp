@@ -198,6 +198,7 @@ import type { ClassInsightSummary } from '../app.my-classes.$classId_.assignment
 import { buildGradedCountByAssignmentId } from './graded-count';
 import {
   buildPasteAlertsByStudentId,
+  buildPasteFlaggedDocumentIds,
   summarizeStudentPasteActivity,
 } from './class-paste-alerts';
 import { getGrammarGradingAssignmentTypeIds } from '~/domain/assignment-types/assignment-type-grading-config.server';
@@ -1503,6 +1504,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       })
     : [];
   const pasteAlertsByStudentId = buildPasteAlertsByStudentId(pasteAlerts);
+  // Documents with a large paste get the red triangle in the Documents tab,
+  // same as on the main Documents page.
+  const pasteFlaggedDocumentIds = buildPasteFlaggedDocumentIds(pasteAlerts);
 
   const creationTypeRows = availableAssignmentTypes.filter(
     (assignmentType) =>
@@ -1573,6 +1577,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     reporterEnabled,
     growthPlansByStudentId,
     pasteAlertsByStudentId,
+    pasteFlaggedDocumentIds,
   });
 }
 
@@ -2052,6 +2057,11 @@ function ClassDetailPage({ data }: { data: TeacherClassDetailData }) {
     );
   }, [allSubmissions, data.inProgressDocuments]);
 
+  const pasteFlaggedDocumentIdSet = useMemo(
+    () => new Set(data.pasteFlaggedDocumentIds),
+    [data.pasteFlaggedDocumentIds]
+  );
+
   const teacherDocumentWorkRows = useMemo((): TeacherDocumentWorkRow[] => {
     return classDocuments.map((document) => ({
       ...document,
@@ -2062,8 +2072,9 @@ function ClassDetailPage({ data }: { data: TeacherClassDetailData }) {
         title: data.klass.title,
       },
       submissionCount: document.submissions.length,
+      hasPasteActivity: pasteFlaggedDocumentIdSet.has(document.id),
     }));
-  }, [classDocuments, data.klass]);
+  }, [classDocuments, data.klass, pasteFlaggedDocumentIdSet]);
 
   const selectedDocuments = useMemo(() => {
     const selected = new Set(selectedDocumentIds);

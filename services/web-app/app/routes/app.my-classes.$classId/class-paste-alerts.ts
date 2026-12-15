@@ -41,3 +41,27 @@ export function summarizeStudentPasteActivity(
 
   return { count, label: `${count} ${count === 1 ? 'paste' : 'pastes'}` };
 }
+
+/**
+ * A paste this long or longer flags its document in the Documents list with
+ * the red triangle. Matches the editor's alert threshold and the main
+ * Documents page, so the class Documents tab shows the same rows flagged.
+ */
+export const PASTE_ALERT_LIST_MIN_CHARS = 200;
+
+/**
+ * The ids of documents that should show the paste triangle in the class
+ * Documents tab, built from the alerts already loaded for the class (no
+ * second query).
+ */
+export function buildPasteFlaggedDocumentIds(
+  alerts: Pick<ClassPasteAlert, 'documentId' | 'textLength'>[]
+): string[] {
+  const ids = new Set<string>();
+  for (const alert of alerts) {
+    if (alert.textLength >= PASTE_ALERT_LIST_MIN_CHARS) {
+      ids.add(alert.documentId);
+    }
+  }
+  return Array.from(ids);
+}
