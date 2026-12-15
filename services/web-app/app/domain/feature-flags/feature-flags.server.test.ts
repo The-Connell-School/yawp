@@ -189,6 +189,26 @@ describe('feature flags (server)', () => {
     }
   });
 
+  test('assignments grouped by type defaults on for demo and preview, off on production until a row turns it on', async () => {
+    const previous = process.env.YAWP_ENVIRONMENT;
+    try {
+      prisma.setting.findUnique.mockResolvedValue(null);
+      for (const environment of ['demo', 'preview']) {
+        process.env.YAWP_ENVIRONMENT = environment;
+        expect(
+          await isFeatureFlagEnabled(ASSIGNMENTS_GROUPED_BY_TYPE_FLAG, 'org_any')
+        ).toBe(true);
+      }
+      process.env.YAWP_ENVIRONMENT = 'production';
+      expect(
+        await isFeatureFlagEnabled(ASSIGNMENTS_GROUPED_BY_TYPE_FLAG, 'org_any')
+      ).toBe(false);
+    } finally {
+      if (previous === undefined) delete process.env.YAWP_ENVIRONMENT;
+      else process.env.YAWP_ENVIRONMENT = previous;
+    }
+  });
+
   test('teacher prompt generator defaults on for demo and preview without a row', async () => {
     const previous = process.env.YAWP_ENVIRONMENT;
     const flagName = 'feature_flag.teacher-prompt-generator';
