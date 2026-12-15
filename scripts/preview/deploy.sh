@@ -750,6 +750,15 @@ compute_tooling_fingerprint() {
         packages/prisma/scripts/seed-exit-ticket-assignment-type.ts \
         packages/prisma/scripts/seed-local-dev.ts \
         packages/prisma/scripts/seed-demo-class.ts \
+        packages/prisma/scripts/demo-tile-art.ts \
+        packages/prisma/scripts/assets/demo-cards/class-starter.jpg \
+        packages/prisma/scripts/assets/demo-cards/exit-ticket.jpg \
+        packages/prisma/scripts/assets/demo-cards/claim-evidence-reasoning.jpg \
+        packages/prisma/scripts/assets/demo-cards/five-paragraph-essay.jpg \
+        packages/prisma/scripts/assets/demo-cards/thesis-driven-essay.jpg \
+        packages/prisma/scripts/assets/demo-cards/prewriting.jpg \
+        packages/prisma/scripts/assets/demo-cards/thesis-statement.jpg \
+        packages/prisma/scripts/assets/demo-cards/short-response.jpg \
         services/web-app/app/dev-panel/demo-class/demo-class-roster.ts \
         services/web-app/app/dev-panel/demo-class/demo-five-paragraph-rubric.ts \
         packages/prisma/scripts/seed-class-starter-assignment-type.ts \

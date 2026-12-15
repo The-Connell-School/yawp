@@ -2,6 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { PrismaClient } from '../generated/prisma';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { demoClassSeedAllowed, seedDemoClass } from './seed-demo-class';
+import { artworkMd5 } from './assignment-type-artwork';
+import { DEMO_TILE_ART, readDemoTileArt } from './demo-tile-art';
 import {
   DEMO_CLASS,
   DEMO_CLASS_AUTO_STUDENTS,
@@ -140,6 +142,19 @@ describe('demo class (real Postgres)', () => {
     expect(JSON.stringify(type.gradingPromptConfigJson)).not.toContain('legacy_thesis_driven_essay');
     // Already on the real rubric, so a rerun leaves it alone.
     expect(await seedDemoClass(prisma)).toMatchObject({ fiveParagraphRubricApplied: false });
+  });
+
+  test('puts the gallery card art on every demo tile, once', async () => {
+    for (const [kind, art] of Object.entries(DEMO_TILE_ART)) {
+      const image = await prisma.assignmentTypeImage.findFirstOrThrow({
+        where: { assignmentType: { kind } },
+        select: { blob: true, altText: true },
+      });
+      expect([kind, artworkMd5(image.blob)]).toEqual([kind, artworkMd5(readDemoTileArt(art.file))]);
+      expect(image.altText).toBe(art.altText);
+    }
+    // Already on the gallery art, so a rerun changes nothing.
+    expect(await seedDemoClass(prisma)).toMatchObject({ tileArtChanged: [] });
   });
 
   test('scopes Brian Teacher to the free-tier types plus Short Response', async () => {
