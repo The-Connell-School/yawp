@@ -31,7 +31,7 @@ import {
 import { signupSourceFromTags } from '~/domain/free-tier/signup-source';
 import {
   assertFreeTierBudgetHeadroomForTransition,
-  FREE_TIER_BUDGET_ACTIVE_STATUSES,
+  countFreeTierActiveApplications,
   FreeTierBudgetExceededError,
   freeTierApplicationConsumesBudget,
   readFreeTierUsageSummary,
@@ -640,14 +640,7 @@ async function enforceHeadroomForActivation(
   const wasActive = freeTierApplicationConsumesBudget(transition.from);
   const willBeActive = freeTierApplicationConsumesBudget(transition.to);
   if (!wasActive && willBeActive) {
-    const current = await tx.freeTierApplication.count({
-      where: {
-        OR: [
-          { releasedAt: { not: null } },
-          { status: { in: FREE_TIER_BUDGET_ACTIVE_STATUSES } },
-        ],
-      },
-    });
+    const current = await countFreeTierActiveApplications(tx);
     const remaining = Math.max(0, cap - current);
     if (remaining <= 0) return { ok: false as const, reason: 'Release cap reached' };
   }

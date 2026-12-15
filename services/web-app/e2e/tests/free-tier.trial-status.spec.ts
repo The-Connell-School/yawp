@@ -22,10 +22,27 @@ async function status(status: 'APPROVED' | 'EXPIRED' | 'REJECTED' | 'SENT' | 'MA
 }
 async function pauseBudget() {
   // The isolated runtime uses the existing default budget ($250 / $2.50).
-  // Released EXPIRED applications still count, exactly as the guard specifies.
-  const active = await db.freeTierApplication.count({ where: { OR: [{ releasedAt: { not: null } }, { status: { in: ['INVITED', 'ACCOUNT_CREATED', 'ADMIN_SUBMITTED', 'SENT', 'MANUAL_REVIEW', 'APPROVED'] } }] } });
+  // Keep in sync with FREE_TIER_SLOT_HOLDING_WHERE in usage-budget.server.ts (no app import in e2e).
+  const active = await db.freeTierApplication.count({
+    where: {
+      OR: [
+        { status: { in: ['INVITED', 'ACCOUNT_CREATED', 'ADMIN_SUBMITTED', 'SENT', 'MANUAL_REVIEW', 'APPROVED'] } },
+        { AND: [{ releasedAt: { not: null } }, { status: { not: 'EXPIRED' } }] },
+      ],
+    },
+  });
   expect(active).toBeLessThan(100);
-  await db.freeTierApplication.createMany({ data: Array.from({ length: 100 - active }, (_, i) => ({ email: `${fillerPrefix}${i}@yawp.invalid`, name: 'Local budget fixture', schoolName: 'Local fixture', location: 'Local', gradeLevel: '9', status: 'EXPIRED' as const, releasedAt: new Date() })) });
+  await db.freeTierApplication.createMany({
+    data: Array.from({ length: 100 - active }, (_, i) => ({
+      email: `${fillerPrefix}${i}@yawp.invalid`,
+      name: 'Local budget fixture',
+      schoolName: 'Local fixture',
+      location: 'Local',
+      gradeLevel: '9',
+      status: 'REJECTED' as const,
+      releasedAt: new Date(),
+    })),
+  });
 }
 async function recoverBudget() { await db.freeTierApplication.deleteMany({ where: { email: { startsWith: fillerPrefix } } }); }
 async function capture(page: Page, name: string) {
@@ -34,7 +51,7 @@ async function capture(page: Page, name: string) {
   mkdirSync(evidence, { recursive: true });
   const file = `${page.viewportSize()!.width}-${name}.png`;
   await page.screenshot({ path: join(evidence, file), fullPage: true, animations: 'disabled', style: '[data-testid="class-code-trigger"], [data-testid="class-code-display"] { visibility:hidden!important }' });
-  appendFileSync(join(evidence, 'manifest.jsonl'), JSON.stringify({ file, url: page.url(), viewport: page.viewportSize(), timestamp: new Date().toISOString(), sha: execFileSync('git', ['rev-parse', 'HEAD']).toString().trim(), routeBlob: execFileSync('git', ['hash-object', 'app/routes/app.free-tier.status/route.tsx']).toString().trim(), fixture: 'Disposable project CLI local-dev DB; report-local teacher; persisted application status; budget filler uses released EXPIRED rows at existing default threshold', phase: before ? 'before' : 'after' }) + '\n');
+  appendFileSync(join(evidence, 'manifest.jsonl'), JSON.stringify({ file, url: page.url(), viewport: page.viewportSize(), timestamp: new Date().toISOString(), sha: execFileSync('git', ['rev-parse', 'HEAD']).toString().trim(), routeBlob: execFileSync('git', ['hash-object', 'app/routes/app.free-tier.status/route.tsx']).toString().trim(), fixture: 'Disposable project CLI local-dev DB; report-local teacher; persisted application status; budget filler uses released REJECTED rows at existing default threshold', phase: before ? 'before' : 'after' }) + '\n');
 }
 for (const width of [1280, 390]) test(`expiry, rejection, budget pause, reading and recovery (${width})`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });

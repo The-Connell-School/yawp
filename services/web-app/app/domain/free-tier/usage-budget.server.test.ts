@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, mock, test } from 'bun:test';
 import {
   assertFreeTierBudgetHeadroomForTransition,
   assertFreeTierBudgetHeadroom,
@@ -6,10 +6,53 @@ import {
   calculateFreeTierUsage,
   FreeTierBudgetExceededError,
   FreeTierSpendGuardDeniedError,
+  freeTierApplicationConsumesBudget,
   freeTierBudgetRemainingActivations,
   resolveFreeTierBudgetBasis,
+  FREE_TIER_SLOT_HOLDING_WHERE,
   FREE_TIER_UNCAPPED,
+  countFreeTierActiveApplications,
 } from './usage-budget.server';
+
+const releasedAt = new Date('2024-01-01T00:00:00.000Z');
+
+describe('release-cap slot holding', () => {
+  test('EXPIRED with releasedAt does not consume budget; REJECTED with releasedAt still does', () => {
+    expect(freeTierApplicationConsumesBudget({ status: 'EXPIRED', releasedAt })).toBe(false);
+    expect(freeTierApplicationConsumesBudget({ status: 'REJECTED', releasedAt })).toBe(true);
+    expect(freeTierApplicationConsumesBudget({ status: 'INVITED', releasedAt: null })).toBe(true);
+    expect(freeTierApplicationConsumesBudget({ status: 'LEAD', releasedAt: null })).toBe(false);
+  });
+
+  test('count uses the shared slot-holding where clause', async () => {
+    const count = mock(async () => 3);
+    const client = { freeTierApplication: { count } };
+    await countFreeTierActiveApplications(client as any);
+    expect(count).toHaveBeenCalledWith({ where: FREE_TIER_SLOT_HOLDING_WHERE });
+  });
+
+  test('reactivating from EXPIRED must pass the budget headroom check', async () => {
+    const client = {
+      freeTierApplication: {
+        count: async () => 1,
+      },
+    };
+    await expect(
+      assertFreeTierBudgetHeadroomForTransition(
+        client as any,
+        {
+          from: { status: 'EXPIRED', releasedAt },
+          to: { status: 'INVITED', releasedAt },
+        },
+        {
+          FREE_TIER_BUDGET_ENVIRONMENT: 'preview',
+          FREE_TIER_PREVIEW_BUDGET_USD: '1',
+          FREE_TIER_PREVIEW_UNIT_COST_USD: '1',
+        }
+      )
+    ).rejects.toBeInstanceOf(FreeTierBudgetExceededError);
+  });
+});
 
 for (const [label, count, budget, unitCost, denied] of [
   ['below', 99, 250, 2.5, false],

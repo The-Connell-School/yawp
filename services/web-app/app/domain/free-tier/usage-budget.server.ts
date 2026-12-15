@@ -10,6 +10,16 @@ export const FREE_TIER_BUDGET_ACTIVE_STATUSES: FreeTierApplicationStatus[] = [
   'APPROVED',
 ];
 
+/** Rows that occupy a release-cap / budget slot (all cap counts must use this). */
+export const FREE_TIER_SLOT_HOLDING_WHERE: Prisma.FreeTierApplicationWhereInput = {
+  OR: [
+    { status: { in: FREE_TIER_BUDGET_ACTIVE_STATUSES } },
+    {
+      AND: [{ releasedAt: { not: null } }, { status: { not: 'EXPIRED' } }],
+    },
+  ],
+};
+
 /** Effectively unlimited: no realistic count of free-tier teachers reaches it. */
 export const FREE_TIER_UNCAPPED = 1_000_000_000;
 
@@ -110,19 +120,15 @@ export function freeTierApplicationConsumesBudget(input: {
   status: FreeTierApplicationStatus;
   releasedAt?: Date | string | null;
 }) {
-  return Boolean(input.releasedAt) || FREE_TIER_BUDGET_ACTIVE_STATUSES.includes(input.status);
+  if (FREE_TIER_BUDGET_ACTIVE_STATUSES.includes(input.status)) return true;
+  return Boolean(input.releasedAt) && input.status !== 'EXPIRED';
 }
 
 export async function countFreeTierActiveApplications(
   client: Pick<Prisma.TransactionClient, 'freeTierApplication'> = prisma
 ) {
   return client.freeTierApplication.count({
-    where: {
-      OR: [
-        { releasedAt: { not: null } },
-        { status: { in: FREE_TIER_BUDGET_ACTIVE_STATUSES } },
-      ],
-    },
+    where: FREE_TIER_SLOT_HOLDING_WHERE,
   });
 }
 

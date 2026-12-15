@@ -1,9 +1,11 @@
 # Server admission limits
 
-The usage meter defines the environment budget: released applications and
-INVITED, ACCOUNT_CREATED, ADMIN_SUBMITTED, SENT, MANUAL_REVIEW, and APPROVED
-applications consume the configured per-application amount. Budget amounts,
-status definitions, production configuration and paid-plan behavior are unchanged.
+The usage meter defines the environment budget: applications in INVITED,
+ACCOUNT_CREATED, ADMIN_SUBMITTED, SENT, MANUAL_REVIEW, or APPROVED, plus any
+other non-LEAD row with `releasedAt` set except EXPIRED (including REJECTED, so a
+release can be reopened without a new cap check), consume the configured
+per-application amount. Budget amounts, production configuration and paid-plan
+behavior are unchanged.
 
 | Entry point | Admission before charged side effects | Denial |
 | --- | --- | --- |

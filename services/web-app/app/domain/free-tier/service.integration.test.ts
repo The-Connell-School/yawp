@@ -96,14 +96,8 @@ suite('token redemption', () => {
     const previousEnv = process.env.FREE_TIER_BUDGET_ENVIRONMENT;
     const previousBudget = process.env.FREE_TIER_PREVIEW_BUDGET_USD;
     const previousUnitCost = process.env.FREE_TIER_PREVIEW_UNIT_COST_USD;
-    const active = await prisma!.freeTierApplication.count({
-      where: {
-        OR: [
-          { releasedAt: { not: null } },
-          { status: { in: ['INVITED', 'ACCOUNT_CREATED', 'ADMIN_SUBMITTED', 'SENT', 'MANUAL_REVIEW', 'APPROVED'] } },
-        ],
-      },
-    });
+    const { countFreeTierActiveApplications } = await import('./usage-budget.server');
+    const active = await countFreeTierActiveApplications(prisma!);
     process.env.FREE_TIER_BUDGET_ENVIRONMENT = 'preview';
     process.env.FREE_TIER_PREVIEW_BUDGET_USD = String(active);
     process.env.FREE_TIER_PREVIEW_UNIT_COST_USD = '1';

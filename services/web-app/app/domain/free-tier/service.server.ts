@@ -702,21 +702,11 @@ export async function releaseBatch(input: ReleaseBatchInput, audit?: TesterAudit
   const parsed = releaseBatchSchema.parse(input);
   const cap = getFreeTierReleaseCap();
   const ids = [...new Set(parsed.applicationIds)];
-  const activeStatuses: FreeTierApplicationStatus[] = [
-    'INVITED',
-    'ACCOUNT_CREATED',
-    'ADMIN_SUBMITTED',
-    'SENT',
-    'MANUAL_REVIEW',
-    'APPROVED',
-  ];
   // One batch at a time: the cap check and the update must be atomic or two
   // concurrent batches would each see the same headroom and overshoot it.
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('free_tier_release'))`;
-    const current = await tx.freeTierApplication.count({
-      where: { OR: [{ releasedAt: { not: null } }, { status: { in: activeStatuses } }] },
-    });
+    const current = await countFreeTierActiveApplications(tx);
     const budget = await readFreeTierUsageSummary(tx);
     const capRemaining = Math.max(0, cap - current);
     const budgetRemaining = freeTierBudgetRemainingActivations(budget);
