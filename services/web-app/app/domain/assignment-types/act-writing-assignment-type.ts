@@ -1,3 +1,4 @@
+import { composeGradingAssistantInstructions } from '~/domain/grading/universal-grading-assistant-block';
 import type {
   PromptConfigData,
   RubricData,
@@ -100,7 +101,10 @@ FEEDBACK
 For each domain, write two or three sentences to the student: what earned the score, pointing to a specific sentence or move in the essay, and the one change that would raise it a level. In the overall comment, open with the strongest thing the essay does, then give the one highest-leverage next step for the next practice essay. Write in plain text. Never rewrite the student's sentences for them.`;
 
 export const ACT_WRITING_PROMPT_CONFIG: PromptConfigData = {
-  gradingInstructions: ACT_WRITING_GRADING_INSTRUCTIONS,
+  gradingInstructions: composeGradingAssistantInstructions({
+    typeInstructions: ACT_WRITING_GRADING_INSTRUCTIONS,
+    readingLevelGradePhrase: null,
+  }),
 };
 
 export const ACT_WRITING_CALIBRATION_NOTES =

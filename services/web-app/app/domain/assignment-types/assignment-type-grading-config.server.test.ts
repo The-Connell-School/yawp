@@ -405,7 +405,12 @@ describe('resolveAssignmentTypeGradingConfig', () => {
         (category) => category.key === 'grammar_and_mechanics'
       )?.weight
     ).toBe(0.1);
-    expect(config.instructions.mode).toBe('preset');
+    expect(config.instructions.mode).toBe('unified');
+    if (config.instructions.mode === 'unified') {
+      expect(config.instructions.gradingInstructions).toContain(
+        'UNIVERSAL GRADING ASSISTANT INSTRUCTIONS'
+      );
+    }
   });
 
   test('uses the promoted prompt templates stored on the assignment type', async () => {
