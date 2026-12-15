@@ -1,3 +1,4 @@
+import { SAMPLE_DOCUMENT_YAWP_PARAM } from '~/components/free-tier/sample-document-yawp';
 import { loungeViewerOrNull } from '~/domain/lounge/access.server';
 import { NEW_ASSIGNMENT_PARAM } from '~/domain/assignment-types/exit-ticket-builder-href';
 import { getSharePromptForViewer } from '~/domain/lounge/lounge.server';
@@ -930,6 +931,13 @@ export async function action({ request, params }: ActionFunctionArgs) {
   const redirectParams = new URLSearchParams({
     exitTo: currentPath,
   });
+  // Brian (Dec 14): a new sample document gets the Yawp! celebration too.
+  const { loadYawpOnAssignmentCreate } = await import(
+    '~/domain/assignments/yawp-on-assignment-create.server'
+  );
+  if (await loadYawpOnAssignmentCreate(profile)) {
+    redirectParams.set(SAMPLE_DOCUMENT_YAWP_PARAM, '1');
+  }
 
   return redirectWithToast(
     `/app/documents/${documentId}?${redirectParams.toString()}`,

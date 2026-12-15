@@ -1,3 +1,4 @@
+import { composeGradingAssistantInstructions } from '~/domain/grading/universal-grading-assistant-block';
 import type {
   PromptConfigData,
   RubricData,
@@ -50,11 +51,14 @@ export const THESIS_STATEMENT_RUBRIC: RubricData = {
 };
 
 export const THESIS_STATEMENT_PROMPT_CONFIG: PromptConfigData = {
-  gradingInstructions: [
-    'You are grading a standalone Thesis Statement assignment (one sentence, not a full essay).',
-    '',
-    'Judge the thesis sentence only: one sentence, clear arguable position, observation plus analysis, grammatically sound.',
-    '',
-    'Weight Thesis/Content most heavily. Grammar matters only insofar as it affects clarity.',
-  ].join('\n'),
+  gradingInstructions: composeGradingAssistantInstructions({
+    typeInstructions: [
+      'You are grading a standalone Thesis Statement assignment (one sentence, not a full essay).',
+      '',
+      'Judge the thesis sentence only: one sentence, clear arguable position, observation plus analysis, grammatically sound.',
+      '',
+      'Weight Thesis/Content most heavily. Grammar matters only insofar as it affects clarity.',
+    ].join('\n'),
+    readingLevelGradePhrase: '10th',
+  }),
 };

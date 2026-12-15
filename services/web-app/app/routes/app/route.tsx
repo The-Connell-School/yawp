@@ -263,10 +263,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
   });
   return data({
     mockAdminAvailable,
-    // The Yawp! celebration when an assignment is created: free-tier teachers.
-    yawpOnAssignmentCreate:
-      profile.role === 'TEACHER' &&
-      profile.organization.plan === 'FREE_CLASSROOM',
+    // The Yawp! celebration when an assignment is created: free-tier teachers,
+    // and school teachers where the yawp-on-assignment-create flag is on.
+    yawpOnAssignmentCreate: await (
+      await import('~/domain/assignments/yawp-on-assignment-create.server')
+    ).loadYawpOnAssignmentCreate(profile),
     freeAccountUsage: await readFreeAccountUsage(
       profile,
       freeTierRouteOpen,

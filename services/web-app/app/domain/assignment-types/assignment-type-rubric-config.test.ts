@@ -81,6 +81,18 @@ describe('parseAssignmentTypeRubricConfig', () => {
     expect(config.calibrationNotes).toBe('Pilot notes');
   });
 
+  test('keeps legacy preset grading when the type saved preset-only prompt config', () => {
+    const config = parseAssignmentTypeRubricConfig({
+      gradingPromptConfigJson: {
+        instructionsPreset: 'legacy_thesis_driven_essay',
+      },
+    });
+    expect(config.promptConfig.gradingInstructions).toBe('');
+    expect(config.promptConfig.instructionsPreset).toBe(
+      'legacy_thesis_driven_essay'
+    );
+  });
+
   test('falls back to Thesis defaults when rubric config is missing or empty', () => {
     const config = parseAssignmentTypeRubricConfig({
       scoringScaleJson: { type: 'weighted_1_5', minScore: 1, maxScore: 5 },
@@ -96,8 +108,11 @@ describe('parseAssignmentTypeRubricConfig', () => {
         (category) => category.key === 'grammar_and_mechanics'
       )?.weight
     ).toBe(0.1);
-    expect(config.promptConfig.instructionsPreset).toBe(
-      'legacy_thesis_driven_essay'
+    expect(config.promptConfig.gradingInstructions).toContain(
+      'UNIVERSAL GRADING ASSISTANT INSTRUCTIONS'
+    );
+    expect(config.promptConfig.gradingInstructions).toContain(
+      'Start at about a 10th grade reading level'
     );
   });
 });

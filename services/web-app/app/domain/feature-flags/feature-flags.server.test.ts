@@ -25,6 +25,7 @@ const {
   FREE_TIER_FLAG,
   TEACHER_PROMPT_GENERATOR_FLAG,
   DOCUMENT_EDITOR_V2_FLAG,
+  YAWP_ON_ASSIGNMENT_CREATE_FLAG,
   EXIT_TICKET_GRADING_V2_FLAG,
   TEACHER_LOUNGE_FLAG,
   EXIT_TICKET_BUILDER_V3_FLAG,
@@ -188,6 +189,26 @@ describe('feature flags (server)', () => {
     }
   });
 
+  test('assignments grouped by type defaults on for demo and preview, off on production until a row turns it on', async () => {
+    const previous = process.env.YAWP_ENVIRONMENT;
+    try {
+      prisma.setting.findUnique.mockResolvedValue(null);
+      for (const environment of ['demo', 'preview']) {
+        process.env.YAWP_ENVIRONMENT = environment;
+        expect(
+          await isFeatureFlagEnabled(ASSIGNMENTS_GROUPED_BY_TYPE_FLAG, 'org_any')
+        ).toBe(true);
+      }
+      process.env.YAWP_ENVIRONMENT = 'production';
+      expect(
+        await isFeatureFlagEnabled(ASSIGNMENTS_GROUPED_BY_TYPE_FLAG, 'org_any')
+      ).toBe(false);
+    } finally {
+      if (previous === undefined) delete process.env.YAWP_ENVIRONMENT;
+      else process.env.YAWP_ENVIRONMENT = previous;
+    }
+  });
+
   test('teacher prompt generator defaults on for demo and preview without a row', async () => {
     const previous = process.env.YAWP_ENVIRONMENT;
     const flagName = 'feature_flag.teacher-prompt-generator';
@@ -230,6 +251,32 @@ describe('feature flags (server)', () => {
     expect(await isLoungeCommunityEnabled('org-1')).toBe(true);
     expect(await isLoungeCommunityEnabled('org-2')).toBe(false);
     expect(await isLoungeCommunityEnabled(null)).toBe(false);
+  });
+
+  test('Yawp! on assignment create: on for demo and previews, per school on production', async () => {
+    const previous = process.env.YAWP_ENVIRONMENT;
+    try {
+      for (const environment of ['demo', 'preview']) {
+        process.env.YAWP_ENVIRONMENT = environment;
+        prisma.setting.findUnique.mockResolvedValue(null);
+        expect(await isFeatureFlagEnabled(YAWP_ON_ASSIGNMENT_CREATE_FLAG, 'org-1')).toBe(true);
+      }
+      process.env.YAWP_ENVIRONMENT = 'production';
+      prisma.setting.findUnique.mockResolvedValue(null);
+      expect(await isFeatureFlagEnabled(YAWP_ON_ASSIGNMENT_CREATE_FLAG, 'org-1')).toBe(false);
+      prisma.setting.findUnique.mockResolvedValue({
+        value: '{"mode":"targeted","orgIds":["org-1"]}',
+      });
+      expect(await isFeatureFlagEnabled(YAWP_ON_ASSIGNMENT_CREATE_FLAG, 'org-1')).toBe(true);
+      expect(await isFeatureFlagEnabled(YAWP_ON_ASSIGNMENT_CREATE_FLAG, 'org-2')).toBe(false);
+      expect(prisma.setting.findUnique).toHaveBeenCalledWith({
+        where: { name: 'feature_flag.yawp-on-assignment-create' },
+        select: { value: true },
+      });
+    } finally {
+      if (previous === undefined) delete process.env.YAWP_ENVIRONMENT;
+      else process.env.YAWP_ENVIRONMENT = previous;
+    }
   });
 
   test('document editor v2 on demo follows the Feature Flags switch, off by default', async () => {
@@ -473,6 +520,7 @@ describe('feature flags (server)', () => {
       ASSIGNMENTS_GROUPED_BY_TYPE_FLAG,
       EXIT_TICKET_GRADING_V2_FLAG,
       DOCUMENT_EDITOR_V2_FLAG,
+      YAWP_ON_ASSIGNMENT_CREATE_FLAG,
     ]);
     expect(flags[1]).toMatchObject({ key: INTERNAL_RUBRICS_FLAG, mode: 'off', enabled: false });
     expect(flags[2]).toMatchObject({ key: FREE_TIER_FLAG, mode: 'off', enabled: false });
@@ -535,6 +583,7 @@ describe('feature flags (server)', () => {
       ASSIGNMENTS_GROUPED_BY_TYPE_FLAG,
       EXIT_TICKET_GRADING_V2_FLAG,
       DOCUMENT_EDITOR_V2_FLAG,
+      YAWP_ON_ASSIGNMENT_CREATE_FLAG,
     ]);
     expect(flags[0]).toMatchObject({ mode: 'off', enabled: false });
     const where = prisma.setting.findMany.mock.calls[0]?.[0].where;

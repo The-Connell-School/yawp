@@ -25,6 +25,7 @@ import {
   DEFAULT_OUTPUT_SCHEMA_JSON,
   parseScoringScale,
 } from '../../../services/web-app/app/domain/assignment-types/assignment-type-rubric.shared';
+import { parseAssignmentTypeRubricConfig } from '../../../services/web-app/app/domain/assignment-types/assignment-type-rubric-config';
 import { rubricCategories } from '../../../services/web-app/app/domain/grading/rubric';
 import {
   EXIT_TICKET_PROMPT_CONFIG,
@@ -202,7 +203,10 @@ const RUBRIC_DEFAULTS_BY_KIND: Record<
         weight: category.weight,
       })),
     },
-    promptConfig: { instructionsPreset: 'legacy_thesis_driven_essay' },
+    promptConfig:
+      parseAssignmentTypeRubricConfig({
+        assignmentTypeKind: FIVE_PARAGRAPH_ESSAY_KIND,
+      }).promptConfig,
     calibrationNotes:
       'The platform 5-Paragraph Essay uses the thesis-driven essay grading assistant path.',
   },
