@@ -175,4 +175,43 @@ test.describe.serial('Yawp! celebration on assignment create', () => {
     await expectCelebration(page, '3-paid-teacher-create');
     expect(await db.assignment.count({ where: { title } })).toBe(1);
   });
+
+  async function makeSampleDocument(page: Page, typeId = prewriting.id) {
+    await page.goto(`/app/assignment-types/${typeId}`);
+    await page.getByRole('button', { name: /^New/ }).click();
+    await page.getByRole('menuitem', { name: 'Sample document' }).click();
+    await page.waitForURL(/\/app\/documents\/[^/?]+/, { timeout: 20_000 });
+  }
+
+  test('free-tier teacher: making a sample document celebrates once', async ({ page }) => {
+    await listenForYawp(page);
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await login(page, 'dev.teacher.free@yawp.local');
+    await makeSampleDocument(page);
+    await expectCelebration(page, '4-sample-document');
+    // The param is gone, so a reload doesn't celebrate again.
+    expect(page.url()).not.toContain('yawp=1');
+    await page.reload();
+    await page.waitForTimeout(1_500);
+    await expect(page.getByTestId('assignment-created-yawp')).toHaveCount(0);
+  });
+
+  test('paid teacher: sample document celebrates with the flag on, not off', async ({ page }) => {
+    await listenForYawp(page);
+    // The school teacher the e2e seed always creates.
+    await login(page, 'teacher.e2e@yawp.test', 'teacher-e2e-password');
+    // The e2e school's own course type (Pre-writing is a free-bundle type).
+    const course = await db.assignmentType.findFirstOrThrow({
+      where: { title: 'E2E Course', archivedAt: null },
+      select: { id: true },
+    });
+    await setFeatureFlag(YAWP_ON_ASSIGNMENT_CREATE_FLAG, false);
+    await makeSampleDocument(page, course.id);
+    expect(page.url()).not.toContain('yawp=1');
+    await page.waitForTimeout(1_500);
+    await expect(page.getByTestId('assignment-created-yawp')).toHaveCount(0);
+    await setFeatureFlag(YAWP_ON_ASSIGNMENT_CREATE_FLAG, true);
+    await makeSampleDocument(page, course.id);
+    await expectCelebration(page, '5-paid-sample-document');
+  });
 });
