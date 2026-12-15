@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   buildPasteAlertsByStudentId,
+  buildPasteFlaggedDocumentIds,
   summarizeStudentPasteActivity,
 } from './class-paste-alerts';
 
@@ -86,5 +87,21 @@ describe('summarizeStudentPasteActivity', () => {
     expect(
       summarizeStudentPasteActivity([alert('a1'), alert('a2'), alert('a3')])
     ).toEqual({ count: 3, label: '3 pastes' });
+  });
+});
+
+describe('buildPasteFlaggedDocumentIds', () => {
+  test('flags each document with a paste of 200+ characters once', () => {
+    const ids = buildPasteFlaggedDocumentIds([
+      { documentId: 'doc-1', textLength: 1800 },
+      { documentId: 'doc-1', textLength: 250 },
+      { documentId: 'doc-2', textLength: 200 },
+      { documentId: 'doc-3', textLength: 199 },
+    ]);
+    expect(ids.sort()).toEqual(['doc-1', 'doc-2']);
+  });
+
+  test('returns an empty list when there are no alerts', () => {
+    expect(buildPasteFlaggedDocumentIds([])).toEqual([]);
   });
 });
