@@ -92,6 +92,7 @@ jobs:
           ./packages/prisma/scripts/holistic-migration-label.integration.test.ts
           ./packages/prisma/scripts/daily-pages-engagement-migration.integration.test.ts
           ./packages/prisma/migrations/20261214190000_universal_grading_assistant_block/migration.integration.test.ts
+          ./packages/prisma/migrations/20261215180000_reading_level_act_gals/migration.integration.test.ts
           ./packages/prisma/scripts/demo-tester-feedback-reset.integration.test.ts
           ./packages/prisma/scripts/dev-panel-class-simulation.integration.test.ts
         env:
