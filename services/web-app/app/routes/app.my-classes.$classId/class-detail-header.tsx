@@ -116,6 +116,7 @@ function ClassCodeReveal({ code }: { code: string }) {
         <button
           type="button"
           data-testid="class-code-trigger"
+          data-tour="class-code"
           title="Show class code full screen"
           className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >

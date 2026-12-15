@@ -289,6 +289,7 @@ jobs:
         run: |
           bun test ./packages/prisma/scripts/daily-pages-engagement-migration.test.ts
           bun test ./packages/prisma/scripts/daily-pages-engagement-migration.integration.test.ts
+          bun test ./packages/prisma/migrations/20261214190000_universal_grading_assistant_block/migration.integration.test.ts
           bun test ./packages/prisma/scripts/apply-daily-pages-engagement-v2-seed.test.ts
           bun test ./packages/prisma/scripts/seed-class-starter-assignment-type.test.ts
 

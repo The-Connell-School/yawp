@@ -376,9 +376,11 @@ describe('api.domain.grade-essay-ai', () => {
       assignmentTypeGradingVersion: 1,
       source: 'thesis-default',
       status: 'succeeded',
-      assignmentTypePromptConfigSnapshot: {
-        instructionsPreset: 'legacy_thesis_driven_essay',
-      },
+      assignmentTypePromptConfigSnapshot: expect.objectContaining({
+        gradingInstructions: expect.stringContaining(
+          'UNIVERSAL GRADING ASSISTANT INSTRUCTIONS'
+        ),
+      }),
       metadata: {
         assignmentTypeGradingLabel: 'Thesis-driven essay grading assistant',
         assignmentTypeRubricSource: 'thesis-default',
@@ -878,6 +880,13 @@ describe('api.domain.grade-essay-ai', () => {
   });
 
   test('pins the exact composed user prompt shape for the legacy-split/preset branch', async () => {
+    prisma.assignmentType.findUnique.mockResolvedValue(
+      mockAssignmentType({
+        gradingPromptConfigJson: {
+          instructionsPreset: 'legacy_thesis_driven_essay',
+        },
+      })
+    );
     prisma.submission.findFirst.mockResolvedValue(
       mockSubmission({
         id: 'sub-prompt-pin',
@@ -930,6 +939,55 @@ describe('api.domain.grade-essay-ai', () => {
       'Assignment prompt: Analyze the theme of ambition in Macbeth.'
     );
     expect(prompt.slice(essayIndex)).toBe('Essay:\nFrozen AI essay text');
+  });
+
+  test('pins the unified thesis-default user prompt shape', async () => {
+    prisma.submission.findFirst.mockResolvedValue(
+      mockSubmission({
+        id: 'sub-prompt-unified-default',
+        document: {
+          id: 'doc-prompt-unified-default',
+          membershipId: 'student-profile-1',
+          assignmentTypeId: 'assignment-type-legacy',
+          assignmentType: {
+            id: 'assignment-type-legacy',
+            kind: null,
+            title: 'Critical Essay',
+          },
+          assignment: {
+            id: 'assignment-unified-pin',
+            gradingAssistantStrictnessLevel: 'intermediate',
+            prompt: 'Analyze the theme of ambition in Macbeth.',
+          },
+          classAssignment: { class: { schoolId: 'school-1' } },
+          membership: {
+            classesAsStudent: [],
+            user: { name: 'Jordan Student' },
+          },
+        },
+      })
+    );
+
+    const form = new FormData();
+    form.append('submissionId', 'sub-prompt-unified-default');
+
+    await action({
+      request: new Request('https://example.com/api/domain/grade-essay-ai', {
+        method: 'POST',
+        body: form,
+      }),
+    } as any);
+
+    const prompt = getLLMCompletion.mock.calls[0]?.[0]?.messages?.[0]?.content;
+    const gradingInstructionsIndex = prompt.indexOf('Grading instructions:');
+    const assignmentPromptIndex = prompt.indexOf('Assignment prompt:');
+    const essayIndex = prompt.indexOf('Essay:');
+
+    expect(prompt.startsWith('Student first name: Jordan')).toBe(true);
+    expect(gradingInstructionsIndex).toBeGreaterThan(-1);
+    expect(prompt).toContain('UNIVERSAL GRADING ASSISTANT INSTRUCTIONS');
+    expect(assignmentPromptIndex).toBeGreaterThan(gradingInstructionsIndex);
+    expect(essayIndex).toBeGreaterThan(assignmentPromptIndex);
   });
 
   test('includes the assignment prompt in the unified grading prompt, before the essay text', async () => {
@@ -1168,7 +1226,8 @@ describe('api.domain.grade-essay-ai', () => {
     expect(prompt).toContain('ACT Writing');
     expect(prompt).toContain('Assignment type grading config: ACT Writing');
     expect(prompt).not.toContain('Grading assistant template:');
-    expect(prompt).toContain('Grading assistant strictness: Advanced');
+    // ACT grades at one standard level whatever the assignment says (Dec 10, 2026).
+    expect(prompt).toContain('Grading assistant strictness: Intermediate');
     expect(prompt).toContain('Ideas and Analysis (25%)');
     expect(prompt).not.toContain('Thesis/Content');
     expect(
@@ -1180,8 +1239,8 @@ describe('api.domain.grade-essay-ai', () => {
       'organization',
       'language_use_and_conventions',
     ]);
-    expect(payload.overallScore).toBe(9);
-    expect(payload.score).toBe('9/12');
+    expect(payload.overallScore).toBe(10);
+    expect(payload.score).toBe('10/12');
     expect(updateCall.data.aiMeta).toMatchObject({
       gradingConfigSource: 'assignment-type',
       assignmentTypeRubricSource: 'assignment-type',
@@ -1189,7 +1248,7 @@ describe('api.domain.grade-essay-ai', () => {
       assignmentTypeGradingLabel: 'ACT Writing',
       assignmentTypeSourceTemplateId: 'template-act',
       assignmentTypeSourceTemplateSlug: 'act-writing-four-domain',
-      gradingAssistantStrictnessLevel: 'advanced',
+      gradingAssistantStrictnessLevel: 'intermediate',
       rubricCategoryKeys: [
         'ideas_and_analysis',
         'development_and_support',
@@ -1216,7 +1275,7 @@ describe('api.domain.grade-essay-ai', () => {
       assignmentTypeGradingLabel: 'ACT Writing',
       assignmentTypeRubricSource: 'assignment-type',
       assignmentTypeSourceTemplateSlug: 'act-writing-four-domain',
-      gradingAssistantStrictnessLevel: 'advanced',
+      gradingAssistantStrictnessLevel: 'intermediate',
       assignmentId: 'assignment-act',
       rubricCategoryKeys: [
         'ideas_and_analysis',

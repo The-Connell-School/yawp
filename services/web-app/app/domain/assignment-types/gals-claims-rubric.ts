@@ -1,3 +1,4 @@
+import { composeGradingAssistantInstructions } from '~/domain/grading/universal-grading-assistant-block';
 import type {
   PromptConfigData,
   RubricData,
@@ -42,8 +43,6 @@ export const GALS_CLAIMS_RUBRIC: RubricData = {
 };
 
 export const GALS_CLAIMS_FEEDBACK_INSTRUCTIONS = [
-  'Write feedback the student can read on their own: about a 3rd to 5th grade reading level, short sentences, everyday words, plain text.',
-  '',
   'If Excellent: celebrate exactly what they did. Name the check they did best. You may add one small spelling or punctuation tip. Keep it under three sentences.',
   '',
   'If Needs Some Improvement: start with one true thing that is working. Then name the ONE most important thing to fix, using the check order above (whole question, then one complete sentence, then disagreeable opinion). Say what is missing and why. Give one clear next step. Never rewrite the claim for them. Fix one thing only, even if more than one check is missing.',
@@ -51,25 +50,30 @@ export const GALS_CLAIMS_FEEDBACK_INSTRUCTIONS = [
   'Never mention points, scores, or grades. Never mention a student\'s learning needs.',
 ].join('\n');
 
+const GALS_CLAIMS_TYPE_GRADING_INSTRUCTIONS = [
+  'You are grading a GALS Claims assignment: super low stakes. The student was asked to write one sentence after the label "My claim:".',
+  '',
+  'Grade only that claim sentence. Ignore everything else in the submission, including setup sentences, reasons, or labels other than "My claim:".',
+  '',
+  'When grading context includes the extracted claim sentence, treat that text as the only evidence. When no claim is present, score Needs Some Improvement.',
+  '',
+  'Use exactly two bands:',
+  '- 1, Excellent: the claim does all three checks — answers the whole question (both parts if the question has two parts); is one complete sentence about who or what and what they do or are; says what the student thinks (disagreeable, not the question repeated or a bare fact).',
+  '- 0, Needs Some Improvement: missing one or more checks, or no claim yet.',
+  '',
+  'Spelling, capital letters, and punctuation do not change the band if a reader can understand the claim.',
+  '',
+  'Anchor your read in the assignment prompt when it is available: the claim should answer that question.',
+  '',
+  'Grading Assistant instructions',
+  GALS_CLAIMS_FEEDBACK_INSTRUCTIONS,
+].join('\n');
+
 export const GALS_CLAIMS_PROMPT_CONFIG: PromptConfigData = {
-  gradingInstructions: [
-    'You are grading a GALS Claims assignment: super low stakes. The student was asked to write one sentence after the label "My claim:".',
-    '',
-    'Grade only that claim sentence. Ignore everything else in the submission, including setup sentences, reasons, or labels other than "My claim:".',
-    '',
-    'When grading context includes the extracted claim sentence, treat that text as the only evidence. When no claim is present, score Needs Some Improvement.',
-    '',
-    'Use exactly two bands:',
-    '- 1, Excellent: the claim does all three checks — answers the whole question (both parts if the question has two parts); is one complete sentence about who or what and what they do or are; says what the student thinks (disagreeable, not the question repeated or a bare fact).',
-    '- 0, Needs Some Improvement: missing one or more checks, or no claim yet.',
-    '',
-    'Spelling, capital letters, and punctuation do not change the band if a reader can understand the claim.',
-    '',
-    'Anchor your read in the assignment prompt when it is available: the claim should answer that question.',
-    '',
-    'Grading Assistant instructions',
-    GALS_CLAIMS_FEEDBACK_INSTRUCTIONS,
-  ].join('\n'),
+  gradingInstructions: composeGradingAssistantInstructions({
+    typeInstructions: GALS_CLAIMS_TYPE_GRADING_INSTRUCTIONS,
+    readingLevelGradePhrase: '6th to 7th',
+  }),
 };
 
 const MY_CLAIM_LINE = /^\s*my claim\s*:\s*(.*)$/i;

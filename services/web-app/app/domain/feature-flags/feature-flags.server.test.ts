@@ -19,6 +19,7 @@ const {
   GUIDED_TOURS_FLAG,
   FREE_TIER_WELCOME_VIDEO_FLAG,
   FREE_TIER_INVITE_REMINDERS_FLAG,
+  SCHOOL_TEACHER_TOURS_FLAG,
   DEMO_FEEDBACK_FLAG,
   INTERNAL_RUBRICS_FLAG,
   LESSON_PLANNER_FLAG,
@@ -184,6 +185,26 @@ describe('feature flags (server)', () => {
         where: { name: 'feature_flag.exit-ticket-builder-v3' },
         select: { value: true },
       });
+    } finally {
+      if (previous === undefined) delete process.env.YAWP_ENVIRONMENT;
+      else process.env.YAWP_ENVIRONMENT = previous;
+    }
+  });
+
+  test('assignments grouped by type defaults on for demo and preview, off on production until a row turns it on', async () => {
+    const previous = process.env.YAWP_ENVIRONMENT;
+    try {
+      prisma.setting.findUnique.mockResolvedValue(null);
+      for (const environment of ['demo', 'preview']) {
+        process.env.YAWP_ENVIRONMENT = environment;
+        expect(
+          await isFeatureFlagEnabled(ASSIGNMENTS_GROUPED_BY_TYPE_FLAG, 'org_any')
+        ).toBe(true);
+      }
+      process.env.YAWP_ENVIRONMENT = 'production';
+      expect(
+        await isFeatureFlagEnabled(ASSIGNMENTS_GROUPED_BY_TYPE_FLAG, 'org_any')
+      ).toBe(false);
     } finally {
       if (previous === undefined) delete process.env.YAWP_ENVIRONMENT;
       else process.env.YAWP_ENVIRONMENT = previous;
@@ -515,6 +536,7 @@ describe('feature flags (server)', () => {
       DEMO_FEEDBACK_FLAG,
       GUIDED_TOURS_FLAG,
       FREE_TIER_WELCOME_VIDEO_FLAG,
+      SCHOOL_TEACHER_TOURS_FLAG,
       FREE_TIER_INVITE_REMINDERS_FLAG,
       TEACHER_PROMPT_GENERATOR_FLAG,
       'assignment-type-landing-v2',
@@ -579,6 +601,7 @@ describe('feature flags (server)', () => {
       DEMO_FEEDBACK_FLAG,
       GUIDED_TOURS_FLAG,
       FREE_TIER_WELCOME_VIDEO_FLAG,
+      SCHOOL_TEACHER_TOURS_FLAG,
       FREE_TIER_INVITE_REMINDERS_FLAG,
       TEACHER_PROMPT_GENERATOR_FLAG,
       'assignment-type-landing-v2',

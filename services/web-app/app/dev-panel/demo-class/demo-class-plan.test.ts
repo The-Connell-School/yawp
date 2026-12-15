@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import {
   DEMO_CLASS_AUTO_STUDENTS,
   DEMO_CLASS_STUDENTS,
+  DEMO_CLASS_TEACHER_TYPE_KINDS,
   demoClassAutoStudentByEmail,
   isDemoClassTeacherEmail,
 } from './demo-class-roster';
@@ -124,16 +125,34 @@ describe('writer prompt and document text', () => {
   test('turns paragraphs into editor HTML and escapes markup', () => {
     const doc = demoClassTextToDocument('First line\nstill first.\n\n\nSecond <b>&</b> last.\n');
     expect(doc.text).toBe('First line still first.\n\nSecond <b>&</b> last.');
-    expect(doc.html).toBe('<p>First line still first.</p><p>Second &lt;b&gt;&amp;&lt;/b&gt; last.</p>');
+    expect(doc.html).toBe(
+      '<p>First line still first.</p><p></p><p>Second &lt;b&gt;&amp;&lt;/b&gt; last.</p>'
+    );
+  });
+
+  test('centers a title and leaves a blank line under it and between paragraphs', () => {
+    const doc = demoClassTextToDocument(
+      'TITLE: The Hunter Becomes the Hunted\n\nFirst paragraph.\n\nSecond paragraph.'
+    );
+    expect(doc.html).toBe(
+      '<p style="text-align: center">The Hunter Becomes the Hunted</p><p></p>' +
+        '<p>First paragraph.</p><p></p><p>Second paragraph.</p>'
+    );
+    expect(doc.text).toBe('The Hunter Becomes the Hunted\n\nFirst paragraph.\n\nSecond paragraph.');
+  });
+
+  test('a single paragraph has no spacer and no title', () => {
+    expect(demoClassTextToDocument('Just one.').html).toBe('<p>Just one.</p>');
   });
 });
 
 describe('starter assignments', () => {
-  test('cover every free-tier bundle kind plus Short Response and ACT', () => {
+  test('cover every free-tier bundle kind plus Short Response, and nothing else', () => {
     const kinds = DEMO_CLASS_STARTER_ASSIGNMENTS.map((a) => a.kind);
     for (const kind of FREE_CLASSROOM_ASSIGNMENT_KINDS) expect(kinds).toContain(kind);
+    for (const kind of kinds) expect(DEMO_CLASS_TEACHER_TYPE_KINDS).toContain(kind);
     expect(kinds).toContain('daily_pages');
-    expect(kinds).toContain('act_writing');
+    expect(kinds).not.toContain('act_writing');
     expect(new Set(kinds).size).toBe(kinds.length);
   });
 

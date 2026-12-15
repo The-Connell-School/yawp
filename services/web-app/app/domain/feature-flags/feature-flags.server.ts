@@ -35,6 +35,7 @@ import {
   YAWP_ON_ASSIGNMENT_CREATE_FLAG,
   YAWP_ON_STUDENT_SUBMIT_FLAG,
   EXIT_TICKET_GRADING_V2_FLAG,
+  ASSIGNMENTS_GROUPED_BY_TYPE_FLAG,
   FEATURE_FLAGS,
   FEATURE_FLAG_KEYS,
   type FeatureFlagKey,
@@ -99,7 +100,8 @@ function runtimeDefaultOn(key: FeatureFlagKey, env: Record<string, string | unde
     key === DOCUMENT_EDITOR_V2_FLAG ||
     key === EXIT_TICKET_GRADING_V2_FLAG ||
     key === YAWP_ON_ASSIGNMENT_CREATE_FLAG ||
-    key === YAWP_ON_STUDENT_SUBMIT_FLAG
+    key === YAWP_ON_STUDENT_SUBMIT_FLAG ||
+    key === ASSIGNMENTS_GROUPED_BY_TYPE_FLAG
   );
 }
 

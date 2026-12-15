@@ -130,7 +130,7 @@ export function TeacherClassCard({
   return (
     <div
       className={cn(
-        'relative flex min-h-full flex-col overflow-hidden rounded-lg bg-popover shadow-sm ring-1 ring-black/5 transition-shadow hover:shadow-md',
+        'relative flex h-full flex-col overflow-hidden rounded-lg bg-popover shadow-sm ring-1 ring-black/5 transition-shadow hover:shadow-md',
         celebrationElevated && 'z-[8] shadow-md ring-primary/30'
       )}
     >

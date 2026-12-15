@@ -11,21 +11,6 @@ export function decodeRouterDataResponse(body: string): unknown {
   return root;
 }
 
-function followTurboRef(
-  line: unknown[],
-  index: number,
-  visiting: Set<number>
-): unknown {
-  if (!Number.isInteger(index) || index < 0 || index >= line.length) {
-    return index;
-  }
-  const target = line[index];
-  if (target !== null && typeof target === 'object') {
-    return decodeTurboLine(line, index, visiting);
-  }
-  return index;
-}
-
 function decodeTurboLine(
   line: unknown[],
   index: number,
@@ -86,10 +71,10 @@ function decodeTurboLine(
     }
   }
 
+  // A primitive in a slot is the value itself. turbo-stream writes numbers,
+  // strings, and booleans literally; only object keys/values and array items
+  // hold indices. Following a number here turned a score of 80 into line[80].
   visiting.delete(index);
-  if (typeof value === 'number') {
-    return followTurboRef(line, value, visiting);
-  }
   return value;
 }
 

@@ -96,6 +96,7 @@ import {
   TourThisPageButton,
 } from '~/components/guided-tour/guided-tour';
 import { loadGuidedTours } from '~/domain/guided-tours/guided-tours.server';
+import { isSchoolTeacher } from '~/domain/guided-tours/tours';
 import { TeachingAccessProvider } from '~/components/free-tier/teaching-access-context';
 import { AssignmentCreatedYawp } from '~/components/free-tier/assignment-created-yawp';
 import { WelcomeVideoDialog } from '~/components/free-tier/welcome-video-dialog';
@@ -112,28 +113,6 @@ export const NavExpandedContext = createContext({
 });
 
 export const handle: BreadcrumbHandle = { breadcrumb: 'Home' };
-
-async function loadYawpOnAssignmentCreate(profile: {
-  role: string;
-  organization: { id: string; plan: string | null };
-}) {
-  const { yawpOnAssignmentCreate } =
-    await import('~/domain/assignments/yawp-on-assignment-create');
-  if (profile.role !== 'TEACHER') return false;
-  if (profile.organization.plan === 'FREE_CLASSROOM') return true;
-  const { isFeatureFlagEnabled } =
-    await import('~/domain/feature-flags/feature-flags.server');
-  const { YAWP_ON_ASSIGNMENT_CREATE_FLAG } =
-    await import('~/domain/feature-flags/feature-flags');
-  return yawpOnAssignmentCreate({
-    role: profile.role,
-    plan: profile.organization.plan,
-    schoolFlagOn: await isFeatureFlagEnabled(
-      YAWP_ON_ASSIGNMENT_CREATE_FLAG,
-      profile.organization.id
-    ),
-  });
-}
 
 /** Teachers whose students get the Yawp! on submit see the builders' Celebration sound switch. */
 async function loadCelebrationSoundSwitch(profile: {
@@ -260,7 +239,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
       ? options
       : [selected, ...options].sort((a, b) => b.localeCompare(a));
 
-  // Free classroom teachers get page tours instead of a hands-on orientation.
+  // Free classroom teachers get page tours instead of a hands-on orientation,
+  // and so do school teachers with the school teacher tours flag on.
   const guidedTours = await loadGuidedTours(userId, profile, request);
   const { loadTeachingAccessShellState } =
     await import('~/domain/free-tier/teaching-access-shell.server');
@@ -275,10 +255,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
     : ({ variant: 'none' } satisfies TeachingAccessShellState);
   // Brian's welcome video: opens once for a free classroom teacher, then
   // stays in Help. Waiting teachers have a free tier application to check.
+  // School teachers get it with the school teacher tours flag, free tier or
+  // not (Brian, Dec 9).
   const { loadWelcomeVideo } =
     await import('~/domain/free-tier/welcome-video.server');
-  const welcomeVideo = freeTierRouteOpen
-    ? await loadWelcomeVideo({
+  const welcomeVideo =
+    freeTierRouteOpen ||
+    isSchoolTeacher({ role: profile.role, plan: profile.organization.plan })
+      ? await loadWelcomeVideo({
         userId,
         membershipId: await getMembershipId(request),
         membership: profile,
@@ -296,9 +280,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
   });
   return data({
     mockAdminAvailable,
-    // The Yawp! celebration when an assignment is created: free-tier teachers,
-    // and school teachers where the yawp-on-assignment-create flag is on.
-    yawpOnAssignmentCreate: await loadYawpOnAssignmentCreate(profile),
+    // The Yawp! celebration when an assignment is created or a sample doc is
+    // opened: free-tier teachers, and school teachers where the flag is on.
+    yawpOnAssignmentCreate: await (
+      await import('~/domain/assignments/yawp-on-assignment-create.server')
+    ).loadYawpOnAssignmentCreate(profile),
     // The assignment builders' Celebration sound switch (Brian, Dec 14):
     // shown where students get the Yawp! on submit.
     celebrationSoundSwitch: await loadCelebrationSoundSwitch(profile),
