@@ -127,7 +127,7 @@ For each domain, write two or three sentences to the student: what earned the sc
 export const ACT_WRITING_PROMPT_CONFIG: PromptConfigData = {
   gradingInstructions: composeGradingAssistantInstructions({
     typeInstructions: ACT_WRITING_GRADING_INSTRUCTIONS,
-    readingLevelGradePhrase: null,
+    readingLevelGradePhrase: '10th',
   }),
 };
 

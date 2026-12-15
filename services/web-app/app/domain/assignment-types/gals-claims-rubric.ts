@@ -72,7 +72,7 @@ const GALS_CLAIMS_TYPE_GRADING_INSTRUCTIONS = [
 export const GALS_CLAIMS_PROMPT_CONFIG: PromptConfigData = {
   gradingInstructions: composeGradingAssistantInstructions({
     typeInstructions: GALS_CLAIMS_TYPE_GRADING_INSTRUCTIONS,
-    readingLevelGradePhrase: '6th to 7th',
+    readingLevelGradePhrase: '3rd to 5th',
   }),
 };
 

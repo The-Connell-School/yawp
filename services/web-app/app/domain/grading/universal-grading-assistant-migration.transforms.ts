@@ -29,7 +29,7 @@ const READING_LEVEL_BY_RUBRIC_NAME: Record<string, string> = {
   'class-starter-engagement': '9th',
   'short-response': '9th',
   'c-e-r': '6th to 7th',
-  'gals-claims': '6th to 7th',
+  'gals-claims': '3rd to 5th',
 };
 
 const READING_LEVEL_BY_ASSIGNMENT_KIND: Record<string, string | null> = {
@@ -40,8 +40,8 @@ const READING_LEVEL_BY_ASSIGNMENT_KIND: Record<string, string | null> = {
   thesis_driven_essay: '10th',
   prewriting: '10th',
   thesis_statement: '10th',
-  act_writing: null,
-  gals_claims: '6th to 7th',
+  act_writing: '10th',
+  gals_claims: '3rd to 5th',
 };
 
 const UNIVERSAL_TAIL =

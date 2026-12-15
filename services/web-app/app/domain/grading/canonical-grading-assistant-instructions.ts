@@ -74,5 +74,6 @@ export const EXPECTED_READING_LEVEL_LINE_BY_KIND: Partial<
   prewriting: typeReadingLevelLine('10th'),
   thesis_statement: typeReadingLevelLine('10th'),
   short_response: typeReadingLevelLine('9th'),
-  gals_claims: typeReadingLevelLine('6th to 7th'),
+  act_writing: typeReadingLevelLine('10th'),
+  gals_claims: typeReadingLevelLine('3rd to 5th'),
 };
