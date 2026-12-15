@@ -152,6 +152,7 @@ describe('internal feature-flag endpoints', () => {
       'assignments-grouped-by-type',
       'exit-ticket-grading-v2',
       'document-editor-v2',
+      'yawp-on-assignment-create',
     ]);
     expect(body.flags[0]).toMatchObject({ key: FLAG, mode: 'off', orgIds: [], enabled: false });
     expect(body.flags[1]).toMatchObject({ key: 'internal_rubrics', label: 'Rubrics from Yawp Internal', mode: 'off', orgIds: [], enabled: false });
@@ -260,6 +261,7 @@ describe('internal feature-flag endpoints', () => {
       'assignments-grouped-by-type',
       'exit-ticket-grading-v2',
       'document-editor-v2',
+      'yawp-on-assignment-create',
     ]);
   });
 

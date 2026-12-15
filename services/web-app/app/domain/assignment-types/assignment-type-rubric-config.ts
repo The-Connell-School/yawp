@@ -1,4 +1,9 @@
 import { rubricCategories } from '~/domain/grading/rubric';
+import { composeGradingAssistantInstructions } from '~/domain/grading/universal-grading-assistant-block';
+import {
+  gradingAssistantRubricInstructions,
+  gradingAssistantScoreScaleInstructions,
+} from '~/domain/grading/rubric-instructions';
 import {
   DEFAULT_OUTPUT_SCHEMA_JSON,
   parsePromptConfig,
@@ -9,6 +14,13 @@ import {
   type RubricData,
   type ScoringScaleData,
 } from '~/domain/assignment-types/assignment-type-rubric.shared';
+import {
+  ACT_WRITING_ASSIGNMENT_TYPE_KIND,
+  ACT_WRITING_CALIBRATION_NOTES,
+  ACT_WRITING_PROMPT_CONFIG,
+  ACT_WRITING_RUBRIC,
+  ACT_WRITING_SCORING_SCALE,
+} from './act-writing-assignment-type';
 import { DAILY_PAGES_ASSIGNMENT_TYPE_KIND } from './daily-pages-rubric';
 import {
   CLASS_STARTER_ASSIGNMENT_TYPE_KIND,
@@ -78,7 +90,8 @@ export type AssignmentTypeRubricConfigSource =
   | 'class-starter-default'
   | 'exit-ticket-default'
   | 'gals-claims-default'
-  | 'strode-autobiography-default';
+  | 'strode-autobiography-default'
+  | 'act-writing-default';
 
 export type AssignmentTypeRubricConfigInput = {
   /**
@@ -127,8 +140,13 @@ const thesisRubric: RubricData = {
   })),
 };
 
+const legacyThesisDrivenEssayTypeInstructions = `${gradingAssistantRubricInstructions}\n\n${gradingAssistantScoreScaleInstructions}`;
+
 const thesisPromptConfig: PromptConfigData = {
-  instructionsPreset: 'legacy_thesis_driven_essay',
+  gradingInstructions: composeGradingAssistantInstructions({
+    typeInstructions: legacyThesisDrivenEssayTypeInstructions,
+    readingLevelGradePhrase: '10th',
+  }),
 };
 
 const thesisDefaultConfig: AssignmentTypeRubricConfig = {
@@ -141,6 +159,25 @@ const thesisDefaultConfig: AssignmentTypeRubricConfig = {
     'Represents the pre-existing Yawp thesis-driven essay grading assistant path.',
   rubricIncomplete: false,
   defaultLabel: 'Thesis-driven essay grading assistant',
+};
+
+const fiveParagraphEssayPromptConfig: PromptConfigData = {
+  gradingInstructions: composeGradingAssistantInstructions({
+    typeInstructions: legacyThesisDrivenEssayTypeInstructions,
+    readingLevelGradePhrase: '8th',
+  }),
+};
+
+const fiveParagraphEssayConfig: AssignmentTypeRubricConfig = {
+  source: 'thesis-default',
+  scoringScale: parseScoringScale(null),
+  rubric: thesisRubric,
+  promptConfig: fiveParagraphEssayPromptConfig,
+  outputSchema: { ...DEFAULT_OUTPUT_SCHEMA_JSON },
+  calibrationNotes:
+    'The platform 5-Paragraph Essay uses the thesis-driven essay grading assistant path.',
+  rubricIncomplete: false,
+  defaultLabel: 'The 5-Paragraph Essay grading assistant',
 };
 
 /**
@@ -240,6 +277,17 @@ const strodeAutobiographyConfig: AssignmentTypeRubricConfig = {
   defaultLabel: 'Strode ENG 101 Autobiographical Narrative',
 };
 
+const actWritingConfig: AssignmentTypeRubricConfig = {
+  source: 'act-writing-default',
+  scoringScale: ACT_WRITING_SCORING_SCALE,
+  rubric: ACT_WRITING_RUBRIC,
+  promptConfig: ACT_WRITING_PROMPT_CONFIG,
+  outputSchema: { ...DEFAULT_OUTPUT_SCHEMA_JSON },
+  calibrationNotes: ACT_WRITING_CALIBRATION_NOTES,
+  rubricIncomplete: false,
+  defaultLabel: 'ACT Writing',
+};
+
 const defaultRubricConfigsByKind: Record<string, AssignmentTypeRubricConfig> = {
   [DAILY_PAGES_ASSIGNMENT_TYPE_KIND]: dailyPagesEngagementConfig,
   [CLASS_STARTER_ASSIGNMENT_TYPE_KIND]: classStarterConfig,
@@ -259,6 +307,13 @@ const defaultRubricConfigsByKind: Record<string, AssignmentTypeRubricConfig> = {
   [GALS_CLAIMS_ASSIGNMENT_TYPE_KIND]: galsClaimsConfig,
   [CLAIM_EVIDENCE_REASONING_ASSIGNMENT_TYPE_KIND]: claimEvidenceReasoningConfig,
   [STRODE_AUTOBIOGRAPHY_ASSIGNMENT_TYPE_KIND]: strodeAutobiographyConfig,
+  [ACT_WRITING_ASSIGNMENT_TYPE_KIND]: actWritingConfig,
+  five_paragraph_essay: fiveParagraphEssayConfig,
+  thesis_driven_essay: {
+    ...thesisDefaultConfig,
+    source: 'assignment-type',
+    defaultLabel: 'Thesis-driven essay grading assistant',
+  },
 };
 
 function getDefaultRubricConfig(
@@ -333,8 +388,36 @@ export function parseAssignmentTypeRubricConfig(
   const completeness = classifyAssignmentTypeRubric(rubric);
 
   if (completeness === 'none') {
+    const defaultConfig = getDefaultRubricConfig(input.assignmentTypeKind);
+    const savedPrompt = parsePromptConfig(input.gradingPromptConfigJson);
+    const savedInstructions = savedPrompt.gradingInstructions?.trim() ?? '';
+    const savedPreset = savedPrompt.instructionsPreset?.trim() ?? '';
+    if (
+      savedPreset === 'legacy_thesis_driven_essay' &&
+      !savedInstructions
+    ) {
+      return {
+        ...defaultConfig,
+        promptConfig: {
+          ...defaultConfig.promptConfig,
+          gradingInstructions: '',
+          instructionsPreset: savedPreset,
+        },
+        rubricIncomplete: false,
+      };
+    }
+    if (savedInstructions) {
+      return {
+        ...defaultConfig,
+        promptConfig: {
+          ...defaultConfig.promptConfig,
+          ...savedPrompt,
+        },
+        rubricIncomplete: false,
+      };
+    }
     return {
-      ...getDefaultRubricConfig(input.assignmentTypeKind),
+      ...defaultConfig,
       rubricIncomplete: false,
     };
   }

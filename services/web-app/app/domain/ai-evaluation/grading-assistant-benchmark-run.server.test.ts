@@ -26,12 +26,17 @@ function validOutputFor(
 }
 
 describe('buildStaticThesisGradingConfig', () => {
-  test('builds the thesis-default preset grading assistant', () => {
+  test('builds the thesis-default unified grading assistant', () => {
     const config = buildStaticThesisGradingConfig();
 
     expect(config.assignmentTypeId).toBe(STATIC_THESIS_GRADING_ASSISTANT_ID);
     expect(config.source).toBe('thesis-default');
-    expect(config.instructions.mode).toBe('preset');
+    expect(config.instructions.mode).toBe('unified');
+    if (config.instructions.mode === 'unified') {
+      expect(config.instructions.gradingInstructions).toContain(
+        'UNIVERSAL GRADING ASSISTANT INSTRUCTIONS'
+      );
+    }
     expect(config.rubricCategories).toHaveLength(5);
   });
 });

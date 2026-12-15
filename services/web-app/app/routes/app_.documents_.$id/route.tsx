@@ -786,6 +786,7 @@ export function withExitTicketTutorOff<
   return { ...assignment, tutorEnabled: false };
 }
 
+import { SampleDocumentYawp } from '~/components/free-tier/sample-document-yawp';
 import { DocumentEditorV1Page } from './editor-v1/document-editor-v1-page';
 import { DocumentEditorV2Page } from './editor-v2/document-editor-v2-page';
 
@@ -794,10 +795,16 @@ export default function Route() {
   // Teacher prev/next hops between documents on this route without a reload.
   // Key the page on the document id so a different student's paper starts with
   // fresh editor, sync, and panel state, the same as opening it directly.
-  if (documentEditorV2) {
-    return <DocumentEditorV2Page key={doc.id} />;
-  }
-  return <DocumentEditorV1Page key={doc.id} />;
+  return (
+    <>
+      {documentEditorV2 ? (
+        <DocumentEditorV2Page key={doc.id} />
+      ) : (
+        <DocumentEditorV1Page key={doc.id} />
+      )}
+      <SampleDocumentYawp />
+    </>
+  );
 }
 
 export function ErrorBoundary() {

@@ -1,3 +1,4 @@
+import { SAMPLE_DOCUMENT_YAWP_PARAM } from '~/components/free-tier/sample-document-yawp';
 import { loungeViewerOrNull } from '~/domain/lounge/access.server';
 import { NEW_ASSIGNMENT_PARAM } from '~/domain/assignment-types/exit-ticket-builder-href';
 import { getSharePromptForViewer } from '~/domain/lounge/lounge.server';
@@ -80,6 +81,10 @@ import { exitTicketSheetPropsFromPrefill } from './exit-ticket-sheet-props';
 import { DailyPagesPromptGenerator } from './prompts-library/daily-pages-prompt-generator';
 import { ShortFormPromptGenerator } from './short-form-prompts-library/short-form-prompt-generator';
 import { ExitTicketPromptGenerator } from './exit-ticket-prompt-generator/exit-ticket-prompt-generator';
+import { ActPromptsLibrary } from './act-prompts-library/act-prompts-library';
+import type { ActPrompt } from './act-prompts-library/data';
+import actPromptsRaw from './act-prompts-library/prompts.json';
+import { ACT_WRITING_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/act-writing-assignment-type';
 import type { GeneratedExitTicketOption } from './exit-ticket-prompt-generator/prompt-generator';
 import { isTeacherPromptGeneratorEnabled } from '~/domain/teacher-prompt-generator/gate.server';
 import { isExitTicketBuilderV3Enabled } from '~/domain/assignment-types/exit-ticket-builder-v3-gate.server';
@@ -180,6 +185,7 @@ const ALL_THESIS_PROMPTS = toThesisLibraryEntries(
 const ALL_SHORT_FORM_PROMPTS = toShortFormLibraryEntries(
   shortFormPromptsRaw as ShortFormPrompt[]
 );
+const ALL_ACT_PROMPTS = actPromptsRaw as ActPrompt[];
 const SERIOUSNESS_ORDER: PromptSeriousness[] = [
   'playful',
   'light',
@@ -732,6 +738,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       : new Set<string>();
   const assignmentEnabledTeacherClasses =
     profile.role === 'TEACHER' ? teacherClasses : [];
+  // Original prompts in the ACT format (Brian, Dec 10), for teachers.
+  const actPromptLibrary =
+    isTeacher && assignmentType.kind === ACT_WRITING_ASSIGNMENT_TYPE_KIND
+      ? { prompts: ALL_ACT_PROMPTS }
+      : null;
   let apHistoryLibrary = null;
   if (isApHistory) {
     if (profile.role === 'TEACHER' && assignmentEnabledTeacherClasses.length > 0) {
@@ -821,6 +832,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     promptLibrary,
     shortFormPromptLibrary,
     thesisPromptLibrary,
+    actPromptLibrary,
     thesisDecks,
     apHistoryLibrary,
     // Teacher-facing guidance, so it follows the same role gate the other
@@ -919,6 +931,13 @@ export async function action({ request, params }: ActionFunctionArgs) {
   const redirectParams = new URLSearchParams({
     exitTo: currentPath,
   });
+  // Brian (Dec 14): a new sample document gets the Yawp! celebration too.
+  const { loadYawpOnAssignmentCreate } = await import(
+    '~/domain/assignments/yawp-on-assignment-create.server'
+  );
+  if (await loadYawpOnAssignmentCreate(profile)) {
+    redirectParams.set(SAMPLE_DOCUMENT_YAWP_PARAM, '1');
+  }
 
   return redirectWithToast(
     `/app/documents/${documentId}?${redirectParams.toString()}`,
@@ -1657,6 +1676,19 @@ export default function AppAssignmentTypesIdRoute() {
               onSelectPrompt={(prompt) => {
                 if (creationLocked) return;
                 beginAssignmentCreation({ prompt });
+              }}
+            />
+          </div>
+        ) : null}
+        {data.actPromptLibrary ? (
+          <div className="pb-6" data-tour="type-library">
+            <ActPromptsLibrary
+              topNote={landingPage?.libraryNote ?? null}
+              prompts={data.actPromptLibrary.prompts}
+              assignmentCreationLocked={creationLocked}
+              onSelectPrompt={({ title, prompt }) => {
+                if (creationLocked) return;
+                beginAssignmentCreation({ title, prompt });
               }}
             />
           </div>

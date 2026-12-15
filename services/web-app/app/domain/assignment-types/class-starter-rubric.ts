@@ -1,3 +1,4 @@
+import { composeGradingAssistantInstructions } from '~/domain/grading/universal-grading-assistant-block';
 import type {
   PromptConfigData,
   RubricData,
@@ -60,8 +61,7 @@ export const CLASS_STARTER_RUBRIC: RubricData = {
   ],
 };
 
-export const CLASS_STARTER_PROMPT_CONFIG: PromptConfigData = {
-  gradingInstructions: [
+const CLASS_STARTER_TYPE_GRADING_INSTRUCTIONS = [
     'You are reading a Class Starter entry: a short, open-ended piece of writing done to begin class. It is low-stakes, exploratory, and effort-based.',
     '',
     'Judge one thing: engagement. Engagement is whether the student actually wrote and actually reflected. Read for whether they took the prompt somewhere of their own, stayed with a thought long enough to develop it, and gave the entry real effort — not for whether the writing is polished, and not for whether the thinking is sophisticated.',
@@ -79,7 +79,13 @@ export const CLASS_STARTER_PROMPT_CONFIG: PromptConfigData = {
     '- 0, Absent: nothing to read, or nothing that responds to the prompt.',
     '',
     'Write the overall feedback to the student about their engagement: what they reached for, and the one thing that would take the next entry further. Keep it warm and brief.',
-  ].join('\n'),
+  ].join('\n');
+
+export const CLASS_STARTER_PROMPT_CONFIG: PromptConfigData = {
+  gradingInstructions: composeGradingAssistantInstructions({
+    typeInstructions: CLASS_STARTER_TYPE_GRADING_INSTRUCTIONS,
+    readingLevelGradePhrase: '9th',
+  }),
 };
 
 /** The word Class Starter shows for an engagement score, if it is in range. */

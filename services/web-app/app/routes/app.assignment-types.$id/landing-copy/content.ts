@@ -138,7 +138,12 @@ export type LandingSection = {
 };
 
 /** Which existing library renders under the page, if any. */
-export type LandingLibrary = 'thesis' | 'open-ended' | 'short-form' | 'ap-history';
+export type LandingLibrary =
+  | 'thesis'
+  | 'open-ended'
+  | 'short-form'
+  | 'ap-history'
+  | 'act';
 
 export type LandingPage = {
   key: LandingPageKey;
@@ -676,7 +681,7 @@ const ACT_WRITING: LandingPage = {
   key: 'act-writing',
   description: [
     p(
-      "The ACT Writing Section, start to finish. Students read an issue and three perspectives on it, take a position, and write an argumentative essay — the same task they'll face on test day. It's great practice for juniors and seniors, and a solid argument assignment for anyone."
+      "The ACT Writing Section, start to finish. Students read an issue and three perspectives on it, take a position, and write an argumentative essay, the same task they'll face on test day. It's great practice for juniors and seniors, and a solid argument assignment for anyone."
     ),
   ],
   sections: [
@@ -685,7 +690,7 @@ const ACT_WRITING: LandingPage = {
       heading: 'How to Teach It',
       blocks: [
         p(
-          'Teach the steps below in order the first time through. Once students know the moves, assign it as timed practice.'
+          'Teach the steps below in order the first time through. Once students know the moves, assign it as timed practice: 40 minutes, the time they get on test day.'
         ),
         { type: 'steps', lead: '**Teach these steps in order.**' },
       ],
@@ -695,19 +700,22 @@ const ACT_WRITING: LandingPage = {
       heading: 'How it works',
       blocks: [
         p(
-          'Click **New** above and add your prompt: an issue and three perspectives, just like the real test.'
+          'Click **New** above and add your own prompt (an issue and three perspectives, just like the real test), or pick one from the library below.'
         ),
         p(
           `**Tutor on or off?** With the tutor on, students get feedback as they plan and write: questions that sharpen their position and push them to take on the other side. ${TUTOR_NEVER_WRITES} Turn it off for a true test-day run.`
         ),
         p(
-          '**Grading uses the ACT rubric.** Students get a 1–6 score in each of the four ACT domains, just like the real test. You review it before releasing grades.'
+          '**Grading uses the ACT rubric.** Students get a 1–6 score in each of the four ACT domains and an overall Writing score from 2–12, just like the real test. You review it before releasing grades.'
         ),
       ],
     },
   ],
-  libraryNote: null,
-  library: null,
+  // Original prompts in the ACT format; ACT's own sample is linked in the
+  // library rather than copied (Brian, Dec 10).
+  libraryNote:
+    'Every prompt here is written in the ACT format: an issue, three perspectives, and the essay task. Click **Use prompt** to open one in the Assignment Builder and edit it however you like.',
+  library: 'act',
 };
 
 const WELCOME_TO_YAWP: LandingPage = {

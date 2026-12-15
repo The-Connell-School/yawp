@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  ACT_WRITING_DEFAULT_POINT_VALUE,
   CLASS_STARTER_DEFAULT_POINT_VALUE,
   DAILY_PAGES_DEFAULT_POINT_VALUE,
   defaultPointValueForNewAssignment,
@@ -38,6 +39,11 @@ describe('defaultPointValueForNewAssignment', () => {
         rubricName: 'daily-pages-engagement',
       })
     ).toBe(20);
+  });
+
+  test('ACT Writing defaults to 12 points, the top of the ACT Writing score', () => {
+    expect(ACT_WRITING_DEFAULT_POINT_VALUE).toBe(12);
+    expect(defaultPointValueForNewAssignment({ kind: 'act_writing' })).toBe(12);
   });
 
   test('other assignment types keep the legacy 100-point default', () => {

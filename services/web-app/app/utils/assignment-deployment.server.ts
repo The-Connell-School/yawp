@@ -17,6 +17,38 @@ import { formatClassLabel } from '~/utils/class-display';
 
 export class AssignmentHasCollaborativeWorkError extends Error {}
 
+/**
+ * Soft-deletes the teacher's own "Try it" documents before the deployment
+ * (or assignment) they point at is deleted. Those links are ON DELETE SET
+ * NULL, and a live try-it document must keep them
+ * (Document_artifact_ownership_check), so without this a teacher who had
+ * tried their own assignment could not delete it. They are soft-deleted, not
+ * removed, because a submitted one keeps immutable SubmissionActivity rows.
+ */
+export async function retireTeacherPreviewDocumentsInTransaction(
+  tx: Prisma.TransactionClient,
+  params: { classAssignmentIds?: readonly string[]; assignmentId?: string }
+) {
+  const links: Prisma.DocumentWhereInput[] = [];
+  if (params.classAssignmentIds?.length) {
+    links.push({
+      teacherPreviewClassAssignmentId: { in: [...params.classAssignmentIds] },
+    });
+  }
+  if (params.assignmentId) links.push({ assignmentId: params.assignmentId });
+  if (links.length === 0) return 0;
+
+  const result = await tx.document.updateMany({
+    where: {
+      artifactKind: 'TEACHER_ASSIGNMENT_PREVIEW',
+      deletedAt: null,
+      OR: links,
+    },
+    data: { deletedAt: new Date() },
+  });
+  return result.count;
+}
+
 export async function createAssignmentDeployedToClasses(params: {
   data: Omit<
     Prisma.AssignmentUncheckedCreateInput,
@@ -81,6 +113,15 @@ export async function createAssignmentDeployedToClasses(params: {
         classIds: result.classIds,
         assignmentId: result.assignment.id,
       });
+      // Brian Teacher's demo class (demo/dev only): the auto students start
+      // writing in the background; the teacher is not kept waiting.
+      const { applyDemoClassForNewClassAssignments } = await import(
+        '~/dev-panel/demo-class/demo-class.server'
+      );
+      await applyDemoClassForNewClassAssignments({
+        classIds: result.classIds,
+        assignmentId: result.assignment.id,
+      }).catch(() => {});
     }
     return result.assignment;
   });
@@ -156,11 +197,17 @@ export async function deleteClassAssignmentDeployment(params: {
       );
     }
 
+    await retireTeacherPreviewDocumentsInTransaction(tx, {
+      classAssignmentIds: [deployment.id],
+    });
     await tx.classAssignment.delete({ where: { id: deployment.id } });
     const remaining = await tx.classAssignment.count({
       where: { assignmentId: params.assignmentId },
     });
     if (remaining === 0) {
+      await retireTeacherPreviewDocumentsInTransaction(tx, {
+        assignmentId: params.assignmentId,
+      });
       await tx.assignment.delete({ where: { id: params.assignmentId } });
     }
 
@@ -307,6 +354,9 @@ export async function changeAssignmentClasses(params: {
       }
     }
     if (removing.length > 0) {
+      await retireTeacherPreviewDocumentsInTransaction(tx, {
+        classAssignmentIds: removing.map((row) => row.id),
+      });
       await tx.classAssignment.deleteMany({
         where: { id: { in: removing.map((row) => row.id) } },
       });

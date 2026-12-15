@@ -375,13 +375,14 @@ describe('parseRubricDisplaySource', () => {
       'daily-pages-engagement-default',
       'daily-pages-short-form-default',
       'class-starter-default',
+      'act-writing-default',
     ]) {
       expect(parseRubricDisplaySource(source)).toBe(source as never);
     }
   });
 
   test('drops anything else, including a source it cannot recognize', () => {
-    expect(parseRubricDisplaySource('act-writing-default')).toBeUndefined();
+    expect(parseRubricDisplaySource('not-a-rubric-source')).toBeUndefined();
     expect(parseRubricDisplaySource(null)).toBeUndefined();
     expect(parseRubricDisplaySource(undefined)).toBeUndefined();
     expect(parseRubricDisplaySource(7)).toBeUndefined();

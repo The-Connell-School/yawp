@@ -248,7 +248,7 @@
     "createdAt": "2026-05-28T12:54:39.603Z",
     "updatedAt": "2026-05-28T12:54:39.603Z",
     "title": "ACT Writing Section ",
-    "kind": null,
+    "kind": "act_writing",
     "description": "Practice the ACT Writing Section and get real feedback on how to improve. ",
     "position": 7,
     "systemKey": null,

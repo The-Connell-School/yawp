@@ -1,3 +1,4 @@
+import { effectiveActWritingKind } from '~/domain/assignment-types/act-writing-assignment-type';
 import { prisma } from '~/utils/db.server';
 import {
   gradingAssistantRubricInstructions,
@@ -414,7 +415,10 @@ export function buildResolvedAssignmentTypeGradingConfig({
   const parsedConfig = parseAssignmentTypeRubricConfig({
     assignmentTypeKind: usesProductionThesis
       ? null
-      : (row?.kind ?? assignmentTypeKind),
+      : effectiveActWritingKind(
+          row?.kind ?? assignmentTypeKind,
+          row?.title ?? assignmentTypeTitle
+        ),
     scoringScaleJson: usesProductionThesis ? null : row?.scoringScaleJson,
     rubricJson: usesProductionThesis ? null : row?.rubricJson,
     gradingPromptConfigJson: usesProductionThesis

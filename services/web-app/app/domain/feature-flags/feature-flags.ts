@@ -257,7 +257,8 @@ export const EXIT_TICKET_CLASS_SUMMARY_FLAG = 'exit-ticket-class-summary' as con
  * My Assignments and a class's Assignments tab list assignments in sections,
  * one per assignment type (every exit ticket together, every Daily Pages
  * together), with the same collapsible headings the Documents page uses when
- * it is grouped. Off: the single flat table, as before.
+ * it is grouped. Off: the single flat table, as before. Default off on
+ * production; demo and PR previews default on.
  */
 export const ASSIGNMENTS_GROUPED_BY_TYPE_FLAG = 'assignments-grouped-by-type' as const;
 
@@ -272,9 +273,19 @@ export const EXIT_TICKET_GRADING_V2_FLAG = 'exit-ticket-grading-v2' as const;
 /**
  * Student document editor v2 (glass chrome, margin comments, tutor header).
  * Global only: off or everyone — no per-school targeting. Default off on
- * production; demo and PR previews default on for QA.
+ * production and demo (demo follows the Feature Flags switch); PR previews
+ * default on for QA.
  */
 export const DOCUMENT_EDITOR_V2_FLAG = 'document-editor-v2' as const;
+
+/**
+ * Brian (Dec 11): school (paid) teachers get the Yawp! celebration (confetti,
+ * the logo, Brian's "Yaaawp!") every time they create an assignment, the way
+ * free-tier teachers already do. Off, everyone, or a list of schools. Free-tier
+ * teachers get it either way. Default off on production; on by default on demo
+ * and PR previews.
+ */
+export const YAWP_ON_ASSIGNMENT_CREATE_FLAG = 'yawp-on-assignment-create' as const;
 
 /**
  * Legacy Internal API / Setting names aliased to {@link FREE_TIER_FLAG}. Runtime
@@ -479,7 +490,7 @@ export const FEATURE_FLAGS = {
   [ASSIGNMENTS_GROUPED_BY_TYPE_FLAG]: {
     label: 'Assignments grouped by type',
     description:
-      'My Assignments and each class’s Assignments tab show one collapsible section per assignment type (Exit Ticket, Short Response, The Thesis-Driven Essay…), with the same headings and counts as the grouped Documents page. Search, sort and delete work inside the sections. Off: one flat, paginated table. No data changes either way.',
+      'My Assignments and each class’s Assignments tab show one collapsible section per assignment type (Exit Ticket, Short Response, The Thesis-Driven Essay…), with the same headings and counts as the grouped Documents page. Search, sort and delete work inside the sections. Off: one flat, paginated table. No data changes either way. Off on production by default; demo and PR previews default on.',
   },
   [EXIT_TICKET_GRADING_V2_FLAG]: {
     label: 'Exit ticket grading v2',
@@ -489,7 +500,12 @@ export const FEATURE_FLAGS = {
   [DOCUMENT_EDITOR_V2_FLAG]: {
     label: 'Document editor v2',
     description:
-      'Shows the redesigned student document editor (glass chrome, margin comments, tutor step header). Global only: off or everyone — no school targeting. Off on production by default; demo and PR previews default on. Staff can force v2 on production with ?editor=v2 when signed in as a platform admin.',
+      'Shows the redesigned student document editor (glass chrome, margin comments, tutor step header). Global only: off or everyone — no school targeting. Off on production and demo by default (this switch controls demo); PR previews default on. Staff can force v2 on production with ?editor=v2 when signed in as a platform admin.',
+  },
+  [YAWP_ON_ASSIGNMENT_CREATE_FLAG]: {
+    label: 'Yawp! celebration on assignment create (school teachers)',
+    description:
+      "School teachers see the Yawp! celebration (confetti, the logo, and Brian's \"Yaaawp!\") every time they create an assignment, from the new assignment page, an assignment type page, or a class. Free-tier teachers always get it. Off: school teachers create assignments without it. No data changes either way. Off on production by default; demo and PR previews default on.",
   },
 } as const satisfies Record<string, { label: string; description: string }>;
 

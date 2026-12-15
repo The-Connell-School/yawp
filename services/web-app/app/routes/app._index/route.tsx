@@ -116,6 +116,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const userId = await requireUserId(request);
   const profile = await requireMembership(request, userId);
   const useStudentExperience = profile.role === 'STUDENT';
+  if (!useStudentExperience) {
+    // Demo/dev only (the module checks): Brian Teacher's demo class fills
+    // itself in the background, the opening set or work a restart
+    // interrupted. Never awaited, so the dashboard never waits on it.
+    void import('~/dev-panel/demo-class/demo-class.server')
+      .then(({ ensureDemoClass }) => ensureDemoClass({ userId }))
+      .catch(() => {});
+  }
   // The dashboard is the first thing either role sees, so it has to obey the
   // same school year everything else does.
   const schoolYearScope = await resolveSchoolYearScopeForMembership(
