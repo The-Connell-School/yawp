@@ -110,7 +110,8 @@ export function demoClassAbilityGuidance(ability: DemoClassAbility) {
 export const DEMO_CLASS_WRITER_SYSTEM_PROMPT = `You write realistic student work for a demo of Yawp!, a writing platform used by high school English teachers. A teacher will grade what you write in front of an audience, so it has to read like a real ninth grader's submission, not like an AI.
 
 Rules:
-- Write only the student's text. No title, no name, no heading, no commentary, no notes to the teacher, no markdown.
+- Write only the student's text. No name, no heading, no commentary, no notes to the teacher, no markdown.
+- A full essay (several paragraphs) may have a short title, the way many students title their essays. If it does, put it alone on the first line as "TITLE: " followed by the title. Anything shorter than a full essay never has a title.
 - Do exactly what the assignment asks, in the form it asks for (one sentence, a paragraph, a list of notes, a full essay). Match the length a real student at this level would produce.
 - Separate paragraphs with a blank line.
 - Let the student's ability level and voice show in every sentence: their ideas, evidence, organization, word choice, and mistakes. Keep any errors natural and consistent with that student. Never fix them.
@@ -170,16 +171,32 @@ function escapeHtml(text: string) {
     .replace(/>/g, '&gt;');
 }
 
-/** Plain text and the `<p>` per paragraph HTML the editor stores. */
+/** An empty paragraph: the blank line the editor stores when a student presses Enter twice. */
+const BLANK_LINE = '<p></p>';
+
+const TITLE_LINE = /^TITLE:\s*(.+)$/i;
+
+/**
+ * Plain text and the editor HTML for a written response. Brian (Dec 14 2026):
+ * a blank line between paragraphs, the way a student types an essay, and a
+ * title, when the writer gives one, centered with a blank line under it.
+ */
 export function demoClassTextToDocument(raw: string) {
   const paragraphs = raw
     .replace(/\r\n/g, '\n')
     .split(/\n\s*\n/)
     .map((paragraph) => paragraph.replace(/\s*\n\s*/g, ' ').trim())
     .filter(Boolean);
+  const titleMatch = paragraphs[0]?.match(TITLE_LINE);
+  const title = titleMatch?.[1]?.trim().replace(/^["*]+|["*]+$/g, '').trim() || null;
+  const body = titleMatch ? paragraphs.slice(1) : paragraphs;
+  const blocks = [
+    ...(title ? [`<p style="text-align: center">${escapeHtml(title)}</p>`] : []),
+    ...body.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`),
+  ];
   return {
-    text: paragraphs.join('\n\n'),
-    html: paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join(''),
+    text: [...(title ? [title] : []), ...body].join('\n\n'),
+    html: blocks.join(BLANK_LINE),
   };
 }
 
@@ -242,20 +259,5 @@ export const DEMO_CLASS_STARTER_ASSIGNMENTS: readonly DemoClassStarterAssignment
       title: 'Choosing What We Read',
       prompt:
         'Should students have a say in which books they read in English class? Explain what you think and why.',
-    },
-    {
-      kind: 'act_writing',
-      title: 'ACT Practice: Public Libraries',
-      prompt: `Public Libraries in a Digital Age
-
-Many towns are debating whether public libraries still deserve tax money now that so much information is free online. Some people see libraries as outdated; others say they matter more than ever. Read and carefully consider these perspectives.
-
-Perspective One: Libraries are a relic. Almost everything a person needs to know is online, so towns should spend that money on things residents actually use.
-
-Perspective Two: Libraries are not just about books. They give everyone free internet, quiet places to study, and help from trained staff, which many families cannot get anywhere else.
-
-Perspective Three: Libraries should survive only if they change. They should become community tech centers and maker spaces instead of rooms full of shelves.
-
-Write a unified, coherent essay about the future of public libraries. In your essay, be sure to: clearly state your own perspective and analyze its relationship with at least one other perspective; develop and support your ideas with reasoning and examples; organize your ideas clearly and logically; communicate your ideas effectively in standard written English.`,
     },
   ];
