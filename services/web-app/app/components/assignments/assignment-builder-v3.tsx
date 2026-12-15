@@ -1,3 +1,4 @@
+import { assignmentTypeUsesStandardGrading } from '~/domain/grading/standard-grading';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CALENDAR_DATE_MAX,
@@ -966,6 +967,7 @@ export function AssignmentBuilderV3({
                   setPointValue(v);
                   markDirty();
                 }}
+                standardGrading={assignmentTypeUsesStandardGrading(selectedType)}
                 strictness={strictness}
                 onStrictness={(v) => {
                   setStrictness(v);
@@ -1117,6 +1119,7 @@ function SnapshotAdvancedGrading({
   onPointValue,
   strictness,
   onStrictness,
+  standardGrading = false,
 }: {
   submitForGrade: boolean;
   onSubmitForGrade: (value: boolean) => void;
@@ -1124,6 +1127,8 @@ function SnapshotAdvancedGrading({
   onPointValue: (value: string) => void;
   strictness: GradingAssistantStrictnessLevel;
   onStrictness: (value: GradingAssistantStrictnessLevel) => void;
+  /** ACT grades at one standard level; there is no level to pick. */
+  standardGrading?: boolean;
 }) {
   return (
     <>
@@ -1152,6 +1157,14 @@ function SnapshotAdvancedGrading({
               </span>
             </div>
           </div>
+          {standardGrading ? (
+            <div>
+              <span className="abv3-field-label">Grading Assistant</span>
+              <p className="abv3-helper" data-testid="standard-grading-note">
+                Scores on the official test scale, the same for every class.
+              </p>
+            </div>
+          ) : (
           <div>
             <span className="abv3-field-label">Grading Assistant</span>
             <p className="abv3-helper">Set the level based on your students.</p>
@@ -1174,6 +1187,7 @@ function SnapshotAdvancedGrading({
             </div>
             <p className="abv3-helper">{strictnessHelper(strictness)}</p>
           </div>
+          )}
         </>
       ) : null}
     </>

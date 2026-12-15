@@ -1,3 +1,4 @@
+import { assignmentTypeUsesStandardGrading } from '~/domain/grading/standard-grading';
 import {
   staffTeacherNoteLoaderField,
   teacherNotesEnabled,
@@ -225,7 +226,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
           title: true,
           assignmentTypeId: true,
           assignmentType: {
-            select: { systemKey: true, kind: true },
+            select: { systemKey: true, kind: true, title: true },
           },
           assignment: {
             select: {
@@ -640,6 +641,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
         gradingConfig?.outputSchemaSnapshot
       ),
     }),
+    // ACT grades at one standard level (Dec 10, 2026).
+    standardGrading: assignmentTypeUsesStandardGrading(
+      submission.document.assignmentType
+    ),
     isOwner,
     isTeacher: isTeacherViewer,
     isTeacherPreviewSelfGrading,
@@ -1584,6 +1589,7 @@ function SubmissionDetail({
               teacherNotesUi={teacherNotesUi}
               existingGrade={teacherExistingGrade}
               pointValue={submission.document.assignment?.pointValue}
+              standardGrading={loaderData.standardGrading === true}
               grammarIssues={grammarIssues}
               hiddenGrammarIssueIds={hiddenGrammarIssueIds}
               onToggleGrammarIssue={toggleGrammarIssueVisibility}
