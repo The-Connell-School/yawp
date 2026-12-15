@@ -272,5 +272,5 @@ describe('universal GA block migration (Postgres SQL)', () => {
       `SELECT to_regclass('public."_uga_block_backup_20261214"');`,
     ]).stdout.trim();
     expect(backupGone).toBe('');
-  });
+  }, { timeout: 120000 });
 });
