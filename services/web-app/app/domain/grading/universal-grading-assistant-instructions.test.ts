@@ -21,15 +21,9 @@ describe('scoped Grading Assistant instructions', () => {
       expect(countOccurrences(instructions, UNIVERSAL_READING_LEVEL_SECTION)).toBe(1);
 
       const expectedLine = EXPECTED_READING_LEVEL_LINE_BY_KIND[kind];
-      if (expectedLine) {
-        expect(instructions).toContain(expectedLine);
-        expect(countOccurrences(instructions, expectedLine)).toBe(1);
-      } else {
-        expect(kind).toBe('act_writing');
-        expect(instructions).not.toMatch(
-          /Start at about an? [\w\s-]+ grade reading level/
-        );
-      }
+      expect(expectedLine).toBeDefined();
+      expect(instructions).toContain(expectedLine!);
+      expect(countOccurrences(instructions, expectedLine!)).toBe(1);
     }
   );
 });

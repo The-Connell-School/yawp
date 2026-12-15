@@ -46,7 +46,7 @@ const SCOPED_RUBRIC_NAMES: { name: string; readingLevel: string | null }[] = [
   { name: 'class-starter-engagement', readingLevel: '9th' },
   { name: 'short-response', readingLevel: '9th' },
   { name: 'c-e-r', readingLevel: '6th to 7th' },
-  { name: 'gals-claims', readingLevel: '6th to 7th' },
+  { name: 'gals-claims', readingLevel: '3rd to 5th' },
 ];
 
 const SCOPED_ASSIGNMENT_KINDS: { kind: string; readingLevel: string | null }[] =
@@ -58,8 +58,8 @@ const SCOPED_ASSIGNMENT_KINDS: { kind: string; readingLevel: string | null }[] =
     { kind: 'thesis_driven_essay', readingLevel: '10th' },
     { kind: 'prewriting', readingLevel: '10th' },
     { kind: 'thesis_statement', readingLevel: '10th' },
-    { kind: 'act_writing', readingLevel: null },
-    { kind: 'gals_claims', readingLevel: '6th to 7th' },
+    { kind: 'act_writing', readingLevel: '10th' },
+    { kind: 'gals_claims', readingLevel: '3rd to 5th' },
   ];
 
 function dq(tag: string, body: string): string {

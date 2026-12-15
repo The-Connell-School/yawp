@@ -27,8 +27,8 @@ describe('universal GA migration transforms', () => {
       rubricName: 'gals-claims',
     });
     expect(migrated).not.toContain(GALS_LEGACY_EMBEDDED_READING_LINES[0]);
-    expect(migrated).toContain(typeReadingLevelLine('6th to 7th'));
-    expect(countOccurrences(migrated, typeReadingLevelLine('6th to 7th'))).toBe(
+    expect(migrated).toContain(typeReadingLevelLine('3rd to 5th'));
+    expect(countOccurrences(migrated, typeReadingLevelLine('3rd to 5th'))).toBe(
       1
     );
     const rolledBack = rollbackMigrationFixture(migrated, {
