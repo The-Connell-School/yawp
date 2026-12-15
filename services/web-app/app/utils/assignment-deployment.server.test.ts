@@ -13,7 +13,7 @@ const tx = {
     deleteMany: mock(),
   },
   class: { findMany: mock() },
-  document: { findFirst: mock() },
+  document: { findFirst: mock(), updateMany: mock().mockResolvedValue({ count: 0 }) },
   $queryRaw: mock().mockResolvedValue([{ id: 'locked' }]),
 };
 
@@ -218,6 +218,35 @@ describe('changeAssignmentClasses', () => {
     expect(tx.classAssignment.deleteMany).toHaveBeenCalledWith({
       where: { id: { in: ['ca-p3'] } },
     });
+  });
+
+  test("soft-deletes the teacher's Try it documents on a class it takes off", async () => {
+    tx.document.updateMany.mockClear();
+    tx.assignment.findUnique.mockResolvedValue({ id: 'a-1', collaborationEnabled: false });
+    tx.classAssignment.findMany.mockResolvedValue([
+      period3,
+      { id: 'ca-p6', classId: 'p6', class: { grade: '11', period: '6', title: 'Theology III' } },
+    ]);
+    tx.document.findFirst.mockResolvedValue(null);
+
+    await changeAssignmentClasses({
+      assignmentId: 'a-1',
+      teacherMembershipId: 'teacher-1',
+      requestedClassIds: ['p6'],
+      deployment: {},
+    });
+
+    expect(tx.document.updateMany).toHaveBeenCalledWith({
+      where: {
+        artifactKind: 'TEACHER_ASSIGNMENT_PREVIEW',
+        deletedAt: null,
+        OR: [{ teacherPreviewClassAssignmentId: { in: ['ca-p3'] } }],
+      },
+      data: { deletedAt: expect.any(Date) },
+    });
+    const retireOrder = tx.document.updateMany.mock.invocationCallOrder.at(-1)!;
+    const deleteOrder = tx.classAssignment.deleteMany.mock.invocationCallOrder.at(-1)!;
+    expect(retireOrder).toBeLessThan(deleteOrder);
   });
 
   test('keeps a class whose students already started, and says why', async () => {
