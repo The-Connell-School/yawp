@@ -738,6 +738,95 @@ const TOURS: Record<TourId, PageTour> = {
   },
 };
 
+/**
+ * School teachers' versions of the tours whose free copy talks about a free
+ * classroom, its one class, or its limits. Every other tour is shared.
+ */
+const SCHOOL_TEACHER_TOURS: Partial<Record<TourId, PageTour>> = {
+  dashboard: {
+    ...TOURS.dashboard,
+    welcome: {
+      ...TOURS.dashboard.welcome,
+      body: 'Here is a quick look at your dashboard: your classes, your assignments, and your grading.',
+    },
+    steps: TOURS.dashboard.steps.map((step) =>
+      step.target === 'dashboard-classes'
+        ? {
+            ...step,
+            title: 'Your classes',
+            body: 'Each card is one of your classes. Open one to see its students, documents, and assignments.',
+          }
+        : step
+    ),
+  },
+  'my-classes': {
+    id: 'my-classes',
+    welcome: {
+      title: 'Welcome to My Classes',
+      body: 'Every class you teach lives here.',
+      icon: 'classes',
+    },
+    steps: [
+      {
+        target: 'my-classes-grid',
+        title: 'Your classes',
+        body: 'Open a class to add students, see their documents, and track assignments.',
+      },
+      {
+        target: 'my-classes-create',
+        title: 'Add a class',
+        body: 'Click Create Class to set up another class. Each one gets its own roster and class code.',
+      },
+    ],
+  },
+  class: {
+    ...TOURS.class,
+    steps: [
+      {
+        target: 'class-code',
+        title: 'Class code',
+        body: 'Students use this code to join your class. Click it to show it full screen for the whole room.',
+      },
+      ...TOURS.class.steps.filter((step) => step.target !== 'class-join-link'),
+    ],
+  },
+  'my-assignments': {
+    ...TOURS['my-assignments'],
+    welcome: {
+      ...TOURS['my-assignments'].welcome,
+      body: 'Every assignment you have given, across all your classes, in one list.',
+    },
+    steps: TOURS['my-assignments'].steps.map((step) =>
+      step.target === 'my-assignments-new'
+        ? {
+            ...step,
+            body: 'Start a new assignment from Actions. Choose an assignment type and set it up for your classes.',
+          }
+        : step
+    ),
+  },
+  'lesson-planner': {
+    ...TOURS['lesson-planner'],
+    steps: TOURS['lesson-planner'].steps.map((step) =>
+      step.target === 'planner-rail'
+        ? { ...step, body: 'Every lesson you plan is saved here, so you can come back to it, edit it, or teach it again.' }
+        : step
+    ),
+  },
+  organization: {
+    ...TOURS.organization,
+    welcome: {
+      ...TOURS.organization.welcome,
+      body: "Your school's Yawp! account: its classes, schools, teachers, and students.",
+    },
+    steps: TOURS.organization.steps.map((step) =>
+      step.target === 'organization-tabs'
+        ? { ...step, body: 'Switch tabs to see everyone and everything in your account.' }
+        : step
+    ),
+  },
+};
+
 /** Assignment type kinds with a tour of their page, and which tour. */
 const ASSIGNMENT_TYPE_TOURS: Record<string, TourId> = {
   class_starter: 'type-class-starter',
@@ -784,7 +873,12 @@ export function isTourStatus(value: unknown): value is TourStatus {
  * assignment type page names its kind there. `waitingForApproval` is true
  * while the teacher's administrator has not yet approved their classroom.
  */
-export type TourAudience = 'teacher' | 'student';
+/**
+ * Who the tour is for. `school-teacher` is a teacher at a paid school: the
+ * same tours as a free classroom teacher, with copy that says nothing about a
+ * free classroom or its limits.
+ */
+export type TourAudience = 'teacher' | 'school-teacher' | 'student';
 
 export function tourForPage(
   pathname: string,
@@ -806,11 +900,22 @@ export function tourForPage(
     if (/^\/app\/documents\/[^/]+$/.test(path)) return TOURS['student-document'];
     return null;
   }
+  if (audience === 'school-teacher') {
+    const tour = teacherTourForPage(path, variant);
+    return tour ? (SCHOOL_TEACHER_TOURS[tour.id] ?? tour) : null;
+  }
   if (waitingForApproval) {
     return path === '/app' || path === '/app/free-tier/preview'
       ? TOURS['waiting-preview']
       : null;
   }
+  return teacherTourForPage(path, variant);
+}
+
+function teacherTourForPage(
+  path: string,
+  variant: string | null | undefined
+): PageTour | null {
   if (/^\/app\/assignment-types\/[^/]+$/.test(path)) {
     const id = variant ? ASSIGNMENT_TYPE_TOURS[variant] : undefined;
     return id ? TOURS[id] : null;
@@ -849,23 +954,37 @@ export function tourForPathname(pathname: string): PageTour | null {
 export const AUTO_WELCOME_SUPPRESSED_TOUR_ID: TourId = 'auto-welcome-suppressed';
 
 /**
- * Tours are for teachers and students in a free classroom, and only while the
- * free tier is switched on. Students get their own pages, not the teacher tour.
+ * Tours are for teachers and students in a free classroom, while the free
+ * tier is switched on. Students get their own pages, not the teacher tour.
+ * Teachers at paid schools get them too once the school teacher tours flag
+ * is on for their school (Brian, Dec 9); their students and admins do not.
  */
 export function guidedToursAvailable({
   freeTierEnabled,
+  schoolTeacherToursEnabled = false,
   role,
   plan,
 }: {
   freeTierEnabled: boolean;
+  schoolTeacherToursEnabled?: boolean;
   role: string | null | undefined;
   plan: string | null | undefined;
 }) {
-  return (
-    freeTierEnabled &&
-    plan === 'FREE_CLASSROOM' &&
-    (role === 'TEACHER' || role === 'STUDENT')
-  );
+  if (plan === 'FREE_CLASSROOM') {
+    return freeTierEnabled && (role === 'TEACHER' || role === 'STUDENT');
+  }
+  return schoolTeacherToursEnabled && role === 'TEACHER';
+}
+
+/** A teacher at a paid school, not in a free classroom. */
+export function isSchoolTeacher({
+  role,
+  plan,
+}: {
+  role: string | null | undefined;
+  plan: string | null | undefined;
+}) {
+  return role === 'TEACHER' && plan !== 'FREE_CLASSROOM';
 }
 
 /** The status to store when a teacher leaves a tour; null stores nothing. */

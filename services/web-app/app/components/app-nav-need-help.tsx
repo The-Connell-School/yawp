@@ -124,7 +124,7 @@ export function AppNavNeedHelp({
 }: {
   navExpanded: boolean;
   isStudent?: boolean;
-  /** Free classroom teachers: adds "Welcome message from Brian Connell". */
+  /** Teachers with the welcome video: adds "Welcome message from Brian Connell". */
   onOpenWelcomeVideo?: () => void;
 }) {
   const [open, setOpen] = useState(false);

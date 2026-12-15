@@ -404,3 +404,115 @@ describe('Reporter tour', () => {
     }
   });
 });
+
+describe('school teachers (main site)', () => {
+  const school = { audience: 'school-teacher' as const };
+
+  test('get the same page tours as free classroom teachers', () => {
+    for (const path of [
+      '/app',
+      '/app/my-classes',
+      '/app/my-classes/cls_1',
+      '/app/assignments',
+      '/app/assignments/a1',
+      '/app/documents',
+      '/app/documents/doc_1',
+      '/app/writing-lessons',
+      '/app/teacher-trainings',
+      '/app/lesson-planner',
+      '/app/reporter',
+      '/app/organization',
+      '/app/submissions/s1',
+    ]) {
+      expect(tourForPage(path, null, school)?.id).toBe(
+        tourForPage(path, null)?.id
+      );
+    }
+    expect(
+      tourForPage('/app/assignment-types/at_1', 'class_starter', school)?.id
+    ).toBe('type-class-starter');
+  });
+
+  test('never get the waiting-for-approval tour', () => {
+    expect(
+      tourForPage('/app', null, { ...school, waitingForApproval: true })?.id
+    ).toBe('dashboard');
+  });
+
+  test('never read about a free classroom or its limits', () => {
+    for (const path of [
+      '/app',
+      '/app/my-classes',
+      '/app/assignments',
+      '/app/lesson-planner',
+      '/app/organization',
+    ]) {
+      const tour = tourForPage(path, null, school)!;
+      const copy = [
+        tour.welcome.title,
+        tour.welcome.body,
+        ...tour.steps.flatMap((step) => [step.title, step.body]),
+      ].join(' ');
+      expect(copy).not.toMatch(/free classroom|one class|limited number/i);
+    }
+  });
+
+  test('the class page points at the class code, not the free join card', () => {
+    const tour = tourForPage('/app/my-classes/cls_1', null, school)!;
+    expect(tour.steps.map((step) => step.target)).toContain('class-code');
+    expect(tour.steps.map((step) => step.target)).not.toContain('class-join-link');
+  });
+
+  test('free classroom copy is unchanged', () => {
+    expect(tourForPage('/app/my-classes', null)?.welcome.body).toContain(
+      'Your free classroom comes with one class'
+    );
+  });
+});
+
+describe('guidedToursAvailable for school teachers', () => {
+  test('school teachers need the school teacher tours flag, not the free tier', () => {
+    for (const plan of ['SCHOOL', 'CLASSROOM_LICENSE', 'FOUNDING_FACULTY', null]) {
+      expect(
+        guidedToursAvailable({
+          freeTierEnabled: false,
+          schoolTeacherToursEnabled: true,
+          role: 'TEACHER',
+          plan,
+        })
+      ).toBe(true);
+      expect(
+        guidedToursAvailable({
+          freeTierEnabled: true,
+          schoolTeacherToursEnabled: false,
+          role: 'TEACHER',
+          plan,
+        })
+      ).toBe(false);
+    }
+  });
+
+  test('school students and admins still get no tours', () => {
+    for (const role of ['STUDENT', 'ADMIN']) {
+      expect(
+        guidedToursAvailable({
+          freeTierEnabled: true,
+          schoolTeacherToursEnabled: true,
+          role,
+          plan: 'SCHOOL',
+        })
+      ).toBe(false);
+    }
+  });
+
+  test('the school flag does not change free classrooms', () => {
+    expect(
+      guidedToursAvailable({
+        freeTierEnabled: false,
+        schoolTeacherToursEnabled: true,
+        role: 'TEACHER',
+        plan: 'FREE_CLASSROOM',
+      })
+    ).toBe(false);
+  });
+});
