@@ -23,6 +23,7 @@
  */
 import type { PrismaClient } from '../generated/prisma';
 import { createPassword } from './utils';
+import { applyDemoTileArt } from './demo-tile-art';
 import {
   assertLocalSeedTarget,
   createPrismaClient,
@@ -224,6 +225,7 @@ export async function seedDemoClass(prisma: PrismaClient) {
     data: { schools: { connect: { id: school.id } } },
   });
   const fiveParagraphRubricApplied = await applyDemoFiveParagraphRubric(prisma);
+  const tileArtChanged = await applyDemoTileArt(prisma);
   const allowedTypeIds = await scopeDemoTeacherAssignmentTypes(
     prisma,
     teacher.membershipId
@@ -278,6 +280,7 @@ export async function seedDemoClass(prisma: PrismaClient) {
     assignmentTypes: allowedTypeIds.length,
     retiredOldClass,
     fiveParagraphRubricApplied,
+    tileArtChanged,
   };
 }
 

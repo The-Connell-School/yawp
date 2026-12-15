@@ -21,6 +21,7 @@ import {
   isDemoClassTeacherEmail,
 } from './demo-class-roster';
 import {
+  DEMO_CLASS_NEEDS_GRADING_COUNT,
   DEMO_CLASS_STARTER_ASSIGNMENTS,
   DEMO_CLASS_WRITER_SYSTEM_PROMPT,
   buildDemoClassWriterMessage,
@@ -33,7 +34,7 @@ import {
 
 /**
  * Brian Teacher's demo class: the fifteen auto students write real work for
- * every assignment, and the opening set comes back partly graded.
+ * every assignment; all but two come back graded and released.
  *
  * Runs only where the dev panel runs (demo, PR previews, local dev). Never in
  * production: every entry point checks `isDevPanelRuntimeEnabled` first, and
@@ -182,6 +183,7 @@ export const demoClassDefaultDeps: DemoClassDeps = {
 
 const inFlight = new Set<string>();
 let starterSetRunning = false;
+let repairRunning = false;
 
 async function mapWithConcurrency<T>(
   items: T[],
@@ -292,7 +294,14 @@ async function writeOneStudent(params: {
     !existing.text?.trim() &&
     existing.submissions.length === 0 &&
     Date.now() - existing.createdAt.getTime() > STALE_PLACEHOLDER_MS;
-  if (existing && !stalePlaceholder) return null;
+  // A draft left from before every auto student submitted (Dec 15 2026) is
+  // finished and submitted now.
+  const leftoverDraft =
+    existing &&
+    Boolean(existing.text?.trim()) &&
+    existing.submissions.length === 0 &&
+    params.state !== 'in_progress';
+  if (existing && !stalePlaceholder && !leftoverDraft) return null;
 
   const title = context.assignment.title || 'Untitled';
   // The placeholder goes in first, so the class page shows the student as
@@ -355,10 +364,97 @@ async function writeOneStudent(params: {
   return { submissionId: submission.id };
 }
 
+async function loadAutoSubmissions(classAssignmentId: string) {
+  const documents = await prisma.document.findMany({
+    where: {
+      classAssignmentId,
+      deletedAt: null,
+      archivedAt: null,
+      membership: { user: { email: { in: AUTO_EMAILS } } },
+    },
+    select: {
+      membership: { select: { user: { select: { email: true } } } },
+      submissions: {
+        orderBy: { submittedAt: 'desc' },
+        take: 1,
+        select: { id: true, gradedAt: true, releasedAt: true },
+      },
+    },
+  });
+  return documents.flatMap((document) => {
+    const submission = document.submissions[0];
+    if (!submission) return [];
+    return [{ email: document.membership?.user?.email ?? '', ...submission }];
+  });
+}
+
+/**
+ * Leaves two auto submissions in Needs Grading (the planned pair when they are
+ * still ungraded) and grades and releases the rest with the real Grading
+ * Assistant. Graded work that was never released is released. Only the auto
+ * students' work is read; the editable students are never touched.
+ */
+async function settleDemoClassGrading(params: {
+  context: FillContext;
+  states: Map<string, DemoClassStudentState>;
+  deps: DemoClassDeps;
+}) {
+  const { context, states, deps } = params;
+  const submissions = await loadAutoSubmissions(context.id);
+  for (const submission of submissions) {
+    if (submission.gradedAt && !submission.releasedAt) {
+      await prisma.submission.update({
+        where: { id: submission.id },
+        data: { releasedAt: submission.gradedAt },
+      });
+    }
+  }
+  const ungraded = submissions
+    .filter((submission) => !submission.gradedAt)
+    .sort(
+      (a, b) =>
+        Number(states.get(b.email) === 'submitted') -
+        Number(states.get(a.email) === 'submitted')
+    );
+  const toGrade = ungraded.slice(DEMO_CLASS_NEEDS_GRADING_COUNT);
+  const teacher = context.class.teachers[0];
+  if (!teacher || toGrade.length === 0) return 0;
+
+  let graded = 0;
+  for (const [position, entry] of toGrade.entries()) {
+    if (position > 0) await deps.sleep(GRADE_SPACING_MS);
+    try {
+      const ok = await deps.grade({
+        teacherUserId: teacher.userId,
+        teacherMembershipId: teacher.id,
+        submissionId: entry.id,
+      });
+      if (!ok) {
+        deps.log(`grading assistant declined ${entry.id}`);
+        continue;
+      }
+      graded += 1;
+      const submission = await prisma.submission.findUnique({
+        where: { id: entry.id },
+        select: { gradedAt: true },
+      });
+      if (submission?.gradedAt) {
+        await prisma.submission.update({
+          where: { id: entry.id },
+          data: { releasedAt: submission.gradedAt },
+        });
+      }
+    } catch (error) {
+      deps.log(`could not grade ${entry.id}`, error);
+    }
+  }
+  return graded;
+}
+
 /**
  * Writes work for every auto student who has none yet on one class
- * assignment, then (starter mode) grades the planned share with the real
- * Grading Assistant. Safe to call twice: students with work are skipped.
+ * assignment, then grades and releases all but two of the auto submissions
+ * with the real Grading Assistant. Safe to call twice: students with work are skipped.
  */
 export async function fillDemoClassAssignment(
   params: { classAssignmentId: string; mode: DemoClassFillMode },
@@ -377,7 +473,6 @@ export async function fillDemoClassAssignment(
       seedKey: context.id,
     });
 
-    const toGrade: Array<{ submissionId: string; release: boolean }> = [];
     let written = 0;
     await mapWithConcurrency(context.class.students, WRITER_CONCURRENCY, async (membership) => {
       const email = membership.user?.email ?? '';
@@ -391,52 +486,13 @@ export async function fillDemoClassAssignment(
           state,
           deps,
         });
-        if (!result) return;
-        written += 1;
-        if (result.submissionId && (state === 'graded' || state === 'graded_released')) {
-          toGrade.push({
-            submissionId: result.submissionId,
-            release: state === 'graded_released',
-          });
-        }
+        if (result) written += 1;
       } catch (error) {
         deps.log(`could not write for ${email}`, error);
       }
     });
 
-    let graded = 0;
-    const teacher = context.class.teachers[0];
-    if (teacher && toGrade.length > 0) {
-      for (const [position, entry] of toGrade.entries()) {
-        if (position > 0) await deps.sleep(GRADE_SPACING_MS);
-        try {
-          const ok = await deps.grade({
-            teacherUserId: teacher.userId,
-            teacherMembershipId: teacher.id,
-            submissionId: entry.submissionId,
-          });
-          if (!ok) {
-            deps.log(`grading assistant declined ${entry.submissionId}`);
-            continue;
-          }
-          graded += 1;
-          if (entry.release) {
-            const submission = await prisma.submission.findUnique({
-              where: { id: entry.submissionId },
-              select: { gradedAt: true },
-            });
-            if (submission?.gradedAt) {
-              await prisma.submission.update({
-                where: { id: entry.submissionId },
-                data: { releasedAt: submission.gradedAt },
-              });
-            }
-          }
-        } catch (error) {
-          deps.log(`could not grade ${entry.submissionId}`, error);
-        }
-      }
-    }
+    const graded = await settleDemoClassGrading({ context, states, deps });
     return { written, graded };
   } finally {
     inFlight.delete(params.classAssignmentId);
@@ -570,9 +626,10 @@ async function createStarterAssignments(params: {
 
 /**
  * Called when Brian Teacher opens the dashboard. An empty class gets the
- * opening set (written, then partly graded); otherwise any auto student
- * missing work on any assignment gets it, which also recovers a fill that a
- * restart interrupted. Resolves when that work is done, so callers that must
+ * opening set; otherwise any assignment where an auto student is missing work,
+ * left a draft, or where more than two auto submissions wait for grading is
+ * filled and graded again, one assignment at a time. That also recovers a fill
+ * a restart interrupted. Resolves when that work is done, so callers that must
  * not wait (the dashboard loader) never await it; tests do.
  */
 export async function ensureDemoClass(
@@ -606,8 +663,8 @@ export async function ensureDemoClass(
     })();
   }
 
-  if (starterSetRunning) return;
-  const missing = await prisma.classAssignment.findMany({
+  if (starterSetRunning || repairRunning) return;
+  const classAssignments = await prisma.classAssignment.findMany({
     where: {
       classId: klass.id,
       class: {
@@ -618,30 +675,58 @@ export async function ensureDemoClass(
         },
       },
     },
+    orderBy: { createdAt: 'asc' },
     select: {
       id: true,
       documents: {
         where: { deletedAt: null, archivedAt: null, membership: { user: { email: { in: AUTO_EMAILS } } } },
-        select: { id: true, text: true, createdAt: true, submissions: { select: { id: true }, take: 1 } },
+        select: {
+          id: true,
+          text: true,
+          createdAt: true,
+          submissions: {
+            orderBy: { submittedAt: 'desc' },
+            take: 1,
+            select: { id: true, gradedAt: true, releasedAt: true },
+          },
+        },
       },
     },
   });
   const now = Date.now();
-  const repairs: Array<Promise<unknown>> = [];
-  for (const classAssignment of missing) {
-    const live = classAssignment.documents.filter(
+  const needsWork = classAssignments.filter((classAssignment) => {
+    const documents = classAssignment.documents;
+    const live = documents.filter(
       (document) =>
         document.text?.trim() ||
         document.submissions.length > 0 ||
         now - document.createdAt.getTime() <= STALE_PLACEHOLDER_MS
     );
-    if (live.length >= AUTO_EMAILS.length) continue;
-    repairs.push(
-      fillDemoClassAssignment(
-        { classAssignmentId: classAssignment.id, mode: 'live' },
-        deps
-      ).catch((error) => deps.log('repair fill failed', error))
+    if (live.length < AUTO_EMAILS.length) return true;
+    // A draft that was never submitted.
+    if (documents.some((document) => document.text?.trim() && document.submissions.length === 0)) {
+      return true;
+    }
+    const latest = documents.flatMap((document) => document.submissions.slice(0, 1));
+    if (latest.some((submission) => submission.gradedAt && !submission.releasedAt)) return true;
+    return (
+      latest.filter((submission) => !submission.gradedAt).length > DEMO_CLASS_NEEDS_GRADING_COUNT
     );
-  }
-  return Promise.all(repairs).then(() => undefined);
+  });
+  if (needsWork.length === 0) return;
+  // One at a time: grading is limited per teacher, so parallel repairs would
+  // only queue behind each other's rate limit.
+  repairRunning = true;
+  return (async () => {
+    try {
+      for (const classAssignment of needsWork) {
+        await fillDemoClassAssignment(
+          { classAssignmentId: classAssignment.id, mode: 'live' },
+          deps
+        ).catch((error) => deps.log('repair fill failed', error));
+      }
+    } finally {
+      repairRunning = false;
+    }
+  })();
 }
