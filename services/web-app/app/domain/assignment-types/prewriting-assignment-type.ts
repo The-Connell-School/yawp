@@ -1,3 +1,4 @@
+import { composeGradingAssistantInstructions } from '~/domain/grading/universal-grading-assistant-block';
 import type {
   PromptConfigData,
   RubricData,
@@ -39,13 +40,16 @@ export const PREWRITING_RUBRIC: RubricData = {
 };
 
 export const PREWRITING_PROMPT_CONFIG: PromptConfigData = {
-  gradingInstructions: [
-    'You are grading a standalone Pre-writing assignment (not a full essay).',
-    '',
-    'Judge whether the student explored the prompt with genuine effort and whether their writing moves toward a specific, arguable focus they discovered themselves.',
-    '',
-    'Do not grade grammar, spelling, or polish. Messy, exploratory writing is expected.',
-    '',
-    'Use the Focus and exploration category on the 1–5 scale. Honest exploration that lands a usable focus earns Proficient or higher.',
-  ].join('\n'),
+  gradingInstructions: composeGradingAssistantInstructions({
+    typeInstructions: [
+      'You are grading a standalone Pre-writing assignment (not a full essay).',
+      '',
+      'Judge whether the student explored the prompt with genuine effort and whether their writing moves toward a specific, arguable focus they discovered themselves.',
+      '',
+      'Do not grade grammar, spelling, or polish. Messy, exploratory writing is expected.',
+      '',
+      'Use the Focus and exploration category on the 1–5 scale. Honest exploration that lands a usable focus earns Proficient or higher.',
+    ].join('\n'),
+    readingLevelGradePhrase: '10th',
+  }),
 };

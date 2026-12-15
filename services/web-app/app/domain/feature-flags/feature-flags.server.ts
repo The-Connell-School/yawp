@@ -32,7 +32,9 @@ import {
   ASSIGNMENT_TYPE_LESSON_PLANS_FLAG,
   HOW_TO_TEACH_IT_FLAG,
   DOCUMENT_EDITOR_V2_FLAG,
+  YAWP_ON_ASSIGNMENT_CREATE_FLAG,
   EXIT_TICKET_GRADING_V2_FLAG,
+  ASSIGNMENTS_GROUPED_BY_TYPE_FLAG,
   FEATURE_FLAGS,
   FEATURE_FLAG_KEYS,
   type FeatureFlagKey,
@@ -85,6 +87,8 @@ import {
 
 function runtimeDefaultOn(key: FeatureFlagKey, env: Record<string, string | undefined>) {
   if (!isNonProductionDefaultOnDeployment(env)) return false;
+  // Demo shows the classic editor unless the Feature Flags switch turns v2 on.
+  if (key === DOCUMENT_EDITOR_V2_FLAG && isDemoDeployment(env)) return false;
   return (
     key === FREE_TIER_FLAG ||
     key === TEACHER_PROMPT_GENERATOR_FLAG ||
@@ -93,7 +97,9 @@ function runtimeDefaultOn(key: FeatureFlagKey, env: Record<string, string | unde
     key === ASSIGNMENT_TYPE_LESSON_PLANS_FLAG ||
     key === HOW_TO_TEACH_IT_FLAG ||
     key === DOCUMENT_EDITOR_V2_FLAG ||
-    key === EXIT_TICKET_GRADING_V2_FLAG
+    key === EXIT_TICKET_GRADING_V2_FLAG ||
+    key === YAWP_ON_ASSIGNMENT_CREATE_FLAG ||
+    key === ASSIGNMENTS_GROUPED_BY_TYPE_FLAG
   );
 }
 
@@ -242,7 +248,7 @@ export async function isFeatureFlagEnabled(
     key === DOCUMENT_EDITOR_V2_FLAG ||
     key === EXIT_TICKET_GRADING_V2_FLAG
   ) {
-    if (isNonProductionDefaultOnDeployment(process.env)) return true;
+    // Demo/preview defaults are handled by runtimeDefaultOn above.
     try {
       const row = await prisma.setting.findUnique({
         where: { name: featureFlagSettingName(key) },

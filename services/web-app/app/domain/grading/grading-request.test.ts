@@ -91,8 +91,8 @@ describe('grading request', () => {
 
   /**
    * The built-in thesis path is still what an assignment type falls back to
-   * when it has been pointed at no rubric, so it has to keep working exactly as
-   * it did: a 1-5 scale with the band language in the instruction text.
+   * when it has been pointed at no rubric. It now uses unified grading
+   * instructions (universal block + reading level + rubric guidance) on a 1-5 scale.
    */
   test('the built-in thesis path still sends its 1-5 scale and rubric text', () => {
     const builtIn = getThesisDefaultRubricConfig();
@@ -105,8 +105,9 @@ describe('grading request', () => {
     });
 
     expect(request.system).toContain('Scores must be integers 1-5.');
-    expect(request.system).toContain(gradingAssistantScoreScaleInstructions);
+    expect(request.userPrompt).toContain('UNIVERSAL GRADING ASSISTANT INSTRUCTIONS');
     expect(request.userPrompt).toContain(gradingAssistantRubricInstructions);
+    expect(request.userPrompt).toContain(gradingAssistantScoreScaleInstructions);
     expect(request.userPrompt).toContain(
       'thesis_and_content: Thesis/Content (25%)'
     );
@@ -143,9 +144,9 @@ describe('grading request', () => {
     expect(thesis.calibrationNotes).toEqual(builtIn.calibrationNotes);
   });
 
-  test('the daily rubric carries its production instructions while thesis uses its production preset', () => {
-    expect(STARTER_RUBRICS[0].promptConfig.instructionsPreset).toBe(
-      'legacy_thesis_driven_essay'
+  test('the daily rubric carries its production instructions while thesis uses unified grading instructions', () => {
+    expect(STARTER_RUBRICS[0].promptConfig.gradingInstructions).toContain(
+      'UNIVERSAL GRADING ASSISTANT INSTRUCTIONS'
     );
     expect(
       STARTER_RUBRICS[1].promptConfig.gradingInstructions?.length ?? 0

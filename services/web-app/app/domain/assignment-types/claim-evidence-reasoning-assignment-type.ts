@@ -1,3 +1,4 @@
+import { composeGradingAssistantInstructions } from '~/domain/grading/universal-grading-assistant-block';
 import type {
   PromptConfigData,
   RubricData,
@@ -44,7 +45,12 @@ export const CLAIM_EVIDENCE_REASONING_RUBRIC: RubricData = {
   ],
 };
 
+export const CLAIM_EVIDENCE_REASONING_TYPE_GRADING_INSTRUCTIONS =
+  'Grade this C-E-R (Claim-Evidence-Reasoning) response on claim, evidence, and reasoning. Anchor your read in the assignment prompt when it is available. Reward clear thinking and specific support; do not expect full essay structure.';
+
 export const CLAIM_EVIDENCE_REASONING_PROMPT_CONFIG: PromptConfigData = {
-  gradingInstructions:
-    'Grade this C-E-R (Claim-Evidence-Reasoning) response on claim, evidence, and reasoning. Anchor your read in the assignment prompt when it is available. Reward clear thinking and specific support; do not expect full essay structure.',
+  gradingInstructions: composeGradingAssistantInstructions({
+    typeInstructions: CLAIM_EVIDENCE_REASONING_TYPE_GRADING_INSTRUCTIONS,
+    readingLevelGradePhrase: '6th to 7th',
+  }),
 };
