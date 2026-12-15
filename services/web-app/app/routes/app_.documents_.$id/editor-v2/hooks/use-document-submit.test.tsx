@@ -157,6 +157,53 @@ describe('useDocumentSubmit', () => {
     });
   });
 
+  it("plays the Yawp! celebration the submit response asks for", async () => {
+    const saveNow = mock(async () => 'synced' as const);
+    const editorBridgeRef = {
+      current: { getContent: () => ({ html: '<p>x</p>', text: 'x' }), saveNow },
+    } as unknown as RefObject<EditorBridge>;
+    globalThis.fetch = mock(async () =>
+      Response.json({
+        submission: {
+          id: 'sub-new',
+          title: 'Essay',
+          submittedAt: '2026-08-30T12:00:00.000Z',
+        },
+        yawpCelebration: { sound: false },
+      })
+    ) as unknown as typeof fetch;
+    const heard: unknown[] = [];
+    const listener = (event: Event) =>
+      heard.push((event as CustomEvent).detail);
+    window.addEventListener('yawp:student-submitted', listener);
+
+    let api: SubmitApi | null = null;
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    act(() => {
+      root?.render(
+        <Harness
+          editorBridgeRef={editorBridgeRef}
+          onReady={(value) => {
+            api = value;
+          }}
+          onSubmitted={mock()}
+        />
+      );
+    });
+
+    try {
+      await act(async () => {
+        await api?.submitNow();
+      });
+    } finally {
+      window.removeEventListener('yawp:student-submitted', listener);
+    }
+
+    expect(heard).toEqual([{ sound: false }]);
+  });
+
   it('redacts unknown submit API error messages in toasts', async () => {
     const saveNow = mock(async () => 'synced' as const);
     const editorBridgeRef = {

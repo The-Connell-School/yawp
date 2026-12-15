@@ -34,6 +34,7 @@ import {
   parseAssignmentRubricOverrides,
 } from '~/utils/assignment-grading-intent.server';
 import { parseAssignmentTutorEnabled } from '~/utils/assignment-tutor-enabled.server';
+import { celebrationSoundData } from '~/utils/assignment-celebration-sound.server';
 import {
   exitTicketGradingModeFor,
   resolveAssignmentPrompt,
@@ -665,6 +666,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
             ...rubricOverrideData,
             gradingAssistantStrictnessLevel: gradingAssistantStrictnessLevel!,
             tutorEnabled: tutorEnabledResult.value,
+            ...celebrationSoundData(formData),
             ...promptAttachmentData,
           },
           classIds: [classId],
@@ -735,6 +737,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
           ...(formData.has('tutorEnabled')
             ? { tutorEnabled: tutorEnabledResult.value }
             : {}),
+          ...celebrationSoundData(formData),
           ...promptAttachmentData,
         },
       });

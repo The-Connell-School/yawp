@@ -114,6 +114,17 @@ export const NavExpandedContext = createContext({
 
 export const handle: BreadcrumbHandle = { breadcrumb: 'Home' };
 
+/** Teachers whose students get the Yawp! on submit see the builders' Celebration sound switch. */
+async function loadCelebrationSoundSwitch(profile: {
+  role: string;
+  organization: { id: string; plan: string | null };
+}) {
+  if (profile.role !== 'TEACHER') return false;
+  const { isYawpOnStudentSubmitOn } =
+    await import('~/domain/submissions/yawp-on-student-submit.server');
+  return isYawpOnStudentSubmitOn(profile.organization).catch(() => false);
+}
+
 export async function loader({ request }: LoaderFunctionArgs) {
   const pathname = new URL(request.url).pathname;
   if (
@@ -269,11 +280,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
   });
   return data({
     mockAdminAvailable,
-    // The Yawp! celebration when an assignment is created: free-tier teachers,
-    // and school teachers where the yawp-on-assignment-create flag is on.
+    // The Yawp! celebration when an assignment is created or a sample doc is
+    // opened: free-tier teachers, and school teachers where the flag is on.
     yawpOnAssignmentCreate: await (
       await import('~/domain/assignments/yawp-on-assignment-create.server')
     ).loadYawpOnAssignmentCreate(profile),
+    // The assignment builders' Celebration sound switch (Brian, Dec 14):
+    // shown where students get the Yawp! on submit.
+    celebrationSoundSwitch: await loadCelebrationSoundSwitch(profile),
     freeAccountUsage: await readFreeAccountUsage(
       profile,
       freeTierRouteOpen,

@@ -1,6 +1,11 @@
 import { assignmentTypeUsesStandardGrading } from '~/domain/grading/standard-grading';
 import { useFreeAccountUsage } from '~/components/free-account-usage';
 import {
+  CELEBRATION_SOUND_DESCRIPTION,
+  CELEBRATION_SOUND_LABEL,
+  useCelebrationSoundSwitchShown,
+} from '~/components/assignments/celebration-sound-switch';
+import {
   CALENDAR_DATE_MAX,
   CALENDAR_DATE_MIN,
 } from '~/utils/calendar-date';
@@ -360,6 +365,10 @@ export type AssignmentCreationSheetProps = {
   initialSubmitForGrade?: boolean;
   initialPointValue?: number | null;
   initialTutorEnabled?: boolean;
+  /** The Celebration sound switch: Yaaawp! on student submit. On unless turned off. */
+  initialCelebrationSoundEnabled?: boolean;
+  /** Whether to show that switch (the app shell decides; see celebration-sound-switch). */
+  celebrationSoundSwitchShown?: boolean;
   initialCollaborationEnabled?: boolean;
   initialCollaborationGroupMode?: CollaborationGroupMode;
   initialCollaborationGroupSize?: number | null;
@@ -692,6 +701,7 @@ export function AssignmentCreationSheet({
   const extractFetcher = useFetcher<ExtractFetcherData>();
   const navigate = useNavigate();
   const usage = useFreeAccountUsage();
+  const celebrationSoundSwitchShown = useCelebrationSoundSwitchShown();
   const [pickedTypeId, setPickedTypeId] = useState<string>();
   useEffect(() => {
     if (!props.open) setPickedTypeId(undefined);
@@ -796,6 +806,7 @@ export function AssignmentCreationSheet({
   return (
     <AssignmentCreationSheetContent
       {...props}
+      celebrationSoundSwitchShown={celebrationSoundSwitchShown}
       initialAssignmentTypeId={props.initialAssignmentTypeId ?? pickedTypeId}
       createFetcher={createFetcher}
       extractFetcher={extractFetcher}
@@ -826,6 +837,8 @@ export function AssignmentCreationSheetContent({
   initialSubmitForGrade = true,
   initialPointValue,
   initialTutorEnabled = true,
+  initialCelebrationSoundEnabled = true,
+  celebrationSoundSwitchShown = false,
   initialCollaborationEnabled = false,
   initialCollaborationGroupMode = DEFAULT_COLLABORATION_GROUP_MODE,
   initialCollaborationGroupSize = null,
@@ -909,6 +922,9 @@ export function AssignmentCreationSheetContent({
       ),
       initialTutorEnabled,
     })
+  );
+  const [celebrationSoundEnabled, setCelebrationSoundEnabled] = useState(
+    initialCelebrationSoundEnabled
   );
   const [collaborationEnabled, setCollaborationEnabled] = useState(
     initialCollaborationEnabled
@@ -1280,6 +1296,7 @@ export function AssignmentCreationSheetContent({
         initialTutorEnabled,
       })
     );
+    setCelebrationSoundEnabled(initialCelebrationSoundEnabled);
     setCollaborationEnabled(initialCollaborationEnabled);
     setCollaborationGroupMode(initialCollaborationGroupMode);
     setCollaborationGroupSize(
@@ -1326,6 +1343,7 @@ export function AssignmentCreationSheetContent({
     initialSubmitForGrade,
     initialPointValue,
     initialTutorEnabled,
+    initialCelebrationSoundEnabled,
     initialCollaborationEnabled,
     initialCollaborationGroupMode,
     initialCollaborationGroupSize,
@@ -2381,6 +2399,38 @@ export function AssignmentCreationSheetContent({
               </div>
             ) : null}
           </div>
+
+          {/* Brian (Dec 14): the Yawp! celebration always plays when a student
+            submits; this switch decides only whether the sound plays with it.
+            Unlike the tutor, it can change after the assignment exists. */}
+          {celebrationSoundSwitchShown ? (
+            <div className="pt-6">
+              <BooleanFormValue
+                name="celebrationSoundEnabled"
+                value={celebrationSoundEnabled}
+              />
+              <div className="flex items-center gap-2.5">
+                <Checkbox
+                  id="assignment-create-celebration-sound"
+                  checked={celebrationSoundEnabled}
+                  onCheckedChange={(checked) =>
+                    setCelebrationSoundEnabled(checked === true)
+                  }
+                  disabled={isSaving}
+                  className="size-4 shrink-0"
+                />
+                <Label
+                  htmlFor="assignment-create-celebration-sound"
+                  className="cursor-pointer font-normal leading-none"
+                >
+                  {CELEBRATION_SOUND_LABEL}
+                </Label>
+              </div>
+              <p className="mt-1 pl-[calc(1rem+0.625rem)] text-sm text-muted-foreground">
+                {CELEBRATION_SOUND_DESCRIPTION}
+              </p>
+            </div>
+          ) : null}
 
           {/* Grammar and syntax grading is no longer offered here: the rubric
             decides (Brian, 11/23). Assignments that already turned it off keep

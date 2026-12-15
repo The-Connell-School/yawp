@@ -28,6 +28,7 @@ const prisma = {
 const requireUserId = mock();
 const requireMembership = mock();
 const captureFreeTierAnalyticsEvent = mock();
+const loadStudentSubmitYawp = mock();
 
 mock.module('~/utils/db.server', () => ({ prisma }));
 mock.module('~/utils/auth.server', () => ({
@@ -36,6 +37,9 @@ mock.module('~/utils/auth.server', () => ({
 }));
 mock.module('~/services/posthog.server', () => ({
   posthog: { capture: captureFreeTierAnalyticsEvent, alias: mock() },
+}));
+mock.module('~/domain/submissions/yawp-on-student-submit.server', () => ({
+  loadStudentSubmitYawp,
 }));
 mock.module('~/utils/toast.server', () => ({
   redirectWithToast: (to: string, payload: unknown) =>
@@ -64,6 +68,7 @@ describe('api.domain.submit-document', () => {
     requireUserId.mockReset();
     requireMembership.mockReset();
     captureFreeTierAnalyticsEvent.mockReset();
+    loadStudentSubmitYawp.mockReset().mockResolvedValue(null);
 
     requireUserId.mockResolvedValue('user-1');
     requireMembership.mockResolvedValue({
@@ -437,6 +442,68 @@ describe('api.domain.submit-document', () => {
       updatedAt: expect.any(Date),
       title: 'Monday Exit Ticket',
     });
+  });
+
+  test("tells the student's browser to play the Yawp! celebration, with the assignment's sound setting", async () => {
+    loadStudentSubmitYawp.mockResolvedValue({ sound: false });
+    prisma.document.findFirst.mockResolvedValue({
+      id: 'doc-1',
+      html: '<p>Draft</p>',
+      text: 'Draft',
+      title: 'Essay',
+      submissions: [],
+      revision: 4,
+      updatedAt: new Date('2026-08-20T11:59:00.000Z'),
+      artifactKind: 'STUDENT_DOCUMENT',
+      assignmentId: 'assignment-1',
+      classAssignmentId: 'ca-1',
+      assignment: { title: 'Essay', celebrationSoundEnabled: true },
+      classAssignment: {
+        assignment: { title: 'Essay', celebrationSoundEnabled: false },
+        class: null,
+      },
+      membership: {
+        organizationId: 'org-1',
+        organization: { plan: 'SCHOOL' },
+        classesAsStudent: [],
+      },
+    });
+    const form = new FormData();
+    form.append('documentId', 'doc-1');
+
+    const response = (await action({
+      request: new Request('https://example.com/api/domain/submit-document', {
+        method: 'POST',
+        body: form,
+      }),
+    } as any)) as unknown as { data: { success: boolean; yawpCelebration: unknown } };
+
+    expect(response.data.success).toBe(true);
+    expect(response.data.yawpCelebration).toEqual({ sound: false });
+    expect(loadStudentSubmitYawp).toHaveBeenCalledWith({
+      role: 'STUDENT',
+      organizationId: 'org-1',
+      plan: 'SCHOOL',
+      isTeacherPreview: false,
+      celebrationSoundEnabled: false,
+    });
+  });
+
+  test('a document with no assignment asks for the celebration with no sound setting', async () => {
+    const form = new FormData();
+    form.append('documentId', 'doc-1');
+
+    const response = (await action({
+      request: new Request('https://example.com/api/domain/submit-document', {
+        method: 'POST',
+        body: form,
+      }),
+    } as any)) as unknown as { data: { yawpCelebration: unknown } };
+
+    expect(response.data.yawpCelebration).toBeNull();
+    expect(loadStudentSubmitYawp).toHaveBeenCalledWith(
+      expect.objectContaining({ celebrationSoundEnabled: null })
+    );
   });
 
   test('uses updatedAt as the active-submission concurrency token', async () => {

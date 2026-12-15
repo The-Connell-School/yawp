@@ -261,6 +261,45 @@ describe('AssignmentCreationSheetContent', () => {
     root = null;
   });
 
+  it('shows the Celebration sound switch, on by default, where students get the Yawp! on submit', () => {
+    ({ root } = renderSheet({
+      celebrationSoundSwitchShown: true,
+      fixedClassId: 'class-1',
+    }));
+    expect(document.body.textContent).toContain('Celebration sound');
+    expect(inputByName('celebrationSoundEnabled').value).toBe('true');
+    const control = document.getElementById(
+      'assignment-create-celebration-sound'
+    ) as HTMLElement;
+    expect(isChecked(control)).toBe(true);
+    act(() => control.click());
+    expect(inputByName('celebrationSoundEnabled').value).toBe('false');
+  });
+
+  it('keeps an assignment that turned the sound off, and lets an edit change it', () => {
+    ({ root } = renderSheet({
+      celebrationSoundSwitchShown: true,
+      editingAssignment: { id: 'existing-assignment', assignmentTypeLocked: false },
+      initialAssignmentTypeId: 'type-2',
+      fixedClassId: 'class-1',
+      initialPrompt: 'Existing prompt',
+      initialCelebrationSoundEnabled: false,
+    }));
+    expect(inputByName('celebrationSoundEnabled').value).toBe('false');
+    const control = document.getElementById(
+      'assignment-create-celebration-sound'
+    ) as HTMLButtonElement;
+    expect(control.disabled).toBe(false);
+  });
+
+  it('hides the switch and sends nothing where students do not get the Yawp! on submit', () => {
+    ({ root } = renderSheet({ fixedClassId: 'class-1' }));
+    expect(document.body.textContent).not.toContain('Celebration sound');
+    expect(
+      document.querySelector('input[name="celebrationSoundEnabled"]')
+    ).toBeNull();
+  });
+
   it.each([false, true])('preserves an absent existing type for ordinary edits (locked=%s)', (locked) => {
     ({ root } = renderSheet({
       assignmentTypes: [],

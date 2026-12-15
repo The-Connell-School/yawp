@@ -1,6 +1,11 @@
 import { assignmentTypeUsesStandardGrading } from '~/domain/grading/standard-grading';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  CELEBRATION_SOUND_DESCRIPTION,
+  CELEBRATION_SOUND_LABEL,
+  useCelebrationSoundSwitchShown,
+} from '~/components/assignments/celebration-sound-switch';
+import {
   CALENDAR_DATE_MAX,
   CALENDAR_DATE_MIN,
 } from '~/utils/calendar-date';
@@ -88,6 +93,8 @@ export type AssignmentBuilderV3EditInitial = {
   pointValue: number | null;
   strictness: GradingAssistantStrictnessLevel;
   tutorEnabled: boolean;
+  /** Older callers may leave it out; the sound is on unless turned off. */
+  celebrationSoundEnabled?: boolean;
   grammarGradingEnabled: boolean;
   collaborationEnabled: boolean;
   promptAttachmentName: string | null;
@@ -267,6 +274,10 @@ export function AssignmentBuilderV3({
   );
   const [tutorEnabled, setTutorEnabled] = useState(
     editing?.tutorEnabled ?? true
+  );
+  const celebrationSoundSwitchShown = useCelebrationSoundSwitchShown();
+  const [celebrationSoundEnabled, setCelebrationSoundEnabled] = useState(
+    editing?.celebrationSoundEnabled ?? true
   );
   const [groupProjectEnabled, setGroupProjectEnabled] = useState(
     editing?.collaborationEnabled ?? false
@@ -465,6 +476,9 @@ export function AssignmentBuilderV3({
     }
     fd.set('gradingAssistantStrictnessLevel', strictness);
     fd.set('tutorEnabled', tutorEnabled ? 'true' : 'false');
+    if (celebrationSoundSwitchShown) {
+      fd.set('celebrationSoundEnabled', celebrationSoundEnabled ? 'true' : 'false');
+    }
     // Grammar and syntax grading is no longer a builder option: the rubric
     // decides (Brian, 11/23). Nothing is sent, so the server records null.
     const collaborationEnabled = groupProjectEnabled;
@@ -498,6 +512,9 @@ export function AssignmentBuilderV3({
       fd.set('pointValue', pointValue.trim());
     }
     fd.set('gradingAssistantStrictnessLevel', strictness);
+    if (celebrationSoundSwitchShown) {
+      fd.set('celebrationSoundEnabled', celebrationSoundEnabled ? 'true' : 'false');
+    }
     if (postAt) {
       fd.set('postAt', postAt);
     } else {
@@ -997,6 +1014,18 @@ export function AssignmentBuilderV3({
                   disabled={isEdit}
                   onChange={(v) => {
                     setGroupProjectEnabled(v);
+                    markDirty();
+                  }}
+                />
+              ) : null}
+              {celebrationSoundSwitchShown ? (
+                <Abv3Switch
+                  id="abv3-celebration-sound"
+                  label={CELEBRATION_SOUND_LABEL}
+                  description={CELEBRATION_SOUND_DESCRIPTION}
+                  checked={celebrationSoundEnabled}
+                  onChange={(v) => {
+                    setCelebrationSoundEnabled(v);
                     markDirty();
                   }}
                 />

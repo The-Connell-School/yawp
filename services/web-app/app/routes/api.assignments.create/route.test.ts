@@ -370,6 +370,44 @@ describe('api.assignments.create', () => {
     });
   });
 
+  test('saves the Celebration sound switch when the builder sends it', async () => {
+    const response = await action({
+      request: requestFor({
+        intent: 'create-assignment',
+        assignmentTypeId: 'at-1',
+        classIds: ['class-1', 'class-2'],
+        prompt: 'Write the essay.',
+        title: 'Essay',
+        celebrationSoundEnabled: 'false',
+      }),
+      params: {},
+    } as any);
+
+    const body = await readBody(response);
+    expect(body.success).toBe(true);
+    expect(createAssignmentDeployedToClasses).toHaveBeenCalledWith({
+      data: expect.objectContaining({ celebrationSoundEnabled: false }),
+      classIds: ['class-1', 'class-2'],
+      deployment: { postAt: null, dueAt: null },
+    });
+  });
+
+  test('leaves the Celebration sound to its default (on) when the form has no switch', async () => {
+    await action({
+      request: requestFor({
+        intent: 'create-assignment',
+        assignmentTypeId: 'at-1',
+        classIds: ['class-1'],
+        prompt: 'Write the essay.',
+        title: 'Essay',
+      }),
+      params: {},
+    } as any);
+
+    const data = createAssignmentDeployedToClasses.mock.calls.at(-1)?.[0].data;
+    expect(data).not.toHaveProperty('celebrationSoundEnabled');
+  });
+
   test('disables the tutor when the toggle is turned off', async () => {
     const response = await action({
       request: requestFor({

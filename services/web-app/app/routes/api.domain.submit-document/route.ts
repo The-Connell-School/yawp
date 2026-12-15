@@ -20,6 +20,7 @@ import {
   captureFirstFreeTierEssay,
 } from '~/domain/free-tier/first-essay-analytics.server';
 import { assignmentDocumentTitleFromAssignment } from '~/domain/documents/assignment-document-title.server';
+import { loadStudentSubmitYawp } from '~/domain/submissions/yawp-on-student-submit.server';
 
 const POST = z.object({ documentId: z.string(), title: z.string().optional() });
 
@@ -74,10 +75,12 @@ const actionImpl = async ({ request }: ActionFunctionArgs) => {
       artifactKind: true,
       assignmentId: true,
       classAssignmentId: true,
-      assignment: { select: { title: true } },
+      assignment: { select: { title: true, celebrationSoundEnabled: true } },
       classAssignment: {
         select: {
-          assignment: { select: { title: true } },
+          assignment: {
+            select: { title: true, celebrationSoundEnabled: true },
+          },
           class: {
             select: {
               id: true,
@@ -263,10 +266,24 @@ const actionImpl = async ({ request }: ActionFunctionArgs) => {
       });
     }
 
+    // The Yawp! celebration the student's browser plays (Brian, Dec 14):
+    // always the confetti, with the sound only if the teacher left it on.
+    const yawpCelebration = await loadStudentSubmitYawp({
+      role: profile.role,
+      organizationId: documentOrganizationId,
+      plan: document.membership.organization.plan,
+      isTeacherPreview,
+      celebrationSoundEnabled:
+        document.classAssignment?.assignment?.celebrationSoundEnabled ??
+        document.assignment?.celebrationSoundEnabled ??
+        null,
+    });
+
     return dataResponse({
       success: true,
       document: finalDocument,
       submission: createdSubmission,
+      yawpCelebration,
       message: 'Essay submitted successfully!',
     });
   } catch (error) {

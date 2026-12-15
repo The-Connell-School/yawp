@@ -47,6 +47,12 @@ mock.module('~/components/free-account-usage', () => ({
   useFreeAccountUsage: () => usage,
 }));
 
+mock.module('~/components/assignments/celebration-sound-switch', () => ({
+  CELEBRATION_SOUND_LABEL: 'Celebration sound',
+  CELEBRATION_SOUND_DESCRIPTION: '',
+  useCelebrationSoundSwitchShown: () => false,
+}));
+
 mock.module('react-router', () => ({
   useFetcher: () => ({ state: 'idle', data: undefined, Form: ({ children }: { children: ReactNode }) => <form>{children}</form> }),
   useNavigate: () => () => {},
