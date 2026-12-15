@@ -52,45 +52,34 @@ describe('demo class roster', () => {
 });
 
 describe('planDemoClassStates', () => {
-  test('live: twelve submitted, three drafting, nothing graded', () => {
-    const states = planDemoClassStates({ mode: 'live', seedKey: 'class-assignment-1' });
-    expect(states.size).toBe(15);
-    expect(countStates(states)).toEqual({ submitted: 12, in_progress: 3 });
-  });
-
-  test('starter: three drafting, five waiting, seven graded with four released', () => {
-    for (const seedKey of ['a', 'b', 'cmxyz123', 'another-id']) {
-      const states = planDemoClassStates({ mode: 'starter', seedKey });
-      expect(countStates(states)).toEqual({
-        in_progress: 3,
-        submitted: 5,
-        graded: 3,
-        graded_released: 4,
-      });
+  test('everyone submits; two wait for grading and thirteen are graded and released', () => {
+    for (const mode of ['live', 'starter'] as const) {
+      for (const seedKey of ['a', 'b', 'cmxyz123', 'another-id']) {
+        const states = planDemoClassStates({ mode, seedKey });
+        expect(states.size).toBe(15);
+        expect(countStates(states)).toEqual({ submitted: 2, graded_released: 13 });
+      }
     }
   });
 
-  test('graded work covers the top and the bottom of the class', () => {
-    const states = planDemoClassStates({ mode: 'starter', seedKey: 'spread' });
-    const gradedAbilities = new Set(
-      DEMO_CLASS_AUTO_STUDENTS.filter((s) => states.get(s.email)?.startsWith('graded')).map(
-        (s) => s.ability
-      )
-    );
-    expect(gradedAbilities.size).toBeGreaterThanOrEqual(4);
+  test('only the auto students are planned, never the editable five', () => {
+    const states = planDemoClassStates({ mode: 'live', seedKey: 'x' });
+    for (const student of DEMO_CLASS_STUDENTS.slice(0, 5)) {
+      expect(states.has(student.email)).toBe(false);
+    }
   });
 
   test('is stable for one assignment and varies across assignments', () => {
     const first = planDemoClassStates({ mode: 'live', seedKey: 'same' });
     const again = planDemoClassStates({ mode: 'live', seedKey: 'same' });
     expect([...again.entries()]).toEqual([...first.entries()]);
-    const drafters = new Set<string>();
+    const waiting = new Set<string>();
     for (const seedKey of ['one', 'two', 'three', 'four', 'five', 'six']) {
       for (const [email, state] of planDemoClassStates({ mode: 'live', seedKey })) {
-        if (state === 'in_progress') drafters.add(email);
+        if (state === 'submitted') waiting.add(email);
       }
     }
-    expect(drafters.size).toBeGreaterThan(3);
+    expect(waiting.size).toBeGreaterThan(2);
   });
 });
 

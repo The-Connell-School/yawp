@@ -5,13 +5,11 @@ import {
 } from './demo-class-roster';
 
 /**
- * What each of the fifteen auto students does on one assignment.
- *
- * `live` is an assignment Brian Teacher just created: twelve submit full work
- * for him to grade on stage, three are partway through a draft. `starter` is
- * the class's opening set: the same three drafts, and of the twelve who
- * submitted, seven come back graded by the real Grading Assistant (four of
- * those released to the student) and five wait for grading.
+ * What each of the fifteen auto students does on one assignment (Brian, Dec 15
+ * 2026): everyone submits full work, two wait in Needs Grading, and the rest
+ * come back graded by the real Grading Assistant and released. The same for
+ * the opening set (`starter`) and for an assignment Brian Teacher just created
+ * (`live`). The five editable students are never touched.
  */
 export type DemoClassFillMode = 'live' | 'starter';
 
@@ -21,9 +19,8 @@ export type DemoClassStudentState =
   | 'graded'
   | 'graded_released';
 
-export const DEMO_CLASS_IN_PROGRESS_COUNT = 3;
-export const DEMO_CLASS_STARTER_GRADED_COUNT = 7;
-export const DEMO_CLASS_STARTER_RELEASED_COUNT = 4;
+/** Auto students left in Needs Grading on every assignment. */
+export const DEMO_CLASS_NEEDS_GRADING_COUNT = 2;
 
 /** Stable small number from an id, so a rerun picks the same students. */
 export function demoClassSeed(id: string) {
@@ -34,7 +31,7 @@ export function demoClassSeed(id: string) {
 
 export function planDemoClassStates(params: {
   mode: DemoClassFillMode;
-  /** Usually the class assignment id; rotates who is still drafting. */
+  /** Usually the class assignment id; rotates who waits for grading. */
   seedKey: string;
   students?: readonly DemoClassStudent[];
 }): Map<string, DemoClassStudentState> {
@@ -43,49 +40,19 @@ export function planDemoClassStates(params: {
   const states = new Map<string, DemoClassStudentState>();
   if (count === 0) return states;
 
-  // Three drafters, a third of the roster apart, so the unfinished work is
-  // spread across ability levels rather than bunched in one band.
+  // The ungraded pair sits half the roster apart, so one is usually from the
+  // top of the class and one from the bottom.
   const offset = demoClassSeed(params.seedKey) % count;
-  const step = Math.max(1, Math.floor(count / DEMO_CLASS_IN_PROGRESS_COUNT));
-  const drafting = new Set<number>();
-  for (let i = 0; i < Math.min(DEMO_CLASS_IN_PROGRESS_COUNT, count); i++) {
+  const step = Math.max(1, Math.floor(count / DEMO_CLASS_NEEDS_GRADING_COUNT));
+  const waiting = new Set<number>();
+  for (let i = 0; i < Math.min(DEMO_CLASS_NEEDS_GRADING_COUNT, count); i++) {
     let position = (offset + i * step) % count;
-    while (drafting.has(position)) position = (position + 1) % count;
-    drafting.add(position);
+    while (waiting.has(position)) position = (position + 1) % count;
+    waiting.add(position);
   }
 
-  const finished = students.filter((_, position) => !drafting.has(position));
-  // Every other finished student is graded, top of the class to the bottom,
-  // so the graded set covers the whole range.
-  const graded = new Set<string>();
-  if (params.mode === 'starter') {
-    for (
-      let i = 0;
-      i < finished.length && graded.size < DEMO_CLASS_STARTER_GRADED_COUNT;
-      i += 2
-    ) {
-      graded.add(finished[i]!.email);
-    }
-    for (
-      let i = finished.length - 1;
-      i >= 0 && graded.size < DEMO_CLASS_STARTER_GRADED_COUNT;
-      i--
-    ) {
-      graded.add(finished[i]!.email);
-    }
-  }
-
-  let released = 0;
   students.forEach((student, position) => {
-    if (drafting.has(position)) {
-      states.set(student.email, 'in_progress');
-    } else if (graded.has(student.email)) {
-      const release = released < DEMO_CLASS_STARTER_RELEASED_COUNT;
-      if (release) released += 1;
-      states.set(student.email, release ? 'graded_released' : 'graded');
-    } else {
-      states.set(student.email, 'submitted');
-    }
+    states.set(student.email, waiting.has(position) ? 'submitted' : 'graded_released');
   });
   return states;
 }

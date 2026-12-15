@@ -176,7 +176,7 @@ describe('demo class (real Postgres)', () => {
     expect(titles.some((title) => title.includes('GBA 300'))).toBe(false);
   });
 
-  test('the first dashboard visit builds the starter set and grades part of it', async () => {
+  test('the first dashboard visit builds the starter set: all submitted, 13 graded and released', async () => {
     const teacher = await prisma.user.findUniqueOrThrow({
       where: { email: DEMO_CLASS_TEACHER.email },
       select: { id: true },
@@ -198,20 +198,22 @@ describe('demo class (real Postgres)', () => {
       // The fifteen auto students and nobody else.
       expect(new Set(emails)).toEqual(new Set(AUTO_EMAILS));
       const submitted = docs.filter((d) => d.submissions.length > 0);
-      expect(submitted).toHaveLength(12);
-      expect(docs.filter((d) => d.submissions[0]?.gradedAt)).toHaveLength(7);
-      expect(docs.filter((d) => d.submissions[0]?.releasedAt)).toHaveLength(4);
+      expect(submitted).toHaveLength(15);
+      expect(docs.filter((d) => d.submissions[0]?.gradedAt)).toHaveLength(13);
+      expect(docs.filter((d) => d.submissions[0]?.releasedAt)).toHaveLength(13);
       expect(docs.every((d) => d.text?.trim())).toBe(true);
     }
-    expect(grades).toHaveLength(classAssignments.length * 7);
+    expect(grades).toHaveLength(classAssignments.length * 13);
 
-    // A second visit finds nothing missing and writes nothing.
+    // A second visit finds nothing to do: no writes, no grading.
     const before = writes.length;
+    const gradedBefore = grades.length;
     await ensureDemoClass({ userId: teacher.id }, deps);
     expect(writes.length).toBe(before);
+    expect(grades.length).toBe(gradedBefore);
   });
 
-  test('a new assignment fills twelve submissions and three drafts, none graded', async () => {
+  test('a new assignment: fifteen submit, thirteen graded and released, two wait', async () => {
     const klass = await demoClass();
     const type = await prisma.assignmentType.findFirstOrThrow({
       where: { kind: 'five_paragraph_essay', archivedAt: null },
@@ -234,8 +236,10 @@ describe('demo class (real Postgres)', () => {
     await Promise.all(running);
     const docs = await workFor(assignment.classAssignments[0]!.id);
     expect(docs).toHaveLength(15);
-    expect(docs.filter((d) => d.submissions.length > 0)).toHaveLength(12);
-    expect(grades.length).toBe(gradedBefore);
+    expect(docs.filter((d) => d.submissions.length > 0)).toHaveLength(15);
+    expect(docs.filter((d) => d.submissions[0]?.releasedAt)).toHaveLength(13);
+    expect(docs.filter((d) => !d.submissions[0]?.gradedAt)).toHaveLength(2);
+    expect(grades.length).toBe(gradedBefore + 13);
     expect(writes.at(-1)).toContain('Write about a character who changes.');
 
     // Running it again (a second trigger) adds nothing.
@@ -244,6 +248,73 @@ describe('demo class (real Postgres)', () => {
       deps
     );
     expect(again.written).toBe(0);
+  });
+
+  test('a dashboard visit brings older work up to the rule and leaves editable students alone', async () => {
+    const klass = await demoClass();
+    const teacher = await prisma.orgMembership.findFirstOrThrow({
+      where: { user: { email: DEMO_CLASS_TEACHER.email } },
+      select: { id: true, userId: true },
+    });
+    const type = await prisma.assignmentType.findFirstOrThrow({
+      where: { kind: 'five_paragraph_essay', archivedAt: null },
+      select: { id: true },
+    });
+    const assignment = await prisma.assignment.create({
+      data: {
+        assignmentTypeId: type.id,
+        title: 'Built before the rule',
+        prompt: 'Old prompt.',
+        classAssignments: { create: { classId: klass.id } },
+      },
+      select: { id: true, assignmentTypeId: true, classAssignments: { select: { id: true } } },
+    });
+    const classAssignmentId = assignment.classAssignments[0]!.id;
+    const members = await prisma.orgMembership.findMany({
+      where: { classesAsStudent: { some: { id: klass.id } } },
+      select: { id: true, user: { select: { email: true } } },
+    });
+    const auto = members.filter((m) => AUTO_EMAILS.includes(m.user.email));
+    const editable = members.find((m) => !AUTO_EMAILS.includes(m.user.email))!;
+    // The old live fill: twelve waiting for grading, one graded but not
+    // released, two drafts. Plus one editable student who submitted.
+    for (const [i, member] of [...auto, editable].entries()) {
+      const draft = i >= 13 && i < 15;
+      await prisma.document.create({
+        data: {
+          membershipId: member.id,
+          text: draft ? 'Half a draft' : 'Old full essay.',
+          html: '<p>x</p>',
+          title: 'Built before the rule',
+          assignmentTypeId: assignment.assignmentTypeId,
+          assignmentId: assignment.id,
+          classAssignmentId,
+          ...(draft
+            ? {}
+            : {
+                submissions: {
+                  create: {
+                    title: 'Built before the rule',
+                    text: 'Old full essay.',
+                    html: '<p>x</p>',
+                    submittedAt: new Date(),
+                    ...(i === 12 ? { gradedAt: new Date(), gradedByMembershipId: teacher.id } : {}),
+                  },
+                },
+              }),
+        },
+      });
+    }
+
+    await ensureDemoClass({ userId: teacher.userId }, deps);
+    const docs = await workFor(classAssignmentId);
+    const autoDocs = docs.filter((d) => AUTO_EMAILS.includes(d.membership!.user.email));
+    expect(autoDocs.filter((d) => d.submissions.length > 0)).toHaveLength(15);
+    expect(autoDocs.filter((d) => d.submissions[0]?.releasedAt)).toHaveLength(13);
+    expect(autoDocs.filter((d) => !d.submissions[0]?.gradedAt)).toHaveLength(2);
+    const editableDoc = docs.find((d) => d.membership!.user.email === editable.user.email)!;
+    expect(editableDoc.submissions[0]?.gradedAt ?? null).toBeNull();
+    expect(editableDoc.text).toBe('Old full essay.');
   });
 
   test('grades through the real Grading Assistant route as the teacher', async () => {
