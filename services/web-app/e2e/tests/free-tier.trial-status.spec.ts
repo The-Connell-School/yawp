@@ -22,8 +22,15 @@ async function status(status: 'APPROVED' | 'EXPIRED' | 'REJECTED' | 'SENT' | 'MA
 }
 async function pauseBudget() {
   // The isolated runtime uses the existing default budget ($250 / $2.50).
-  const { countFreeTierActiveApplications } = await import('../../app/domain/free-tier/usage-budget.server');
-  const active = await countFreeTierActiveApplications(db);
+  // Keep in sync with FREE_TIER_SLOT_HOLDING_WHERE in usage-budget.server.ts (no app import in e2e).
+  const active = await db.freeTierApplication.count({
+    where: {
+      OR: [
+        { status: { in: ['INVITED', 'ACCOUNT_CREATED', 'ADMIN_SUBMITTED', 'SENT', 'MANUAL_REVIEW', 'APPROVED'] } },
+        { AND: [{ releasedAt: { not: null } }, { status: { not: 'EXPIRED' } }] },
+      ],
+    },
+  });
   expect(active).toBeLessThan(100);
   await db.freeTierApplication.createMany({
     data: Array.from({ length: 100 - active }, (_, i) => ({
