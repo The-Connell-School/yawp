@@ -803,6 +803,11 @@ async function transition(args: {
 export const APPROVABLE_FROM: FreeTierApplicationStatus[] = ['ADMIN_SUBMITTED', 'MANUAL_REVIEW', 'SENT'];
 export const REJECTABLE_FROM: FreeTierApplicationStatus[] = ['ADMIN_SUBMITTED', 'MANUAL_REVIEW', 'SENT'];
 export const MANUAL_REVIEW_FROM: FreeTierApplicationStatus[] = ['ADMIN_SUBMITTED', 'SENT'];
+// Operators can also take someone off the waitlist before release (Brian, Dec 17:
+// remove the UA interns). A LEAD row holds no access slot, has no account and gets
+// no email, so marking it REJECTED is safe and stays reversible through Reopen.
+// Only the signed internal reject endpoint opts in; tester decisions do not.
+export const OPERATOR_REJECTABLE_FROM: FreeTierApplicationStatus[] = [...REJECTABLE_FROM, 'LEAD'];
 
 export async function approveHttp(request: Request) {
   await ensureFreeTierProductionApprovalHooks();
@@ -839,7 +844,7 @@ export async function rejectHttp(request: Request) {
   } catch {
     return response({ error: 'Reason required' }, 400);
   }
-  const result = await decideApplication({ id, decision: 'REJECTED', decidedByEmail: parsedEmail, reason });
+  const result = await decideApplication({ id, decision: 'REJECTED', decidedByEmail: parsedEmail, reason, allowWaitlisted: true });
   return response(result.payload, result.status);
 }
 
@@ -904,6 +909,8 @@ export async function decideApplication(args: {
   decidedByEmail: string;
   reason?: string;
   audit?: TesterAuditActor;
+  /** Signed operator rejects may also remove a waitlisted (LEAD) application. */
+  allowWaitlisted?: boolean;
 }) {
   if (args.decision === 'APPROVED') {
     await ensureFreeTierProductionApprovalHooks();
@@ -911,7 +918,9 @@ export async function decideApplication(args: {
     const held = await sendHeldAdminApprovalOnOperatorApprove(args);
     if (held.handled) return { status: held.status, payload: held.payload, changed: false as const, app: null };
   }
-  const result = await transition({ ...args, from: args.decision === 'APPROVED' ? APPROVABLE_FROM : REJECTABLE_FROM, to: args.decision });
+  const { allowWaitlisted, ...decision } = args;
+  const from = args.decision === 'APPROVED' ? APPROVABLE_FROM : allowWaitlisted ? OPERATOR_REJECTABLE_FROM : REJECTABLE_FROM;
+  const result = await transition({ ...decision, from, to: args.decision });
   if (result.changed && result.app) {
     const app = result.app;
     if (args.decision === 'APPROVED') {

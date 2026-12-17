@@ -306,3 +306,49 @@ test('a lost waitlist update does not create a false audit', async () => {
   expect(result.released).toBe(0);
   expect(auditCreate).not.toHaveBeenCalled();
 });
+
+test('signed operator reject can remove a waitlisted (LEAD) application', async () => {
+  findUnique.mockResolvedValueOnce({
+    id: 'application',
+    status: 'LEAD',
+    releasedAt: null,
+    email: 'teacher@yawp.local',
+    name: 'Teacher',
+    schoolName: 'Demo',
+    userId: null,
+    organizationId: null,
+  });
+  const result = await decideApplication({
+    id: 'application',
+    decision: 'REJECTED',
+    decidedByEmail: actor.actorEmail,
+    reason: 'Removed from waitlist',
+    allowWaitlisted: true,
+  });
+  expect(result.status).toBe(200);
+  expect(result.payload).toMatchObject({ status: 'REJECTED', previousStatus: 'LEAD' });
+  expect(decisionCreate).toHaveBeenCalledWith({
+    data: expect.objectContaining({ decision: 'REJECTED', reason: 'Removed from waitlist' }),
+  });
+});
+test('tester and default rejects still refuse a waitlisted (LEAD) application', async () => {
+  findUnique.mockResolvedValueOnce({
+    id: 'application',
+    status: 'LEAD',
+    releasedAt: null,
+    email: 'teacher@yawp.local',
+    name: 'Teacher',
+    schoolName: 'Demo',
+    userId: null,
+    organizationId: null,
+  });
+  const result = await decideApplication({
+    id: 'application',
+    decision: 'REJECTED',
+    decidedByEmail: actor.actorEmail,
+    reason: 'Nope',
+    audit: { ...actor, action: 'approval.reject' },
+  });
+  expect(result.status).toBe(409);
+  expect(rejected).not.toHaveBeenCalled();
+});
