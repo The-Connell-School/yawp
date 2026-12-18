@@ -11,7 +11,7 @@ const configFor = (kind: string) => parseAssignmentTypeRubricConfig({ assignment
 
 describe('ACAP TDW grading', () => {
   test('the kind list matches the seeded types', () => {
-    expect([...ACAP_TDW_ASSIGNMENT_TYPE_KINDS]).toEqual(ACAP_TDW_TYPES.map((t) => t.kind));
+    expect([...ACAP_TDW_ASSIGNMENT_TYPE_KINDS] as string[]).toEqual(ACAP_TDW_TYPES.map((t) => t.kind));
   });
 
   test('every ACAP kind grades on the state 4-4-2 rubric, whole score points, numbers only', () => {
