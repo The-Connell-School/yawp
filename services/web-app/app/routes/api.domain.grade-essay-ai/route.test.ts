@@ -2534,6 +2534,125 @@ describe('api.domain.grade-essay-ai', () => {
     expect(stored.rubricScores.country_1.score).toBe(18);
   });
 
+  test('adds up a 4-4-2 rubric on Rubric points instead of averaging it', async () => {
+    const pointBands = (max: number) =>
+      Array.from({ length: max + 1 }, (_, value) => ({
+        min: value,
+        max: value,
+        label: String(value),
+        description: `Score point ${value}.`,
+      }));
+    const categories = [
+      { key: 'purpose_organization', label: 'Purpose/Organization', description: 'Focus and structure.', weight: 40, bands: pointBands(4), grammarHighlighting: false },
+      { key: 'evidence_elaboration', label: 'Evidence/Elaboration', description: 'Support from the text.', weight: 40, bands: pointBands(4), grammarHighlighting: false },
+      { key: 'conventions', label: 'Conventions', description: 'Grammar, usage, mechanics.', weight: 20, bands: pointBands(2), grammarHighlighting: false },
+    ];
+
+    prisma.assignmentType.findUnique.mockResolvedValue(
+      mockAssignmentType({
+        id: 'assignment-type-acap',
+        title: 'ACAP Text-Dependent Writing',
+        scoringScaleJson: { type: 'rubric_points', minScore: 0, maxScore: 4 },
+        rubricJson: { categories },
+        gradingPromptConfigJson: { gradingInstructions: 'Score each domain on its own range.' },
+      })
+    );
+    prisma.submission.findFirst.mockResolvedValue(
+      mockSubmission({
+        id: 'sub-acap',
+        document: {
+          ...mockSubmission().document,
+          assignmentTypeId: 'assignment-type-acap',
+          assignmentType: { id: 'assignment-type-acap', kind: null, title: 'ACAP Text-Dependent Writing' },
+        },
+      })
+    );
+    getLLMCompletion.mockReset();
+    // Returned out of order on purpose: ranges are matched by key.
+    getLLMCompletion.mockResolvedValueOnce(
+      JSON.stringify({
+        categories: [
+          { key: 'conventions', score: 2, comment: 'Clean.' },
+          { key: 'purpose_organization', score: 4, comment: 'Focused.' },
+          { key: 'evidence_elaboration', score: 3, comment: 'Mostly supported.' },
+        ],
+        overallComment: 'Jordan, your essay stays focused on the passage.',
+      })
+    );
+
+    const form = new FormData();
+    form.append('submissionId', 'sub-acap');
+    await action({
+      request: new Request('https://example.com/api/domain/grade-essay-ai', {
+        method: 'POST',
+        body: form,
+      }),
+    } as any);
+
+    const stored = prisma.submission.update.mock.calls.at(-1)?.[0].data;
+    expect(stored.overallScore).toBe(9);
+    expect(stored.score).toBe('9/10');
+    expect(stored.numericPercentage).toBeNull();
+    expect(stored.rubricScores.conventions.score).toBe(2);
+  });
+
+  test('rejects a Conventions score above its own 0-2 range', async () => {
+    const pointBands = (max: number) =>
+      Array.from({ length: max + 1 }, (_, value) => ({
+        min: value,
+        max: value,
+        label: String(value),
+        description: '',
+      }));
+    prisma.assignmentType.findUnique.mockResolvedValue(
+      mockAssignmentType({
+        id: 'assignment-type-acap',
+        title: 'ACAP Text-Dependent Writing',
+        scoringScaleJson: { type: 'rubric_points', minScore: 0, maxScore: 4 },
+        rubricJson: {
+          categories: [
+            { key: 'purpose_organization', label: 'Purpose/Organization', description: 'P', weight: 40, bands: pointBands(4), grammarHighlighting: false },
+            { key: 'conventions', label: 'Conventions', description: 'C', weight: 20, bands: pointBands(2), grammarHighlighting: false },
+          ],
+        },
+        gradingPromptConfigJson: { gradingInstructions: 'Score each domain on its own range.' },
+      })
+    );
+    prisma.submission.findFirst.mockResolvedValue(
+      mockSubmission({
+        id: 'sub-acap-over',
+        document: {
+          ...mockSubmission().document,
+          assignmentTypeId: 'assignment-type-acap',
+          assignmentType: { id: 'assignment-type-acap', kind: null, title: 'ACAP Text-Dependent Writing' },
+        },
+      })
+    );
+    getLLMCompletion.mockReset();
+    const overRange = JSON.stringify({
+      categories: [
+        { key: 'purpose_organization', score: 4, comment: 'Focused.' },
+        { key: 'conventions', score: 4, comment: 'Clean.' },
+      ],
+      overallComment: 'Jordan, strong work.',
+    });
+    getLLMCompletion.mockResolvedValue(overRange);
+
+    const form = new FormData();
+    form.append('submissionId', 'sub-acap-over');
+    await action({
+      request: new Request('https://example.com/api/domain/grade-essay-ai', {
+        method: 'POST',
+        body: form,
+      }),
+    } as any);
+
+    const stored = prisma.submission.update.mock.calls.at(-1)?.[0]?.data;
+    // A 4 is never recorded for a 0-2 category.
+    expect(stored?.rubricScores?.conventions?.score ?? null).not.toBe(4);
+    getLLMCompletion.mockReset();
+  });
+
   test('a weighted rubric ignores unsolicited holistic overallTier/overallPoints in model output', async () => {
     const bands = (max: number) => [
       { min: 0, max: 0, label: 'Absent', description: 'Missing.' },

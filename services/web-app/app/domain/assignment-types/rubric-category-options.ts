@@ -115,6 +115,28 @@ export function getCategoryScoreBounds(
   );
 }
 
+/**
+ * Each category's top score, when the categories are worth different amounts.
+ *
+ * A rubric whose bands give its categories different ranges, such as ACAP's
+ * 4-4-2, is worth the sum of those ranges: its categories are points, not
+ * repeated judgments on one scale. Returns null when any category has no bands
+ * or every category shares one top score, which keeps the older behaviour
+ * (a single scale averaged across categories) for every rubric written that way.
+ */
+export function getOwnCategoryPointMaxima(
+  categories: readonly Partial<RubricCategoryOptions>[]
+): number[] | null {
+  if (categories.length === 0) return null;
+  const maxima: number[] = [];
+  for (const category of categories) {
+    const bounds = getCategoryScoreBounds(category);
+    if (!bounds) return null;
+    maxima.push(bounds.max);
+  }
+  return new Set(maxima).size > 1 ? maxima : null;
+}
+
 /** A non-banded category keeps the rubric-wide score validation path. */
 export function isScoreInCategoryBands(
   category: Partial<RubricCategoryOptions>,

@@ -3,6 +3,7 @@ import {
   pointsScaleGradeFields,
 } from './gradeMath';
 import { isScored, type RubricDisplayCategory } from './rubric-display';
+import { getOwnCategoryPointMaxima } from '~/domain/assignment-types/rubric-category-options';
 
 /** The ACT writing scale, which reports a 2-12 composite rather than a percent. */
 export const ACT_WRITING_SCORING_TYPE = 'act_writing_2_12';
@@ -53,7 +54,8 @@ export function rubricScaleGradeFields({
   scoringType,
   maxScore,
 }: {
-  categories: Array<{ score: number }>;
+  /** `maxScore` is a category's own top score; see `pointsScaleGradeFields`. */
+  categories: Array<{ score: number; maxScore?: number }>;
   scoringType: string;
   maxScore: number;
 }): ScaleGradeFields | null {
@@ -106,11 +108,17 @@ export function rubricScaleGradeFieldsFromScores({
 }): ScaleGradeFields | null {
   if (!rubricScores || categories.length === 0) return null;
 
-  const scored: Array<{ score: number }> = [];
-  for (const category of categories) {
+  // Categories with their own point ranges are summed; see pointsScaleGradeFields.
+  const ownMaxima = getOwnCategoryPointMaxima(categories);
+  const scored: Array<{ score: number; maxScore?: number }> = [];
+  for (const [index, category] of categories.entries()) {
     const entry = rubricScores[category.key];
     if (!entry || !isScored(entry.score, minScore)) return null;
-    scored.push({ score: entry.score });
+    scored.push(
+      ownMaxima
+        ? { score: entry.score, maxScore: ownMaxima[index] }
+        : { score: entry.score }
+    );
   }
 
   return rubricScaleGradeFields({ categories: scored, scoringType, maxScore });

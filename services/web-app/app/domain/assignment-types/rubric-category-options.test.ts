@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import {
   getCategoryScoreBounds,
   getCategoryScoreLabel,
+  getOwnCategoryPointMaxima,
   isScoreInCategoryBands,
   isCategoryFeedbackEnabled,
   isGrammarHighlightCategory,
@@ -163,5 +164,48 @@ describe('getCategoryScoreLabel', () => {
     };
     expect(getCategoryScoreLabel(category, 3)).toBe('Solid');
     expect(getCategoryScoreLabel(category, 2)).toBeNull();
+  });
+});
+
+describe('getOwnCategoryPointMaxima', () => {
+  const pointBands = (max: number) =>
+    Array.from({ length: max + 1 }, (_, value) => ({
+      min: value,
+      max: value,
+      label: String(value),
+      description: '',
+    }));
+
+  test('returns each category top score when the categories have their own ranges', () => {
+    // ACAP Text-Dependent Writing: 4-4-2.
+    expect(
+      getOwnCategoryPointMaxima([
+        { key: 'purpose', bands: pointBands(4) },
+        { key: 'evidence', bands: pointBands(4) },
+        { key: 'conventions', bands: pointBands(2) },
+      ])
+    ).toEqual([4, 4, 2]);
+  });
+
+  test('is null when every category shares one range, which keeps the average', () => {
+    expect(
+      getOwnCategoryPointMaxima([
+        { key: 'a', bands: pointBands(3) },
+        { key: 'b', bands: pointBands(3) },
+      ])
+    ).toBeNull();
+  });
+
+  test('is null when any category has no bands', () => {
+    expect(
+      getOwnCategoryPointMaxima([
+        { key: 'a', bands: pointBands(4) },
+        { key: 'b' },
+      ])
+    ).toBeNull();
+  });
+
+  test('is null for an empty rubric', () => {
+    expect(getOwnCategoryPointMaxima([])).toBeNull();
   });
 });
