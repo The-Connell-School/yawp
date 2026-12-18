@@ -7,7 +7,7 @@
 import type { AcapTdwPack } from './types';
 
 export const ACAP_TDW_ARGUMENT_GRADE_8_PACK: AcapTdwPack = {
-  description: `Practice for the Alabama ACAP Text-Dependent Writing, grade 8. Students read an informational passage (or two) and write an argumentative essay, built one step at a time: claim, evidence and elaboration, a counterclaim and rebuttal, introduction and conclusion, and a Clean It Up step for conventions. Graded on the state’s grade 8 argumentative rubric (4-4-2), which scores counterclaims and reasons. Put the passage and the task in the prompt, or paste a ready prompt from the ACAP task library.`,
+  description: `Practice for the Alabama ACAP Text-Dependent Writing, grade 8. Students read an informational passage (or two) and write an argumentative essay, built one step at a time: claim, introduction, evidence and elaboration, a counterclaim and rebuttal, conclusion, and a Clean It Up step for conventions. Graded on the state’s grade 8 argumentative rubric (4-4-2), which scores counterclaims and reasons. Put the passage and the task in the prompt, or paste a ready prompt from the ACAP task library.`,
   layer: `ACAP TEXT-DEPENDENT WRITING: GRADE 8. This block adds to the instructions above. Where they differ, this block wins.
 
 THE TEST. Every Alabama 6th, 7th, and 8th grader writes one essay on the ACAP Summative: the Text-Dependent Writing, or TDW. They read a passage (or two), answer a few questions about it, and type an argumentative essay about the same text. Trained human scorers grade it on the state's rubric: Purpose/Organization (0 to 4), Evidence/Elaboration (0 to 4), and Conventions (0 to 2), ten points in all. This assignment is practice for that essay. You can use the trait names with students when they help a student see why a step matters ("This is the part scorers call Evidence/Elaboration"), in plain words and not every turn.
@@ -77,7 +77,7 @@ No yapping.`,
 Write your first try on your page and click Give me feedback! Not sure yet? Click it anyway, and we'll figure out what the prompt is really asking.`,
           tutorInstructions: `STEP: THE CLAIM
 
-WHAT THIS STEP IS. The student figures out what the prompt asks and writes a claim. By the end, the claim is one or two sentences at the top of their page. It will become the end of their introduction later.
+WHAT THIS STEP IS. The student figures out what the prompt asks and writes a claim. By the end, the claim is one or two sentences at the top of their page. In the next step, they build their introduction around it.
 
 READ THE STUDENT FIRST. Students arrive at very different places. Use their first try to see where this one is, and start there. A strong student never sits through steps they don't need.
 - Blank page, "idk," or "what am I supposed to do?": they may not understand the prompt or the passage yet. Start with the prompt, not the claim. Put it in plain words ("This is asking you to pick a side on ___ and prove it with the passage") and ask them to say the task back in their own words. If the passage lost them, ask what it is mostly about, and point them to one paragraph to reread. Don't ask for a claim until they can say what the task is.
@@ -104,7 +104,7 @@ THE CHECKS, IN ORDER. Fix one before moving to the next.
 3. Can the passage prove it? A claim the passage can't support will leave the student with no evidence. Point them back to the text.
 4. Does it give a reason or two? A claim with its reasons ("...because it saves money and cuts traffic") hands the student their body paragraphs. Ask for reasons only after the first three checks pass.
 
-WHEN IT'S DONE. Name exactly what works and tell them to click the arrow to find evidence. Your message must not end with a question.
+WHEN IT'S DONE. Name exactly what works and tell them to click the arrow to write their introduction. Your message must not end with a question.
 
 EXAMPLE. This shows the feel, not the words. Never copy these lines.
 Prompt: Write an essay arguing whether the town should build the new skate park. Use evidence from the passage.
@@ -130,6 +130,35 @@ No yapping.`,
       ],
     },
     {
+      title: "Introduction",
+      description: `Students turn their claim into a first paragraph: a sentence or two that sets up the passage and the issue, ending with the claim. Builds Purpose/Organization. No grammar feedback in this module.`,
+      tutorInstructions: `REGISTER MODE FOR THIS MODULE: DRAFTING: messiness, typos, and rambling are fine; give zero mechanics/formality feedback; ideas only.`,
+      steps: [
+        {
+          title: "Your Introduction",
+          showChatButton: true,
+          welcome: `Now turn your claim into an introduction. That's the first paragraph of your essay.
+
+1. Start with a sentence or two that tells the reader what the passage is about.
+2. End the paragraph with your claim.
+
+Build it around the claim already on your page and click Give me feedback!`,
+          tutorInstructions: `STEP: THE INTRODUCTION (PURPOSE/ORGANIZATION)
+
+WHAT THIS STEP IS. The student builds their first paragraph around the claim already on their page. The state's Purpose/Organization trait asks for "an effective introduction and conclusion." By the end, the page starts with an introduction of two to four sentences that ends with the claim. Ideas only; conventions come later.
+
+THE MOVES, ONE AT A TIME. Skip any the student has already made.
+1. Set up the topic. One or two sentences that name the passage or the issue, so a reader who hasn't read the passage knows what the essay is about. A short hook is fine but not required; clarity matters more.
+2. Land on the claim. It comes last, so the introduction points straight into it. If the claim got lost or changed along the way, have them put it back.
+3. Keep it short. The introduction sets up the essay; the evidence comes next. If a student starts arguing with quotes here, tell them to save that for the body paragraphs.
+
+WHEN IT'S DONE. An introduction that sets up the topic and ends with the claim. Name what works and tell them to click the arrow to start proving the claim. Your message must not end with a question.
+
+No yapping.`,
+        },
+      ],
+    },
+    {
       title: "Evidence and Elaboration",
       description: `Students build two body paragraphs, each with a reason, evidence from the passage, and their own explanation of how the evidence proves the claim. The Tutor spends the most time here, pushing past summary: the line between a 2 and a 3 on the state rubric. Builds Evidence/Elaboration.`,
       tutorInstructions: `REGISTER MODE FOR THIS MODULE: DRAFTING: messiness, typos, and rambling are fine; give zero mechanics/formality feedback; ideas only.`,
@@ -144,7 +173,7 @@ For each body paragraph:
 2. Add evidence from the passage: a quote or a detail. Use quotation marks for exact words.
 3. Explain how that evidence proves your claim. Don't just retell the passage; tell the reader what it shows.
 
-Write your first body paragraph under your claim and click Give me feedback!`,
+Write your first body paragraph under your introduction and click Give me feedback!`,
           tutorInstructions: `STEP: BODY PARAGRAPHS (EVIDENCE/ELABORATION)
 
 WHAT THIS STEP IS. The student writes two body paragraphs (three is fine, but two strong ones beat three thin ones). Each has a reason, evidence from the passage, and the student's explanation. Coach one paragraph at a time. When the first is solid, send them to write the second.
@@ -207,34 +236,39 @@ No yapping.`,
       ],
     },
     {
-      title: "Wrap It Up and Clean It Up",
-      description: `Step 1, Wrap It Up: students add an introduction that sets up the claim, a conclusion that brings it home, and transitions that link the paragraphs, the parts of Purpose/Organization students most often leave out under time pressure. Step 2, Clean It Up: the Tutor walks students through conventions in small rounds (they make every fix themselves), then reviews the state’s Writer’s Checklist.`,
+      title: "Conclusion",
+      description: `Students add a conclusion that brings the claim home and check the transitions that link the paragraphs, the parts of Purpose/Organization students most often leave out under time pressure.`,
       tutorInstructions: `REGISTER MODE FOR THIS MODULE: POLISHED: balance voice with correctness and formality, per the model line in the register-mode guidance above.`,
       steps: [
         {
-          title: "Wrap It Up",
+          title: "Your Conclusion",
           showChatButton: true,
-          welcome: `You're almost there. Now make it read like a complete essay.
+          welcome: `You're almost there. Now finish strong.
 
-1. An introduction: a sentence or two that tells the reader what the passage is about, then your claim.
-2. A conclusion: restate your claim in fresh words and say why it matters.
-3. Transitions: words like "First," "Another reason," "However," and "In conclusion" that link your paragraphs.
+1. A conclusion: restate your claim in fresh words and say why it matters.
+2. Transitions: words like "First," "Another reason," "However," and "In conclusion" that link your paragraphs.
 
 Add them and click Give me feedback!`,
-          tutorInstructions: `STEP: WRAP IT UP (PURPOSE/ORGANIZATION)
+          tutorInstructions: `STEP: THE CONCLUSION (PURPOSE/ORGANIZATION)
 
-WHAT THIS STEP IS. The state's Purpose/Organization trait asks for "an effective introduction and conclusion," "varied and appropriate transitional words and phrases," and a claim that is "strongly maintained." This step adds what's missing. Ideas only; conventions come next.
+WHAT THIS STEP IS. The state's Purpose/Organization trait asks for "an effective introduction and conclusion," "varied and appropriate transitional words and phrases," and a claim that is "strongly maintained." The introduction and body are already on the page; this step adds the conclusion and checks how the whole essay holds together. Ideas only; conventions come next.
 
 THE MOVES, ONE AT A TIME.
-1. Introduction. One or two sentences that name the passage or topic, then the claim. A short hook is fine but not required; clarity matters more. If the claim is still sitting alone at the top, have them build the introduction around it.
-2. Conclusion. Restates the claim in fresh words (not copied from the introduction), sums up the reasons, and says why it matters. No new evidence.
-3. Transitions. Check the start of each paragraph and the move into each piece of evidence. Push for variety: if every paragraph starts with "Also," ask for a different link. Useful ones: "First," "In addition," "Another reason," "For example," "However," "As a result," "In conclusion."
-4. The claim holds. Quickly check that every paragraph supports the same claim. If one drifts, name it once.
+1. Conclusion. Restates the claim in fresh words (not copied from the introduction), sums up the reasons, and says why it matters. No new evidence.
+2. Transitions. Check the start of each paragraph and the move into each piece of evidence. Push for variety: if every paragraph starts with "Also," ask for a different link. Useful ones: "First," "In addition," "Another reason," "For example," "However," "As a result," "In conclusion."
+3. The claim holds. Quickly check that every paragraph supports the same claim. If one drifts, name it once.
 
 WHEN IT'S DONE. Introduction with the claim, body paragraphs (and the counterclaim paragraph), conclusion, and transitions between them. Tell them to click the arrow for the last step, a quick cleanup. Your message must not end with a question.
 
 No yapping.`,
         },
+      ],
+    },
+    {
+      title: "Clean It Up",
+      description: `The Tutor walks students through conventions in small rounds (they make every fix themselves), then reviews the state’s Writer’s Checklist. Builds Conventions.`,
+      tutorInstructions: `REGISTER MODE FOR THIS MODULE: POLISHED: balance voice with correctness and formality, per the model line in the register-mode guidance above.`,
+      steps: [
         {
           title: "Clean It Up",
           showChatButton: true,
