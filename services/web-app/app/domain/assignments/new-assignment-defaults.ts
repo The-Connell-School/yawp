@@ -1,4 +1,8 @@
 import { ACT_WRITING_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/act-writing-assignment-type';
+import {
+  ACAP_TDW_DEFAULT_POINT_VALUE,
+  isAcapTdwAssignmentTypeKind,
+} from '~/domain/assignment-types/acap-tdw-kinds';
 import { CLASS_STARTER_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/class-starter-rubric';
 import { GALS_CLAIMS_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/gals-claims-rubric';
 import { DAILY_PAGES_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/daily-pages-rubric';
@@ -42,6 +46,10 @@ export function defaultPointValueForNewAssignment(
   }
   if (context.kind === ACT_WRITING_ASSIGNMENT_TYPE_KIND) {
     return ACT_WRITING_DEFAULT_POINT_VALUE;
+  }
+  // ACAP TDW opens at 10 points, the state's 4-4-2 (Dec 18, 2026).
+  if (isAcapTdwAssignmentTypeKind(context.kind)) {
+    return ACAP_TDW_DEFAULT_POINT_VALUE;
   }
   if (context.kind === GALS_CLAIMS_ASSIGNMENT_TYPE_KIND) {
     return GALS_CLAIMS_DEFAULT_POINT_VALUE;

@@ -84,6 +84,9 @@ import { ExitTicketPromptGenerator } from './exit-ticket-prompt-generator/exit-t
 import { ActPromptsLibrary } from './act-prompts-library/act-prompts-library';
 import type { ActPrompt } from './act-prompts-library/data';
 import actPromptsRaw from './act-prompts-library/prompts.json';
+import { AcapPromptsLibrary } from './acap-prompts-library/acap-prompts-library';
+import { acapPromptsForKind, type AcapPrompt } from './acap-prompts-library/data';
+import acapPromptsRaw from './acap-prompts-library/prompts.json';
 import { ACT_WRITING_ASSIGNMENT_TYPE_KIND } from '~/domain/assignment-types/act-writing-assignment-type';
 import type { GeneratedExitTicketOption } from './exit-ticket-prompt-generator/prompt-generator';
 import { isTeacherPromptGeneratorEnabled } from '~/domain/teacher-prompt-generator/gate.server';
@@ -186,6 +189,7 @@ const ALL_SHORT_FORM_PROMPTS = toShortFormLibraryEntries(
   shortFormPromptsRaw as ShortFormPrompt[]
 );
 const ALL_ACT_PROMPTS = actPromptsRaw as ActPrompt[];
+const ALL_ACAP_PROMPTS = acapPromptsRaw as AcapPrompt[];
 const SERIOUSNESS_ORDER: PromptSeriousness[] = [
   'playful',
   'light',
@@ -743,6 +747,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     isTeacher && assignmentType.kind === ACT_WRITING_ASSIGNMENT_TYPE_KIND
       ? { prompts: ALL_ACT_PROMPTS }
       : null;
+  // ACAP TDW task library (Dec 18): ready prompts with the passage in them.
+  const acapPrompts = isTeacher
+    ? acapPromptsForKind(assignmentType.kind, ALL_ACAP_PROMPTS)
+    : [];
+  const acapPromptLibrary = acapPrompts.length > 0 ? { prompts: acapPrompts } : null;
   let apHistoryLibrary = null;
   if (isApHistory) {
     if (profile.role === 'TEACHER' && assignmentEnabledTeacherClasses.length > 0) {
@@ -833,6 +842,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     shortFormPromptLibrary,
     thesisPromptLibrary,
     actPromptLibrary,
+    acapPromptLibrary,
     thesisDecks,
     apHistoryLibrary,
     // Teacher-facing guidance, so it follows the same role gate the other
@@ -1685,6 +1695,19 @@ export default function AppAssignmentTypesIdRoute() {
             <ActPromptsLibrary
               topNote={landingPage?.libraryNote ?? null}
               prompts={data.actPromptLibrary.prompts}
+              assignmentCreationLocked={creationLocked}
+              onSelectPrompt={({ title, prompt }) => {
+                if (creationLocked) return;
+                beginAssignmentCreation({ title, prompt });
+              }}
+            />
+          </div>
+        ) : null}
+        {data.acapPromptLibrary ? (
+          <div className="pb-6" data-tour="type-library">
+            <AcapPromptsLibrary
+              topNote={landingPage?.libraryNote ?? null}
+              prompts={data.acapPromptLibrary.prompts}
               assignmentCreationLocked={creationLocked}
               onSelectPrompt={({ title, prompt }) => {
                 if (creationLocked) return;

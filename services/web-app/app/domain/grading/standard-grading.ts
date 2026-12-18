@@ -1,9 +1,11 @@
 import { ACT_WRITING_ASSIGNMENT_TYPE_KIND, isActWritingTitle } from '~/domain/assignment-types/act-writing-assignment-type';
+import { isAcapTdwAssignmentTypeKind } from '~/domain/assignment-types/acap-tdw-kinds';
 import type { GradingAssistantStrictnessLevel } from './grading-assistant-strictness';
 
 /**
  * Types scored on a fixed outside scale grade at one standard level (Brian,
- * Dec 10, 2026). ACT only for now; AP types will join later. Beginner and Advanced would
+ * Dec 10, 2026). ACT, and the ACAP TDW types on the state 4-4-2 (Dec 18).
+ * AP types will join later. Beginner and Advanced would
  * shift the score after the fact, so the total would stop matching the domain
  * scores, and teachers would no longer see a real ACT score.
  */
@@ -21,6 +23,7 @@ export function assignmentTypeUsesStandardGrading(
 ): boolean {
   if (!type) return false;
   if (type.kind === ACT_WRITING_ASSIGNMENT_TYPE_KIND) return true;
+  if (isAcapTdwAssignmentTypeKind(type.kind)) return true;
   return isActWritingTitle(type.title);
 }
 

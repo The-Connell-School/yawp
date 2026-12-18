@@ -23,6 +23,11 @@ import {
 } from './act-writing-assignment-type';
 import { DAILY_PAGES_ASSIGNMENT_TYPE_KIND } from './daily-pages-rubric';
 import {
+  ACAP_TDW_CALIBRATION_NOTES,
+  ACAP_TDW_SCORING_SCALE,
+  acapTdwRubricConfigs,
+} from './acap-tdw-assignment-types';
+import {
   CLASS_STARTER_ASSIGNMENT_TYPE_KIND,
   CLASS_STARTER_PROMPT_CONFIG,
   CLASS_STARTER_RUBRIC,
@@ -91,7 +96,8 @@ export type AssignmentTypeRubricConfigSource =
   | 'exit-ticket-default'
   | 'gals-claims-default'
   | 'strode-autobiography-default'
-  | 'act-writing-default';
+  | 'act-writing-default'
+  | 'acap-tdw-default';
 
 export type AssignmentTypeRubricConfigInput = {
   /**
@@ -288,7 +294,26 @@ const actWritingConfig: AssignmentTypeRubricConfig = {
   defaultLabel: 'ACT Writing',
 };
 
+// ACAP Text-Dependent Writing (Dec 18, 2026): one state 4-4-2 rubric per type.
+const acapTdwConfigsByKind: Record<string, AssignmentTypeRubricConfig> =
+  Object.fromEntries(
+    acapTdwRubricConfigs().map(({ kind, title, rubric, promptConfig }) => [
+      kind,
+      {
+        source: 'acap-tdw-default',
+        scoringScale: ACAP_TDW_SCORING_SCALE,
+        rubric,
+        promptConfig,
+        outputSchema: { ...DEFAULT_OUTPUT_SCHEMA_JSON },
+        calibrationNotes: ACAP_TDW_CALIBRATION_NOTES,
+        rubricIncomplete: false,
+        defaultLabel: title,
+      } satisfies AssignmentTypeRubricConfig,
+    ])
+  );
+
 const defaultRubricConfigsByKind: Record<string, AssignmentTypeRubricConfig> = {
+  ...acapTdwConfigsByKind,
   [DAILY_PAGES_ASSIGNMENT_TYPE_KIND]: dailyPagesEngagementConfig,
   [CLASS_STARTER_ASSIGNMENT_TYPE_KIND]: classStarterConfig,
   [EXIT_TICKET_ASSIGNMENT_TYPE_KIND]: {
