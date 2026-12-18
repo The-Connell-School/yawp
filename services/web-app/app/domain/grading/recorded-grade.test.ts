@@ -163,3 +163,88 @@ describe('rubricScaleGradeFieldsFromScores', () => {
     ).toBeNull();
   });
 });
+
+describe('categories with their own point ranges', () => {
+  const pointBands = (max: number) =>
+    Array.from({ length: max + 1 }, (_, value) => ({
+      min: value,
+      max: value,
+      label: String(value),
+      description: '',
+    }));
+  // ACAP Text-Dependent Writing: 4-4-2, 10 points in all.
+  const acapCategories = [
+    { key: 'purpose', label: 'Purpose', description: '', weight: 0.4, bands: pointBands(4) },
+    { key: 'evidence', label: 'Evidence', description: '', weight: 0.4, bands: pointBands(4) },
+    { key: 'conventions', label: 'Conventions', description: '', weight: 0.2, bands: pointBands(2) },
+  ];
+
+  test('adds the category scores up out of the sum of their top scores', () => {
+    expect(
+      rubricScaleGradeFields({
+        categories: [
+          { score: 4, maxScore: 4 },
+          { score: 3, maxScore: 4 },
+          { score: 2, maxScore: 2 },
+        ],
+        scoringType: 'rubric_points',
+        maxScore: 4,
+      })
+    ).toEqual({
+      overallScore: 9,
+      numericPercentage: null,
+      letterGrade: null,
+      score: '9/10',
+    });
+  });
+
+  test('reads the ranges off the rubric when grading from a score map', () => {
+    expect(
+      rubricScaleGradeFieldsFromScores({
+        rubricScores: {
+          purpose: { score: 4 },
+          evidence: { score: 3 },
+          conventions: { score: 2 },
+        },
+        categories: acapCategories,
+        minScore: 0,
+        maxScore: 4,
+        scoringType: 'rubric_points',
+      })
+    ).toMatchObject({ overallScore: 9, score: '9/10' });
+  });
+
+  test('a zero in a category counts as zero points, not as unscored', () => {
+    expect(
+      rubricScaleGradeFieldsFromScores({
+        rubricScores: {
+          purpose: { score: 2 },
+          evidence: { score: 1 },
+          conventions: { score: 0 },
+        },
+        categories: acapCategories,
+        minScore: 0,
+        maxScore: 4,
+        scoringType: 'rubric_points',
+      })
+    ).toMatchObject({ overallScore: 3, score: '3/10' });
+  });
+
+  test('categories that share one range keep the rounded average', () => {
+    expect(
+      rubricScaleGradeFieldsFromScores({
+        rubricScores: { a: { score: 3 }, b: { score: 2 }, c: { score: 2 } },
+        categories: ['a', 'b', 'c'].map((key) => ({
+          key,
+          label: key,
+          description: '',
+          weight: 1,
+          bands: pointBands(3),
+        })),
+        minScore: 0,
+        maxScore: 3,
+        scoringType: 'rubric_points',
+      })
+    ).toMatchObject({ overallScore: 2, score: '2/3' });
+  });
+});

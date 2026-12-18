@@ -130,9 +130,37 @@ export function pointsScaleGradeFields({
   categories,
   maxScore,
 }: {
-  categories: Array<{ score: number }>;
+  /**
+   * `maxScore` on a category is its own top score. When every category carries
+   * one, the grade is the sum of the scores out of the sum of those tops
+   * (ACAP's 4-4-2 is out of 10); otherwise it is the average on the shared scale.
+   */
+  categories: Array<{ score: number; maxScore?: number }>;
   maxScore: number;
 }) {
+  const ownMaxima = categories.map((item) => item.maxScore);
+  if (
+    ownMaxima.every(
+      (value): value is number =>
+        typeof value === 'number' && Number.isFinite(value) && value > 0
+    )
+  ) {
+    const possible = ownMaxima.reduce((sum, value) => sum + value, 0);
+    const earned = Math.max(
+      0,
+      Math.min(
+        possible,
+        Math.round(categories.reduce((sum, item) => sum + item.score, 0))
+      )
+    );
+    return {
+      overallScore: earned,
+      numericPercentage: null,
+      letterGrade: null,
+      score: `${earned}/${possible}`,
+    };
+  }
+
   const average =
     categories.reduce((sum, item) => sum + item.score, 0) / categories.length;
   const earned = Math.max(0, Math.min(maxScore, Math.round(average)));

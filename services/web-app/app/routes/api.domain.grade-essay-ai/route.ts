@@ -46,7 +46,9 @@ import { computeIpHash } from '~/utils/ai-usage-log.server';
 import {
   computeWeightedBandPercentage,
   formatGrade,
+  isPointsScaleScoringType,
   letterFromPercent,
+  parsePointScore,
   scoreToPercent,
 } from '~/domain/grading/gradeMath';
 import {
@@ -59,6 +61,7 @@ import { resolveAssignmentTypeGradingConfig } from '~/domain/assignment-types/as
 import { scaleDailyPagesForAssignment } from '~/domain/assignment-types/daily-pages-assignment-points';
 import type { RubricCategory as GradingRubricCategory } from '~/domain/assignment-types/assignment-type-rubric.shared';
 import {
+  getOwnCategoryPointMaxima,
   isBandScoredRubric,
   isGrammarHighlightCategory,
   isScoreInCategoryAllowedScores,
@@ -613,6 +616,28 @@ function computeBandScoredGradeFields({
   };
 }
 
+/**
+ * Attaches each category's own top score when the rubric gives its categories
+ * different ranges (ACAP's 4-4-2), so a raw-points grade adds them up rather
+ * than averaging them. Matched by key: the model may return categories in any
+ * order.
+ */
+function withOwnCategoryMaxima(
+  categories: Array<{ key?: string; score: number }>,
+  rubricCategories: GradingRubricCategory[]
+): Array<{ score: number; maxScore?: number }> {
+  const maxima = getOwnCategoryPointMaxima(rubricCategories);
+  if (!maxima) return categories;
+  const maxByKey = new Map(
+    rubricCategories.map((category, index) => [category.key, maxima[index]])
+  );
+  return categories.map((category) => {
+    const maxScore =
+      category.key === undefined ? undefined : maxByKey.get(category.key);
+    return maxScore === undefined ? category : { ...category, maxScore };
+  });
+}
+
 function buildDynamicGradeFields({
   categories,
   rubricScores,
@@ -622,7 +647,7 @@ function buildDynamicGradeFields({
   bandScored,
   assignmentTypeKind,
 }: {
-  categories: Array<{ score: number }>;
+  categories: Array<{ key?: string; score: number }>;
   rubricScores: Record<string, Prisma.InputJsonValue>;
   scoringType: string;
   maxScore: number;
@@ -632,7 +657,11 @@ function buildDynamicGradeFields({
 }) {
   // Bands define valid category scores; the scoring type determines whether
   // the result is raw points or a percentage. Daily Pages remains 18/30.
-  const nonLegacy = rubricScaleGradeFields({ categories, scoringType, maxScore });
+  const nonLegacy = rubricScaleGradeFields({
+    categories: withOwnCategoryMaxima(categories, rubricCategories),
+    scoringType,
+    maxScore,
+  });
   if (nonLegacy) return nonLegacy;
 
   if (bandScored) {
@@ -2204,12 +2233,19 @@ In overallComment, start with "${studentFirstName}," and continue with concise, 
         Number.isFinite(adjusted.numericPercentage)
           ? adjusted.numericPercentage
           : null;
+      // A raw-points grade carries its own denominator ("9/10" when the
+      // categories have their own ranges), which is not always maxScore.
+      const rawPoints = isPointsScaleScoringType(scoringType)
+        ? parsePointScore(adjusted.score)
+        : null;
       const pointsFromPercent =
         pct != null
           ? Math.round((pct / 100) * assignmentTotal)
-          : Number.isFinite(adjusted.overallScore) && maxScore > 0
-            ? Math.round((adjusted.overallScore / maxScore) * assignmentTotal)
-            : Number.NaN;
+          : rawPoints
+            ? Math.round((rawPoints.earned / rawPoints.possible) * assignmentTotal)
+            : Number.isFinite(adjusted.overallScore) && maxScore > 0
+              ? Math.round((adjusted.overallScore / maxScore) * assignmentTotal)
+              : Number.NaN;
       if (!Number.isFinite(pointsFromPercent)) {
         return dataResponse(
           {
