@@ -258,3 +258,53 @@ export function acapTdwFixtureRows(configs: readonly AcapTdwTypeSeedConfig[]) {
     ),
   };
 }
+
+/**
+ * Preview-only refresh. A PR preview keeps its database between deploys, so an
+ * edit to the create-only migration above never reaches it. This SQL brings
+ * the ACAP rows in an existing database up to the current text and structure:
+ * it updates or inserts every row by id and deletes steps and modules that no
+ * longer exist (their progress rows cascade). Written by
+ *   bun run --cwd packages/prisma write-acap-tdw-migration --refresh
+ * as a new timestamped migration. Delete all refresh migrations before merge:
+ * the main migration already holds the final text.
+ */
+export function acapTdwRefreshSql(configs: readonly AcapTdwTypeSeedConfig[]): string {
+  const parts: string[] = [
+    `SET lock_timeout = '5s';`,
+    '',
+    `-- PREVIEW-ONLY refresh of the ACAP TDW rows. GENERATED; delete before merge.`,
+  ];
+  for (const config of configs) {
+    const { type: t, modules } = buildAcapTdwTypeRows(config);
+    const list = (ids: string[]) => ids.map((id) => quote(id)).join(', ');
+    const moduleIds = modules.map((m) => m.module.id);
+    const instructionIds = modules.flatMap((m) => m.instructions.map((s) => s.instruction.id));
+    parts.push(
+      '',
+      `-- ===== ${t.title} =====`,
+      `UPDATE "AssignmentType" SET "updatedAt" = NOW(), "title" = ${quote(t.title)}, "description" = ${quote(t.description)}, "position" = ${t.position}, "tutorInstructions" = ${quote(t.tutorInstructions)}`,
+      `WHERE "id" = ${quote(t.id)};`,
+      `DELETE FROM "AssignmentModule" WHERE "assignmentTypeId" = ${quote(t.id)} AND "id" NOT IN (${list(moduleIds)});`,
+      `DELETE FROM "AssignmentModuleInstruction" WHERE "assignmentModuleId" IN (${list(moduleIds)}) AND "id" NOT IN (${list(instructionIds)});`
+    );
+    for (const { module: m, instructions } of modules) {
+      parts.push(
+        `INSERT INTO "AssignmentModule" ("id", "createdAt", "updatedAt", "title", "position", "description", "tutorInstructions", "assignmentTypeId")`,
+        `SELECT ${quote(m.id)}, NOW(), NOW(), ${quote(m.title)}, ${m.position}, ${quote(m.description)}, ${quote(m.tutorInstructions)}, t."id" FROM "AssignmentType" t WHERE t."id" = ${quote(t.id)}`,
+        `ON CONFLICT ("id") DO UPDATE SET "updatedAt" = NOW(), "title" = EXCLUDED."title", "position" = EXCLUDED."position", "description" = EXCLUDED."description", "tutorInstructions" = EXCLUDED."tutorInstructions", "assignmentTypeId" = EXCLUDED."assignmentTypeId";`
+      );
+      for (const { instruction: i, button: b } of instructions) {
+        parts.push(
+          `INSERT INTO "AssignmentModuleInstruction" ("id", "createdAt", "updatedAt", "position", "title", "prompt", "tutorInstructions", "showChatButton", "showNextButton", "assignmentModuleId")`,
+          `SELECT ${quote(i.id)}, NOW(), NOW(), ${i.position}, ${quote(i.title)}, ${quote(i.prompt)}, ${quote(i.tutorInstructions)}, ${i.showChatButton}, ${i.showNextButton}, m."id" FROM "AssignmentModule" m WHERE m."id" = ${quote(m.id)}`,
+          `ON CONFLICT ("id") DO UPDATE SET "updatedAt" = NOW(), "position" = EXCLUDED."position", "title" = EXCLUDED."title", "prompt" = EXCLUDED."prompt", "tutorInstructions" = EXCLUDED."tutorInstructions", "showChatButton" = EXCLUDED."showChatButton", "showNextButton" = EXCLUDED."showNextButton", "assignmentModuleId" = EXCLUDED."assignmentModuleId";`,
+          `INSERT INTO "AssignmentModuleInstructionButton" ("id", "createdAt", "updatedAt", "position", "label", "action", "assignmentModuleInstructionId")`,
+          `SELECT ${quote(b.id)}, NOW(), NOW(), ${b.position}, ${quote(b.label)}, ${quote(b.action)}, i."id" FROM "AssignmentModuleInstruction" i WHERE i."id" = ${quote(i.id)}`,
+          `ON CONFLICT ("id") DO UPDATE SET "updatedAt" = NOW(), "position" = EXCLUDED."position", "label" = EXCLUDED."label", "action" = EXCLUDED."action", "assignmentModuleInstructionId" = EXCLUDED."assignmentModuleInstructionId";`
+        );
+      }
+    }
+  }
+  return `${parts.join('\n')}\n`;
+}
