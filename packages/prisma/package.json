@@ -27,6 +27,7 @@
     "generate": "prisma generate",
     "build": "tsc",
     "migrate-remote": "bun run scripts/migrate-remote.ts",
+    "write-acap-tdw-migration": "bun ./scripts/acap-tdw/write-migration.ts",
     "archive-non-canonical-submissions": "bun ./scripts/archive-non-canonical-submissions.ts",
     "compare-grade-submission-parity": "bun ./scripts/compare-grade-submission-parity.ts",
     "seed-ap-history-library": "bun run scripts/seed-ap-history-library.ts",
