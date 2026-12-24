@@ -7,6 +7,8 @@ export SOURCE_DIR
 export PREVIEW_CONTROL_DIR="$SCRIPT_DIR"
 
 source "$SCRIPT_DIR/tooling-artifacts.sh"
+# shellcheck source=/dev/null
+source "$SCRIPT_DIR/data-source-fingerprint.sh"
 
 export PREVIEW_DATA_MODE="${PREVIEW_DATA_MODE:-seed}"
 
@@ -57,7 +59,8 @@ if [[ "$DATA_MODE" == "sanitized-production" && "$DUMP_VERSION" == "unversioned"
 fi
 if [[ "$DATA_MODE" == "production-dump" || "$DATA_MODE" == "sanitized-production" ]]; then
   if [[ "$DUMP_URI" == *"production.dump"* && "${ALLOW_UNSANITIZED_PREVIEW_DUMP:-false}" != "true" ]]; then
-    echo "Refusing to restore production.dump into preview without ALLOW_UNSANITIZED_PREVIEW_DUMP=true" >&2
+    echo "Refusing to restore production.dump into preview without ALLOW_UNSANITIZED_PREVIEW_DUMP=true." >&2
+    echo "Change PREVIEW_DB_DUMP_S3_URI to s3://yawp-preview-videos/sanitized-preview.dump." >&2
     exit 1
   fi
 fi
@@ -80,7 +83,7 @@ DB_COMPOSE_DIR="$ROOT/postgres"
 DB_COMPOSE_FILE="$DB_COMPOSE_DIR/docker-compose.yml"
 TOOLING_FINGERPRINT_FILE="$PREVIEW_DIR/tooling.sha256"
 DATA_SOURCE_FINGERPRINT_FILE="$PREVIEW_DIR/data-source"
-DATA_SOURCE_FINGERPRINT="${DATA_MODE}:${DUMP_URI}:${DUMP_VERSION}"
+DATA_SOURCE_FINGERPRINT="$(preview_data_source_fingerprint)"
 DATA_SOURCE_CHANGED=1
 TOOLING_CHANGED=1
 DATABASE_CREATED=0
@@ -141,7 +144,7 @@ else
   export PREVIEW_ACCESS_MASTER_LABEL="${PREVIEW_ACCESS_MASTER_LABEL:-Master}"
 fi
 
-if [[ -f "$DATA_SOURCE_FINGERPRINT_FILE" && "$(<"$DATA_SOURCE_FINGERPRINT_FILE")" == "$DATA_SOURCE_FINGERPRINT" ]]; then
+if [[ -f "$DATA_SOURCE_FINGERPRINT_FILE" ]] && preview_data_source_fingerprints_match "$(<"$DATA_SOURCE_FINGERPRINT_FILE")" "$DATA_SOURCE_FINGERPRINT"; then
   DATA_SOURCE_CHANGED=0
 elif [[ "$SLUG" == "demo" && "${DEMO_RESET_DATA:-false}" != "true" ]]; then
   if [[ -f "$DATA_SOURCE_FINGERPRINT_FILE" ]]; then
