@@ -87,3 +87,8 @@ output "cloudtrail_kms_key_arn" {
   description = "KMS key used for production CloudTrail log encryption, when enabled."
   value       = try(aws_kms_key.cloudtrail[0].arn, null)
 }
+
+output "production_edge_waf_arn" {
+  description = "WAFv2 web ACL attached to the production CloudFront distribution, when the production edge is enabled."
+  value       = try(aws_wafv2_web_acl.production_edge[0].arn, null)
+}
