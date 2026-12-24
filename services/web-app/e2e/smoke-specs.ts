@@ -65,34 +65,28 @@ export const E2E_SMOKE_SPECS = [
   'e2e/tests/teacher.ap-history-new-assignment.spec.ts',
 ] as const;
 
-export type SmokeShard = 1 | 2 | 3 | 4 | 5 | 6;
+export type SmokeShard = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
-/** Duration-weighted file assignment (lesson-planner isolated on shard 6). */
+/**
+ * Duration-weighted file assignment from main CI run 50333298383.
+ * Heavy files sit on their own shards so Playwright wall time tracks the
+ * slowest file instead of stacking document-editor, lesson-planner-run-3,
+ * and lesson-planner onto already long shards.
+ */
 export const E2E_SMOKE_SHARDS: Record<SmokeShard, readonly string[]> = {
   1: [
-    'e2e/tests/ua.student-onboarding.spec.ts',
-    'e2e/tests/collab-carets.spec.ts',
-    'e2e/tests/admin.assignment-types.spec.ts',
-    'e2e/tests/student.unreleased-grade-loader-privacy.spec.ts',
-    'e2e/tests/teacher.tutor-off-badge.spec.ts',
-    'e2e/tests/teacher.daily-pages-sjp-swap-persistence.spec.ts',
-    'e2e/tests/teacher.class-starter-grading.spec.ts',
     'e2e/tests/teacher.lesson-planner-run-2.spec.ts',
+    'e2e/tests/collab-carets.spec.ts',
+    'e2e/tests/ua.student-onboarding.spec.ts',
+    'e2e/tests/admin.assignment-types.spec.ts',
+    'e2e/tests/teacher.daily-pages-sjp-swap-persistence.spec.ts',
+    'e2e/tests/student.unreleased-grade-loader-privacy.spec.ts',
+    'e2e/tests/teacher.exit-ticket-revised.spec.ts',
   ],
   2: [
     'e2e/tests/document-editor.spec.ts',
+    'e2e/tests/document-editor-v2-states.spec.ts',
     'e2e/tests/document-editor-v2-margin.spec.ts',
-  'e2e/tests/document-editor-v2-states.spec.ts',
-    'e2e/tests/teacher.exit-ticket.spec.ts',
-  'e2e/tests/teacher.exit-ticket-revised.spec.ts',
-    'e2e/tests/auth.signin.spec.ts',
-    'e2e/tests/document-local-first-persistence.spec.ts',
-    'e2e/tests/teacher.class-documents-filter-counts.spec.ts',
-    'e2e/tests/teacher.daily-pages-grammar-toggle.spec.ts',
-    'e2e/tests/admin.assignment-type-archive.spec.ts',
-    'e2e/tests/teacher.my-assignments-scroll.spec.ts',
-    'e2e/tests/teacher.staff-teacher-notes.spec.ts',
-    'e2e/tests/teacher.ap-history-new-assignment.spec.ts',
   ],
   3: [
     'e2e/tests/teacher.class-page-redesign.spec.ts',
@@ -107,16 +101,17 @@ export const E2E_SMOKE_SHARDS: Record<SmokeShard, readonly string[]> = {
     'e2e/tests/teacher.lesson-planner-review.spec.ts',
   ],
   4: [
-    'e2e/tests/free-tier.onboarding.spec.ts',
-    'e2e/tests/teacher.reporter.spec.ts',
     'e2e/tests/student.document-image-upload.spec.ts',
-    'e2e/tests/teacher.holistic-grading.spec.ts',
-    'e2e/tests/free-tier.feature-flag.spec.ts',
-    'e2e/tests/free-tier.bundle-quotas.spec.ts',
     'e2e/tests/auth.free-tier-handle-join.spec.ts',
+    'e2e/tests/teacher.reporter.spec.ts',
+    'e2e/tests/free-tier.onboarding.spec.ts',
+    'e2e/tests/teacher.exit-ticket.spec.ts',
+    'e2e/tests/admin.assignment-type-archive.spec.ts',
+    'e2e/tests/teacher.holistic-grading.spec.ts',
+    'e2e/tests/free-tier.bundle-quotas.spec.ts',
     'e2e/tests/student.act-writing-ready.spec.ts',
     'e2e/tests/teacher.daily-pages-pinned-legacy-tiers.spec.ts',
-    'e2e/tests/teacher.lesson-planner-run-3.spec.ts',
+    'e2e/tests/free-tier.feature-flag.spec.ts',
   ],
   5: [
     'e2e/tests/document-regression.spec.ts',
@@ -134,21 +129,35 @@ export const E2E_SMOKE_SHARDS: Record<SmokeShard, readonly string[]> = {
     'e2e/tests/teacher.lesson-planner-run-4.spec.ts',
   ],
   6: [
-    'e2e/tests/admin.organization-assignment-types.spec.ts',
     'e2e/tests/teacher.lesson-planner.spec.ts',
-    'e2e/tests/teacher.lesson-planner-run-5.spec.ts',
-    'e2e/tests/teacher.lesson-planner-run-6.spec.ts',
-    'e2e/tests/teacher.lesson-planner-stack-v2.spec.ts',
-    'e2e/tests/teacher.lesson-planner-library-v2.spec.ts',
-    'e2e/tests/teacher.lesson-planner-unit-build.spec.ts',
+    'e2e/tests/admin.organization-assignment-types.spec.ts',
     'e2e/tests/teacher.lesson-planner-round-3.spec.ts',
+  ],
+  7: [
+    'e2e/tests/teacher.lesson-planner-run-3.spec.ts',
+    'e2e/tests/document-local-first-persistence.spec.ts',
+  ],
+  8: [
+    'e2e/tests/teacher.lesson-planner-run-6.spec.ts',
+    'e2e/tests/teacher.lesson-planner-unit-build.spec.ts',
+    'e2e/tests/teacher.lesson-planner-library-v2.spec.ts',
+    'e2e/tests/teacher.lesson-planner-stack-v2.spec.ts',
+    'e2e/tests/teacher.lesson-planner-run-5.spec.ts',
     'e2e/tests/teacher.lesson-planner-round-4.spec.ts',
+    'e2e/tests/teacher.class-documents-filter-counts.spec.ts',
+    'e2e/tests/auth.signin.spec.ts',
+    'e2e/tests/teacher.daily-pages-grammar-toggle.spec.ts',
+    'e2e/tests/teacher.ap-history-new-assignment.spec.ts',
+    'e2e/tests/teacher.staff-teacher-notes.spec.ts',
+    'e2e/tests/teacher.my-assignments-scroll.spec.ts',
+    'e2e/tests/teacher.class-starter-grading.spec.ts',
+    'e2e/tests/teacher.tutor-off-badge.spec.ts',
   ],
 };
 
 export function parseSmokeShardArg(raw: string | undefined): SmokeShard | undefined {
   if (!raw) return undefined;
-  const match = raw.match(/^([1-6])(?:\/\d+)?$/);
+  const match = raw.match(/^([1-8])(?:\/\d+)?$/);
   if (!match) throw new Error(`Invalid smoke shard: ${raw}`);
   return Number(match[1]) as SmokeShard;
 }

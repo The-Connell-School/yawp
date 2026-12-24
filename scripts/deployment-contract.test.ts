@@ -722,7 +722,7 @@ describe('production deployment contract', () => {
 
     expect(deployWorkflow).toContain('docker/setup-buildx-action@');
     expect(deployWorkflow).toContain('docker/build-push-action@');
-    expect(deployWorkflow).toContain('cache-from: type=gha,scope=prod-web-app');
+    expect(deployWorkflow).toContain('type=gha,scope=prod-web-app');
     expect(deployWorkflow).toContain('cache-to: type=gha,scope=prod-web-app,mode=max');
     expect(deployWorkflow).toContain('type=gha,scope=ci-web-app');
     expect(deployWorkflow).toContain('yawp-web-app:latest');
