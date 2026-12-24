@@ -994,6 +994,7 @@ resource "aws_iam_role_policy" "events_invoke_api_destination_policy" {
       Resource = [
         aws_cloudwatch_event_api_destination.retention.arn,
         aws_cloudwatch_event_api_destination.approval_delivery.arn,
+        aws_cloudwatch_event_api_destination.organization_deletion.arn,
       ]
     }]
   })
@@ -1044,6 +1045,39 @@ resource "aws_cloudwatch_event_target" "approval_delivery_target" {
   retry_policy {
     maximum_retry_attempts       = 0
     maximum_event_age_in_seconds = 60
+  }
+}
+
+# -----------------------
+# EventBridge rule to execute due organization deletions
+# -----------------------
+# Super admins can schedule organization deletion. The authenticated job
+# finds PENDING rows whose scheduledFor is due and deletes that organization
+# with the same guards as an immediate deletion. It reuses the retention
+# connection, so it sends the same x-internal-token header and adds no secret.
+resource "aws_cloudwatch_event_api_destination" "organization_deletion" {
+  name                             = "${var.app_name}-${var.env}-organization-deletion-destination"
+  description                      = "Calls the app organization deletion job"
+  invocation_endpoint              = "https://${local.apprunner_origin_domain}/api/jobs/organization-deletion"
+  http_method                      = "POST"
+  invocation_rate_limit_per_second = 1
+  connection_arn                   = aws_cloudwatch_event_connection.retention.arn
+}
+
+resource "aws_cloudwatch_event_rule" "organization_deletion_every_fifteen_minutes" {
+  name                = "${var.app_name}-${var.env}-organization-deletion-every-fifteen-minutes"
+  schedule_expression = "rate(15 minutes)"
+  description         = "Executes due organization deletions"
+}
+
+resource "aws_cloudwatch_event_target" "organization_deletion_target" {
+  rule     = aws_cloudwatch_event_rule.organization_deletion_every_fifteen_minutes.name
+  arn      = aws_cloudwatch_event_api_destination.organization_deletion.arn
+  role_arn = aws_iam_role.events_invoke_api_destination.arn
+
+  retry_policy {
+    maximum_retry_attempts       = 0
+    maximum_event_age_in_seconds = 900
   }
 }
 
