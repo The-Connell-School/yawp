@@ -167,6 +167,29 @@ describe('renderPreviewCompose', () => {
     expect(compose).toContain('Host(`demo.preview.yawp.school`)');
   });
 
+  test('redirects demo HTTP to HTTPS without blocking ACME challenges or health checks', () => {
+    const compose = renderCompose({ prNumber: undefined, slug: 'demo' });
+
+    expect(compose).toContain('redirectscheme.scheme=https');
+    expect(compose).toContain('redirectscheme.permanent=true');
+    expect(compose).toContain('https-redirect');
+    expect(compose).toContain('!PathPrefix(`/.well-known/acme-challenge/`)');
+    expect(compose).toContain('Path(`/api/healthcheck`)');
+    expect(compose).toContain('entrypoints=websecure');
+  });
+
+  test('keeps plain HTTP when preview TLS is disabled', () => {
+    const compose = renderCompose({
+      prNumber: undefined,
+      slug: 'demo',
+      enableTls: false,
+    });
+
+    expect(compose).toContain('traefik.enable=true');
+    expect(compose).not.toContain('redirectscheme.scheme=https');
+    expect(compose).not.toContain('entrypoints=websecure');
+  });
+
   test('retains legacy PR labels only until the custom ingress is active', () => {
     const transitional = renderCompose({ customIngressActive: false });
     const migrated = renderCompose({ customIngressActive: true });

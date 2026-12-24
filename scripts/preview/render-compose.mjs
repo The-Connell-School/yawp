@@ -119,14 +119,19 @@ export function renderPreviewCompose({
     : '';
   const routerBase = env.composeProject;
   const hostRule = `Host(\`${env.hostname}\`) || Host(\`${env.uaHostname}\`)`;
+  // HTTPS hosts send browsers to TLS. ACME HTTP-01 and /api/healthcheck stay on
+  // HTTP so certificate issuance and probes that still use port 80 keep working.
+  const httpRedirectRule = `(${hostRule}) && !PathPrefix(\`/.well-known/acme-challenge/\`) && !Path(\`/api/healthcheck\`)`;
+  const httpHealthRule = `(${hostRule}) && Path(\`/api/healthcheck\`)`;
   const tlsLabels = enableTls
-    ? `\n      - ${q(`traefik.http.routers.${routerBase}-https.rule=${hostRule}`)}\n      - ${q(`traefik.http.routers.${routerBase}-https.entrypoints=websecure`)}\n      - ${q(`traefik.http.routers.${routerBase}-https.tls.certresolver=letsencrypt`)}\n      - ${q(`traefik.http.routers.${routerBase}-https.service=${routerBase}`)}`
+    ? `\n      - ${q(`traefik.http.middlewares.${routerBase}-https-redirect.redirectscheme.scheme=https`)}\n      - ${q(`traefik.http.middlewares.${routerBase}-https-redirect.redirectscheme.permanent=true`)}\n      - ${q(`traefik.http.routers.${routerBase}-http.middlewares=${routerBase}-https-redirect`)}\n      - ${q(`traefik.http.routers.${routerBase}-http-health.rule=${httpHealthRule}`)}\n      - ${q(`traefik.http.routers.${routerBase}-http-health.entrypoints=web`)}\n      - ${q(`traefik.http.routers.${routerBase}-http-health.service=${routerBase}`)}\n      - ${q(`traefik.http.routers.${routerBase}-https.rule=${hostRule}`)}\n      - ${q(`traefik.http.routers.${routerBase}-https.entrypoints=websecure`)}\n      - ${q(`traefik.http.routers.${routerBase}-https.tls.certresolver=letsencrypt`)}\n      - ${q(`traefik.http.routers.${routerBase}-https.service=${routerBase}`)}`
     : '';
+  const httpRouterRule = enableTls ? httpRedirectRule : hostRule;
   const legacyTraefikLabels = (!env.prNumber || !customIngressActive)
     ? `    labels:
       - "traefik.enable=true"
       - "traefik.docker.network=preview"
-      - ${q(`traefik.http.routers.${routerBase}-http.rule=${hostRule}`)}
+      - ${q(`traefik.http.routers.${routerBase}-http.rule=${httpRouterRule}`)}
       - ${q(`traefik.http.routers.${routerBase}-http.entrypoints=web`)}
       - ${q(`traefik.http.routers.${routerBase}-http.service=${routerBase}`)}
 ${tlsLabels}
