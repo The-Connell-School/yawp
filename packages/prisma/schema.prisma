@@ -3075,3 +3075,51 @@ model EmailLog {
   @@index([providerMessageId])
   @@index([dedupeKey])
 }
+
+enum OrganizationDataAuditAction {
+  EXPORT
+  SCHEDULE_DELETION
+  CANCEL_DELETION
+  DELETE
+}
+
+enum OrganizationDeletionScheduleStatus {
+  PENDING
+  CANCELLED
+  COMPLETED
+}
+
+/// Append-only record of organization export and deletion. organizationId is
+/// stored without a foreign key so the row survives organization deletion.
+model OrganizationDataAudit {
+  id               String                       @id @default(cuid())
+  createdAt        DateTime                     @default(now()) @db.Timestamptz(6)
+  actorUserId      String?
+  actorEmail       String
+  organizationId   String
+  organizationName String
+  action           OrganizationDataAuditAction
+  details          Json?
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+}
+
+/// Pending, cancelled, or completed deletion of one organization's data.
+/// organizationId is unique and stored without a foreign key so a completed
+/// deletion can keep the schedule row after the organization is gone.
+model OrganizationDeletionSchedule {
+  id                 String                               @id @default(cuid())
+  createdAt          DateTime                             @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime                             @default(now()) @updatedAt @db.Timestamptz(6)
+  organizationId     String                               @unique
+  organizationName   String
+  requestedByUserId  String?
+  requestedByEmail   String
+  scheduledFor       DateTime                             @db.Timestamptz(6)
+  status             OrganizationDeletionScheduleStatus   @default(PENDING)
+  completedAt        DateTime?                            @db.Timestamptz(6)
+  cancelledAt        DateTime?                            @db.Timestamptz(6)
+
+  @@index([status, scheduledFor])
+}
