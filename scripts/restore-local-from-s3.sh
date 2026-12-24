@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Restore the production SQL dump from S3 into a local Postgres database, then apply
+# Restore the sanitized preview SQL dump from S3 into a local Postgres database, then apply
 # migrations newer than the snapshot. Requires AWS CLI credentials (e.g. AWS_PROFILE=yawp).
+# Unsanitized production exports are refused.
 #
 # Usage:
 #   export DATABASE_URL='postgresql://postgres:postgres@127.0.0.1:5432/yawp_dev'
@@ -9,7 +10,7 @@
 #   createdb -h 127.0.0.1 -U postgres yawp_dev
 #   ./scripts/restore-local-from-s3.sh
 #
-# Optional: after restore, upsert known E2E users on top of prod data:
+# Optional: after restore, upsert known E2E users on top of sanitized data:
 #   DATABASE_URL="$DATABASE_URL" bun packages/prisma/scripts/seed-overlay.ts
 #
 set -euo pipefail
@@ -17,23 +18,30 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=/dev/null
 source "${ROOT}/scripts/lib/pg-dump-plain-to-psql.sh"
-DUMP_URI="${DUMP_S3_URI:-s3://yawp-production-database-exports/Mar03260636.dump}"
-DATA_DIR="${ROOT}/services/web-app/e2e/.data"
-DUMP_FILE="${DATA_DIR}/Mar03260636.dump"
+# shellcheck source=/dev/null
+source "${ROOT}/scripts/lib/preview-dump-guard.sh"
+DUMP_SETTING="DUMP_S3_URI"
+if [[ -z "${DUMP_S3_URI:-}" && -n "${PREVIEW_DB_DUMP_S3_URI:-}" ]]; then
+  DUMP_SETTING="PREVIEW_DB_DUMP_S3_URI"
+elif [[ -z "${DUMP_S3_URI:-}" && -z "${PREVIEW_DB_DUMP_S3_URI:-}" ]]; then
+  DUMP_SETTING="DUMP_S3_URI"
+fi
+DUMP_URI="${DUMP_S3_URI:-${PREVIEW_DB_DUMP_S3_URI:-s3://yawp-preview-videos/sanitized-preview.dump}}"
 
 : "${DATABASE_URL:?Set DATABASE_URL to the empty Postgres database to restore into}"
 
-mkdir -p "${DATA_DIR}"
+assert_preview_dump_is_sanitized "$DUMP_URI" "$DUMP_SETTING"
 
-if [[ ! -f "${DUMP_FILE}" ]]; then
-  echo "Downloading ${DUMP_URI} -> ${DUMP_FILE}"
-  aws s3 cp "${DUMP_URI}" "${DUMP_FILE}" --profile "${AWS_PROFILE:-yawp}"
+AWS=(aws)
+if [[ -n "${AWS_PROFILE:-}" ]]; then
+  AWS+=(--profile "$AWS_PROFILE")
 else
-  echo "Using cached dump: ${DUMP_FILE}"
+  AWS+=(--profile yawp)
 fi
+require_preview_dump_object_exists "$DUMP_URI" "${AWS[@]}"
 
-echo "Restoring into ${DATABASE_URL} (this may take several minutes)..."
-cat "${DUMP_FILE}" | pg_dump_plain_pipe_to_psql "${DATABASE_URL}"
+echo "Streaming sanitized dump ${DUMP_URI} into ${DATABASE_URL} (this may take several minutes)..."
+"${AWS[@]}" s3 cp "${DUMP_URI}" - | pg_dump_plain_pipe_to_psql "${DATABASE_URL}"
 
 echo "Applying Prisma migrations newer than the dump..."
 (

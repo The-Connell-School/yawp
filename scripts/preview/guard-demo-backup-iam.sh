@@ -53,7 +53,7 @@ bucket="${bucket_and_prefix%%/*}"
 prefix="${bucket_and_prefix#*/}"
 bucket_arn="arn:aws:s3:::${bucket}"
 backup_resource_arn="${bucket_arn}/${prefix}/*"
-dump_resource_arn="${bucket_arn}/production.dump"
+dump_resource_arn="${bucket_arn}/sanitized-preview.dump"
 
 instance_id="$(aws ec2 describe-instances \
   --region "$AWS_REGION" \

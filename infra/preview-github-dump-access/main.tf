@@ -1,5 +1,5 @@
 # Attach inline policy to yawp-preview-github-actions so PR workflows can
-# stream the DB dump from S3 (default: s3://yawp-preview-videos/production.dump).
+# stream the DB dump from S3 (default: s3://yawp-preview-videos/sanitized-preview.dump).
 #
 # Apply once: terraform -chdir=infra/preview-github-dump-access init && terraform apply
 
@@ -31,7 +31,7 @@ variable "dump_bucket" {
 
 variable "dump_key" {
   type    = string
-  default = "production.dump"
+  default = "sanitized-preview.dump"
 }
 
 provider "aws" {

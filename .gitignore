@@ -189,6 +189,7 @@ services/web-app/build
 sandbox.ts
 infra/.terraform
 infra/preview-github-dump-access/.terraform
+infra/production-github-oidc/.terraform
 infra/preview-github-dump-access/terraform.tfstate
 infra/preview-github-dump-access/*.tfstate*
 infra/envs/variables/
