@@ -20,8 +20,12 @@ import {
   TableHeader,
   TableRow,
 } from '~/components/ui/table';
-import { ChevronLeft, Settings, UserPlus, TrashIcon } from 'lucide-react';
-import { ConfirmationDialog } from '~/components/confirmation-dialog';
+import {
+  ChevronLeft,
+  Download,
+  Settings,
+  UserPlus,
+} from 'lucide-react';
 import { Badge } from '~/components/ui/badge';
 import {
   Sheet,
@@ -36,19 +40,30 @@ import { Textarea } from '~/components/ui/textarea';
 import React from 'react';
 import { sendEmail } from '~/utils/email.server';
 import * as E from '@react-email/components';
-import { requireAdmin } from '~/utils/auth.server';
+import { requireAdmin, requireSuperAdmin } from '~/utils/auth.server';
 import { generateTOTP } from '~/utils/totp.server';
 import { getDomainUrl } from '~/utils/misc';
 import { Prisma } from '@app/prisma';
 import { normalizeEmail } from '~/utils/normalize-email';
 import { listAdminOwnerInvitations } from '~/domain/organizations/owner-invitations.server';
+import {
+  cancelOrganizationDeletion,
+  deleteOrganizationData,
+  scheduleOrganizationDeletion,
+} from '~/domain/organizations/data-lifecycle.server';
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const currentUser = await requireAdmin(request);
   const profile = await requireMembership(request, currentUser.id);
 
-  const [organization, invitations, totalOrganizations, assignmentTypes] =
-    await Promise.all([
+  const [
+    organization,
+    invitations,
+    totalOrganizations,
+    assignmentTypes,
+    viewer,
+    deletionSchedule,
+  ] = await Promise.all([
       prisma.organization.findUnique({
         where: { id: params.id },
         include: {
@@ -73,6 +88,13 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
         select: { id: true, title: true, description: true },
         orderBy: { position: 'asc' },
       }),
+      prisma.user.findUnique({
+        where: { id: currentUser.id },
+        select: { isSuperAdmin: true },
+      }),
+      prisma.organizationDeletionSchedule.findUnique({
+        where: { organizationId: params.id },
+      }),
     ]);
 
   if (!organization) {
@@ -89,6 +111,14 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     invitations,
     assignmentTypes,
     canDelete: !isUserAssignedToOrg && !isOnlyOrganization,
+    isSuperAdmin: Boolean(viewer?.isSuperAdmin),
+    deletionSchedule:
+      deletionSchedule?.status === 'PENDING'
+        ? {
+            scheduledFor: deletionSchedule.scheduledFor.toISOString(),
+            requestedByEmail: deletionSchedule.requestedByEmail,
+          }
+        : null,
   });
 }
 
@@ -98,40 +128,67 @@ export async function action({ request, params }: ActionFunctionArgs) {
   const formData = await request.formData();
   const intent = formData.get('intent');
   const profile = await requireMembership(request, userId);
+  const organizationId = params.id;
+  if (!organizationId) {
+    throw new Response('Not Found', { status: 404 });
+  }
 
-  if (intent === 'deleteOrganization') {
-    // Get current user and organization count to validate deletion
-    const [currentUser, totalOrganizations] = await Promise.all([
-      prisma.user.findUnique({
-        where: { id: userId },
-        select: { isAdmin: true },
-      }),
-      prisma.organization.count(),
-    ]);
-
-    if (!currentUser) {
-      throw new Response('User not found', { status: 404 });
-    }
-
-    // Prevent deletion if user is assigned to this organization
-    if (profile?.organization.id === params.id) {
-      throw new Response('Cannot delete organization you are assigned to it', {
-        status: 400,
+  if (
+    intent === 'deleteOrganization' ||
+    intent === 'confirmOrganizationDeletion'
+  ) {
+    const actor = await requireSuperAdmin(request);
+    try {
+      await deleteOrganizationData({
+        organizationId,
+        actor: { id: actor.id, email: actor.email },
+        confirmation: formData.get('confirmation')?.toString() ?? '',
+        actorMembershipOrganizationId: profile?.organization.id ?? null,
       });
+    } catch (error) {
+      if (error instanceof Error) {
+        return dataResponse({ error: error.message }, { status: 400 });
+      }
+      throw error;
     }
-
-    // Prevent deletion if this is the only organization
-    if (totalOrganizations <= 1) {
-      throw new Response('Cannot delete the only organization', {
-        status: 400,
-      });
-    }
-
-    await prisma.organization.delete({
-      where: { id: params.id },
-    });
 
     return redirect('/app/admin/organizations');
+  }
+
+  if (intent === 'scheduleOrganizationDeletion') {
+    const actor = await requireSuperAdmin(request);
+    const scheduledForValue = formData.get('scheduledFor')?.toString() ?? '';
+    try {
+      await scheduleOrganizationDeletion({
+        organizationId,
+        actor: { id: actor.id, email: actor.email },
+        confirmation: formData.get('confirmation')?.toString() ?? '',
+        scheduledFor: new Date(scheduledForValue),
+        actorMembershipOrganizationId: profile?.organization.id ?? null,
+      });
+    } catch (error) {
+      if (error instanceof Error) {
+        return dataResponse({ error: error.message }, { status: 400 });
+      }
+      throw error;
+    }
+    return dataResponse({ status: 'success' });
+  }
+
+  if (intent === 'cancelOrganizationDeletion') {
+    const actor = await requireSuperAdmin(request);
+    try {
+      await cancelOrganizationDeletion({
+        organizationId,
+        actor: { id: actor.id, email: actor.email },
+      });
+    } catch (error) {
+      if (error instanceof Error) {
+        return dataResponse({ error: error.message }, { status: 400 });
+      }
+      throw error;
+    }
+    return dataResponse({ status: 'success' });
   }
 
   if (intent === 'update') {
@@ -344,12 +401,22 @@ function OrganizationInviteEmail({
 }
 
 export default function OrganizationRoute() {
-  const { organization, invitations, assignmentTypes, canDelete } =
-    useLoaderData<typeof loader>();
+  const {
+    organization,
+    invitations,
+    assignmentTypes,
+    canDelete,
+    isSuperAdmin,
+    deletionSchedule,
+  } = useLoaderData<typeof loader>();
   const fetcher = useFetcher();
   const inviteFetcher = useFetcher();
+  const privacyFetcher = useFetcher();
   const [isEditSheetOpen, setIsEditSheetOpen] = React.useState(false);
   const [isInviteSheetOpen, setIsInviteSheetOpen] = React.useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = React.useState('');
+  const [scheduleConfirmation, setScheduleConfirmation] = React.useState('');
+  const [scheduledFor, setScheduledFor] = React.useState('');
 
   const owners = organization.memberships.filter(
     (membership) => membership.isOrgOwner
@@ -371,6 +438,13 @@ export default function OrganizationRoute() {
       setIsInviteSheetOpen(false);
     }
   }, [inviteFetcher.data]);
+
+  React.useEffect(() => {
+    if (privacyFetcher.data?.status === 'success' && !deletionSchedule) {
+      setScheduledFor('');
+      setScheduleConfirmation('');
+    }
+  }, [privacyFetcher.data, deletionSchedule]);
 
   return (
     <div className="grid gap-4 p-3 md:p-5">
@@ -602,41 +676,6 @@ export default function OrganizationRoute() {
               </fetcher.Form>
             </SheetContent>
           </Sheet>
-          <ConfirmationDialog
-            variant="destructive"
-            title="Delete Organization"
-            description={
-              !canDelete
-                ? "This organization cannot be deleted because either you are assigned to it or it's the only organization in the system."
-                : `Are you sure you want to delete "${organization.name}"? This action cannot be undone and will permanently remove the organization and all its data.`
-            }
-            confirmText={canDelete ? 'Delete Organization' : 'Cannot Delete'}
-            cancelText="Cancel"
-            onConfirm={() => {
-              if (canDelete) {
-                fetcher.submit(
-                  { intent: 'deleteOrganization' },
-                  { method: 'post' }
-                );
-              }
-            }}
-            onCancel={() => {
-              // Dialog will close automatically
-            }}
-          >
-            <Button
-              variant="destructive-outline"
-              size="icon"
-              disabled={!canDelete}
-              title={
-                !canDelete
-                  ? "Cannot delete: you are assigned to this organization or it's the only organization"
-                  : 'Delete organization'
-              }
-            >
-              <TrashIcon className="h-4 w-4" />
-            </Button>
-          </ConfirmationDialog>
         </div>
       </div>
 
@@ -682,6 +721,125 @@ export default function OrganizationRoute() {
           </inviteFetcher.Form>
         </SheetContent>
       </Sheet>
+
+      {isSuperAdmin ? (
+        <Card className="bg-muted" data-testid="organization-privacy-panel">
+          <CardHeader>
+            <CardTitle>Organization data export and deletion</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Super admins can export this organization&apos;s classroom records
+              or delete them. Type the organization name to confirm deletion.
+              Exports and deletions are written to the organization data audit
+              log.
+            </p>
+            <Button variant="outline" asChild>
+              <a href={`/app/admin/organizations/${organization.id}/export`}>
+                <Download className="mr-2 h-4 w-4" />
+                Export organization data
+              </a>
+            </Button>
+            {deletionSchedule ? (
+              <div className="rounded-md border bg-background p-3 text-sm">
+                <p>
+                  Deletion is scheduled for{' '}
+                  {new Date(deletionSchedule.scheduledFor).toLocaleString()} by{' '}
+                  {deletionSchedule.requestedByEmail}.
+                </p>
+                <Button
+                  className="mt-3"
+                  variant="outline"
+                  onClick={() =>
+                    privacyFetcher.submit(
+                      { intent: 'cancelOrganizationDeletion' },
+                      { method: 'post' }
+                    )
+                  }
+                >
+                  Cancel scheduled deletion
+                </Button>
+              </div>
+            ) : (
+              <privacyFetcher.Form method="post" className="space-y-3">
+                <input
+                  type="hidden"
+                  name="intent"
+                  value="scheduleOrganizationDeletion"
+                />
+                <div className="space-y-2">
+                  <Label htmlFor="scheduledFor">Schedule deletion for</Label>
+                  <Input
+                    id="scheduledFor"
+                    name="scheduledFor"
+                    type="datetime-local"
+                    value={scheduledFor}
+                    onChange={(event) => setScheduledFor(event.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="scheduleConfirmation">
+                    Type {organization.name} to confirm
+                  </Label>
+                  <Input
+                    id="scheduleConfirmation"
+                    name="confirmation"
+                    value={scheduleConfirmation}
+                    onChange={(event) =>
+                      setScheduleConfirmation(event.target.value)
+                    }
+                    required
+                  />
+                </div>
+                <Button
+                  type="submit"
+                  variant="destructive-outline"
+                  disabled={
+                    privacyFetcher.state !== 'idle' ||
+                    scheduleConfirmation !== organization.name
+                  }
+                >
+                  Schedule deletion
+                </Button>
+              </privacyFetcher.Form>
+            )}
+            <div className="space-y-2">
+              <Label htmlFor="deleteConfirmation">
+                Type {organization.name} to delete now
+              </Label>
+              <Input
+                id="deleteConfirmation"
+                value={deleteConfirmation}
+                onChange={(event) => setDeleteConfirmation(event.target.value)}
+              />
+              <Button
+                variant="destructive"
+                disabled={
+                  !canDelete || deleteConfirmation !== organization.name
+                }
+                onClick={() =>
+                  fetcher.submit(
+                    {
+                      intent: 'confirmOrganizationDeletion',
+                      confirmation: deleteConfirmation,
+                    },
+                    { method: 'post' }
+                  )
+                }
+              >
+                Delete organization data now
+              </Button>
+            </div>
+            {privacyFetcher.data?.error ? (
+              <p className="text-sm text-red-600">{privacyFetcher.data.error}</p>
+            ) : null}
+            {fetcher.data?.error ? (
+              <p className="text-sm text-red-600">{fetcher.data.error}</p>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="bg-muted">

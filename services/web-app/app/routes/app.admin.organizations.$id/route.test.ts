@@ -18,6 +18,9 @@ const prisma = {
     createMany: mock(),
     deleteMany: mock(),
   },
+  organizationDeletionSchedule: {
+    findUnique: mock(),
+  },
   submissionActivity: {
     count: mock(),
   },
@@ -27,13 +30,16 @@ const prisma = {
 };
 
 const requireAdmin = mock();
+const requireSuperAdmin = mock();
 const requireMembership = mock();
 const requireUserId = mock();
+const deleteOrganizationData = mock();
 
 const dbServerMock = () => ({ prisma });
 const authServerMock = () => ({
   getSessionExpirationDate: () => new Date('2030-01-01T00:00:00.000Z'),
   requireAdmin,
+  requireSuperAdmin,
   requireMembership,
   requireUserId,
   sessionKey: 'sessionId',
@@ -48,6 +54,11 @@ mock.module('~/utils/auth.server.js', authServerMock);
 mock.module('~/utils/email.server', () => ({ sendEmail: mock() }));
 mock.module('~/utils/totp.server', () => ({
   generateTOTP: mock(),
+}));
+mock.module('~/domain/organizations/data-lifecycle.server', () => ({
+  cancelOrganizationDeletion: mock(),
+  deleteOrganizationData,
+  scheduleOrganizationDeletion: mock(),
 }));
 
 const { action: routeAction, loader: routeLoader } = await import('./route');
@@ -94,13 +105,22 @@ describe('admin organization detail route', () => {
     prisma.organization.update.mockReset();
     prisma.organizationAssignmentType.createMany.mockReset();
     prisma.organizationAssignmentType.deleteMany.mockReset();
+    prisma.organizationDeletionSchedule.findUnique.mockReset();
     prisma.user.findUnique.mockReset();
     requireAdmin.mockReset();
+    requireSuperAdmin.mockReset();
     requireMembership.mockReset();
     requireUserId.mockReset();
+    deleteOrganizationData.mockReset();
 
     requireAdmin.mockResolvedValue({ id: 'admin-1' });
+    requireSuperAdmin.mockResolvedValue({
+      id: 'admin-1',
+      email: 'admin@example.test',
+    });
     requireUserId.mockResolvedValue('admin-1');
+    deleteOrganizationData.mockResolvedValue({ deleted: true });
+    prisma.organizationDeletionSchedule.findUnique.mockResolvedValue(null);
     requireMembership.mockResolvedValue({
       organization: { id: 'admin-org' },
     });
@@ -112,13 +132,17 @@ describe('admin organization detail route', () => {
     prisma.organizationAssignmentType.deleteMany.mockReturnValue({
       operation: 'delete-org-assignment-types',
     });
-    prisma.user.findUnique.mockResolvedValue({ isAdmin: true });
+    prisma.user.findUnique.mockResolvedValue({
+      isAdmin: true,
+      isSuperAdmin: true,
+    });
     prisma.$transaction.mockResolvedValue([]);
   });
 
-  test('keeps organization hard deletion compatible with database cascades', async () => {
+  test('requires typed confirmation and deletes through the privacy lifecycle', async () => {
     const form = new URLSearchParams();
     form.set('intent', 'deleteOrganization');
+    form.set('confirmation', 'Test Org');
 
     await action({
       request: updateRequest(form),
@@ -126,8 +150,12 @@ describe('admin organization detail route', () => {
       context: {} as never,
     });
 
-    expect(prisma.organization.delete).toHaveBeenCalledWith({
-      where: { id: 'org-1' },
+    expect(requireSuperAdmin).toHaveBeenCalled();
+    expect(deleteOrganizationData).toHaveBeenCalledWith({
+      organizationId: 'org-1',
+      actor: { id: 'admin-1', email: 'admin@example.test' },
+      confirmation: 'Test Org',
+      actorMembershipOrganizationId: 'admin-org',
     });
   });
 
