@@ -49,7 +49,7 @@ const querySchema = z
       .regex(/^\d{1,3}$/)
       .transform(Number)
       .pipe(z.number().int().min(1).max(100))
-      .default('25'),
+      .default(25),
     cursor: z
       .string()
       .max(1000)

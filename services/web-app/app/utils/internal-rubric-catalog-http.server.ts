@@ -19,7 +19,7 @@ export const saveInput = z.object({
   actorEmail: z.string().trim().toLowerCase().email().max(254),
   reason: z.string().trim().min(3).max(500),
   expectedFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
-  document: z.record(z.unknown()),
+  document: z.record(z.string(), z.unknown()),
 }).strict();
 
 export const stageInput = z.object({

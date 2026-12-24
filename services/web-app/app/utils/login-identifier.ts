@@ -14,7 +14,7 @@ export function parseLoginIdentifier(raw: string): {
 }
 
 export const LoginEmailOrHandleSchema = z
-  .string({ required_error: 'Email or handle is required' })
+  .string({ error: 'Email or handle is required' })
   .min(1, 'Email or handle is required')
   .max(100, 'Email or handle is too long')
   .superRefine((value, ctx) => {

@@ -13,7 +13,7 @@ const querySchema = z.object({
   q: z.string().trim().max(200).default('').transform(normalizeClassCode),
   cursor: z.string().min(1).max(10000).optional(),
   limit: z.string().regex(/^\d{1,3}$/).transform(Number)
-    .pipe(z.number().int().min(1).max(200)).default('50'),
+    .pipe(z.number().int().min(1).max(200)).default(50),
 }).strict();
 const cursorSchema = z.object({
   v: z.literal(1), binding: z.string(),

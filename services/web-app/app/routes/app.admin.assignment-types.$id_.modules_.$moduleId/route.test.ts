@@ -171,6 +171,35 @@ describe('admin assignment module action', () => {
     requireAdmin.mockResolvedValue(undefined);
   });
 
+  test('saves a module when self-guided is left unchecked', async () => {
+    const form = new FormData();
+    form.set('intent', 'updateModule');
+    form.set('title', 'Draft Thesis');
+    form.set('description', 'Work on the thesis.');
+
+    await action({
+      request: new Request(
+        'https://example.test/app/admin/assignment-types/at-1/modules/mod-1',
+        {
+          method: 'POST',
+          body: form,
+        }
+      ),
+      params: { id: 'at-1', moduleId: 'mod-1' },
+      context: {} as never,
+    } as never);
+
+    expect(prisma.assignmentModule.update).toHaveBeenCalledWith({
+      where: { id: 'mod-1' },
+      data: {
+        title: 'Draft Thesis',
+        description: 'Work on the thesis.',
+        isSelfGuided: false,
+        tutorInstructions: null,
+      },
+    });
+  });
+
   test('updates module-level rubric relationships', async () => {
     const form = new FormData();
     form.set('intent', 'updateModule');

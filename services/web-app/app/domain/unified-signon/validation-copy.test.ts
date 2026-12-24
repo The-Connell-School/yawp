@@ -37,7 +37,7 @@ test('required fields, upper bound and unrelated issues keep their messages', ()
   expect(
     signonValidationMessage({
       code: 'too_small',
-      type: 'string',
+      origin: 'string',
       inclusive: true,
       minimum: 3,
       path: ['name'],
