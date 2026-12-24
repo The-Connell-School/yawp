@@ -95,10 +95,6 @@ export const RATE_LIMITS = {
       /** Failed attempts from one IP across any login identifier (password spraying). */
       perIpFailedSprayPerHour: 300,
     },
-    previewAccess: {
-      perIpPerTenMinutes: 10,
-      globalPerTenMinutes: 100,
-    },
     joinLookup: {
       perIpPerMinute: 60,
       perIpPerHour: 600,
@@ -116,6 +112,13 @@ export const RATE_LIMITS = {
       perIpPerHour: 600,
       perEmailPerHour: 6,
     },
+  },
+
+  // Preview/demo access-code guesses. Failed attempts only; a valid code
+  // clears that client's bucket. Shared across instances via RateLimitBucket.
+  previewAccess: {
+    perIpPerTenMinutes: 10,
+    globalPerTenMinutes: 100,
   },
 } as const;
 

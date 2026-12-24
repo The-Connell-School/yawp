@@ -883,7 +883,7 @@ export async function clearFailedLoginRateLimitsForTarget(params: {
 const PREVIEW_ACCESS_ROUTE = '/auth/preview-access';
 
 function previewAccessBuckets(request: Request, nowMs?: number): WindowSpec[] {
-  const limits = RATE_LIMITS.unauth.previewAccess;
+  const limits = RATE_LIMITS.previewAccess;
   const ip = getClientIp(request);
   const ipKeyBase = `ip:${ipHash(ip)}:preview-access`;
   const base = { route: PREVIEW_ACCESS_ROUTE, nowMs };
