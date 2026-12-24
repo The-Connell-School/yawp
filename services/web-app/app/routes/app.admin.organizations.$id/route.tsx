@@ -25,9 +25,7 @@ import {
   Download,
   Settings,
   UserPlus,
-  TrashIcon,
 } from 'lucide-react';
-import { ConfirmationDialog } from '~/components/confirmation-dialog';
 import { Badge } from '~/components/ui/badge';
 import {
   Sheet,
@@ -678,46 +676,6 @@ export default function OrganizationRoute() {
               </fetcher.Form>
             </SheetContent>
           </Sheet>
-          {isSuperAdmin ? (
-            <ConfirmationDialog
-              variant="destructive"
-              title="Delete Organization"
-              description={
-                !canDelete
-                  ? "This organization cannot be deleted because either you are assigned to it or it's the only organization in the system."
-                  : `Type ${organization.name} to confirm. This permanently removes the organization and all its data.`
-              }
-              confirmText={canDelete ? 'Delete Organization' : 'Cannot Delete'}
-              cancelText="Cancel"
-              onConfirm={() => {
-                if (canDelete && deleteConfirmation === organization.name) {
-                  fetcher.submit(
-                    {
-                      intent: 'confirmOrganizationDeletion',
-                      confirmation: deleteConfirmation,
-                    },
-                    { method: 'post' }
-                  );
-                }
-              }}
-              onCancel={() => {
-                setDeleteConfirmation('');
-              }}
-            >
-              <Button
-                variant="destructive-outline"
-                size="icon"
-                disabled={!canDelete}
-                title={
-                  !canDelete
-                    ? "Cannot delete: you are assigned to this organization or it's the only organization"
-                    : 'Delete organization'
-                }
-              >
-                <TrashIcon className="h-4 w-4" />
-              </Button>
-            </ConfirmationDialog>
-          ) : null}
         </div>
       </div>
 
