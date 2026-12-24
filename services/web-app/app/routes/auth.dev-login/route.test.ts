@@ -187,6 +187,44 @@ describe('auth.dev-login action', () => {
     expect(prisma.session.create).not.toHaveBeenCalled();
   });
 
+  test('returns 401 for an anonymous empty POST when the preview gate is required', async () => {
+    isPreviewAccessGateEnabled.mockReturnValue(true);
+    getPreviewAccessSeat.mockResolvedValue(null);
+
+    const response = await action(
+      actionArgs(
+        new Request('http://localhost/auth/dev-login', { method: 'POST' })
+      )
+    );
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({
+      error: 'Preview access code required.',
+    });
+    expect(prisma.session.create).not.toHaveBeenCalled();
+  });
+
+  test('returns 401 for an anonymous JSON POST when the preview gate is required', async () => {
+    isPreviewAccessGateEnabled.mockReturnValue(true);
+    getPreviewAccessSeat.mockResolvedValue(null);
+
+    const response = await action(
+      actionArgs(
+        new Request('http://localhost/auth/dev-login', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ email: 'dev.admin@yawp.local' }),
+        })
+      )
+    );
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({
+      error: 'Preview access code required.',
+    });
+    expect(prisma.session.create).not.toHaveBeenCalled();
+  });
+
   test('binds preview dev-login to the organization in the access cookie', async () => {
     isPreviewAccessGateEnabled.mockReturnValue(true);
     getPreviewAccessSeat.mockResolvedValue({
