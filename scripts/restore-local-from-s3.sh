@@ -20,19 +20,27 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "${ROOT}/scripts/lib/pg-dump-plain-to-psql.sh"
 # shellcheck source=/dev/null
 source "${ROOT}/scripts/lib/preview-dump-guard.sh"
+DUMP_SETTING="DUMP_S3_URI"
+if [[ -z "${DUMP_S3_URI:-}" && -n "${PREVIEW_DB_DUMP_S3_URI:-}" ]]; then
+  DUMP_SETTING="PREVIEW_DB_DUMP_S3_URI"
+elif [[ -z "${DUMP_S3_URI:-}" && -z "${PREVIEW_DB_DUMP_S3_URI:-}" ]]; then
+  DUMP_SETTING="DUMP_S3_URI"
+fi
 DUMP_URI="${DUMP_S3_URI:-${PREVIEW_DB_DUMP_S3_URI:-s3://yawp-preview-videos/sanitized-preview.dump}}"
 
 : "${DATABASE_URL:?Set DATABASE_URL to the empty Postgres database to restore into}"
 
-assert_preview_dump_is_sanitized "$DUMP_URI"
+assert_preview_dump_is_sanitized "$DUMP_URI" "$DUMP_SETTING"
 
-echo "Streaming sanitized dump ${DUMP_URI} into ${DATABASE_URL} (this may take several minutes)..."
 AWS=(aws)
 if [[ -n "${AWS_PROFILE:-}" ]]; then
   AWS+=(--profile "$AWS_PROFILE")
 else
   AWS+=(--profile yawp)
 fi
+require_preview_dump_object_exists "$DUMP_URI" "${AWS[@]}"
+
+echo "Streaming sanitized dump ${DUMP_URI} into ${DATABASE_URL} (this may take several minutes)..."
 "${AWS[@]}" s3 cp "${DUMP_URI}" - | pg_dump_plain_pipe_to_psql "${DATABASE_URL}"
 
 echo "Applying Prisma migrations newer than the dump..."

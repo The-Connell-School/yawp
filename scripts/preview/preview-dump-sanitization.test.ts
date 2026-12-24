@@ -52,6 +52,10 @@ describe('preview dump sanitization guard', () => {
     expect(refused.status).not.toBe(0);
     expect(refused.stderr).toContain('production.dump');
     expect(refused.stderr).toContain('ALLOW_UNSANITIZED_PREVIEW_DUMP');
+    expect(refused.stderr).toContain('PREVIEW_DB_DUMP_S3_URI');
+    expect(refused.stderr).toContain(
+      's3://yawp-preview-videos/sanitized-preview.dump'
+    );
 
     const allowed = runGuard('s3://yawp-preview-videos/production.dump', {
       ALLOW_UNSANITIZED_PREVIEW_DUMP: 'true',

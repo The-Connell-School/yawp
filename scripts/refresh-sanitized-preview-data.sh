@@ -109,7 +109,7 @@ if [[ ! "$PREVIEW_DB_DUMP_S3_URI" =~ ^s3://[^/]+/.+ ]]; then
   echo "PREVIEW_DB_DUMP_S3_URI must be an s3://bucket/key URI" >&2
   exit 1
 fi
-assert_preview_dump_is_sanitized "$PREVIEW_DB_DUMP_S3_URI"
+assert_preview_dump_is_sanitized "$PREVIEW_DB_DUMP_S3_URI" "PREVIEW_DB_DUMP_S3_URI"
 
 BASTION_USER="${YAWP_PROD_BASTION_USER:-ec2-user}"
 PROD_PORT="${YAWP_PROD_PG_PORT:-5432}"

@@ -10,6 +10,10 @@ host or a developer machine.
 - Dump restores default to `s3://yawp-preview-videos/sanitized-preview.dump`.
 - `scripts/sync-production-db-to-local.sh` and `scripts/restore-local-from-s3.sh`
   restore that sanitized object and never write a raw production SQL file.
+  They check that the sanitized object exists before dropping or replacing a
+  local database. If `scripts/production-sync.env` still sets
+  `PREVIEW_DB_DUMP_S3_URI` to `production.dump`, change that setting to
+  `s3://yawp-preview-videos/sanitized-preview.dump`.
 - `scripts/refresh-sanitized-preview-data.sh` streams production into a temporary
   local Postgres, sanitizes identities, and uploads only the scrubbed dump.
 
@@ -29,6 +33,7 @@ fingerprint and do not use `StrictHostKeyChecking=accept-new`.
 ## After merge
 
 1. Refresh the sanitized snapshot so `sanitized-preview.dump` exists.
+   Local sync refuses to drop a database until that object is readable.
 2. Set GitHub variable `PREVIEW_DB_DUMP_S3_URI` to that sanitized object if it
    still points at `production.dump`.
 3. Update preview/demo host IAM so the instance role can read

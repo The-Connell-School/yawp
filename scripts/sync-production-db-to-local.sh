@@ -23,8 +23,18 @@ source "${ROOT}/scripts/lib/preview-dump-guard.sh"
 
 : "${DATABASE_URL:?Set DATABASE_URL (local target; database name will be dropped and recreated)}"
 
+DUMP_SETTING="PREVIEW_DB_DUMP_S3_URI"
+if [[ -z "${PREVIEW_DB_DUMP_S3_URI:-}" && -n "${DUMP_S3_URI:-}" ]]; then
+  DUMP_SETTING="DUMP_S3_URI"
+fi
 DUMP_URI="${PREVIEW_DB_DUMP_S3_URI:-${DUMP_S3_URI:-s3://yawp-preview-videos/sanitized-preview.dump}}"
-assert_preview_dump_is_sanitized "$DUMP_URI"
+assert_preview_dump_is_sanitized "$DUMP_URI" "$DUMP_SETTING"
+
+AWS=(aws)
+if [[ -n "${AWS_PROFILE:-}" ]]; then
+  AWS+=(--profile "$AWS_PROFILE")
+fi
+require_preview_dump_object_exists "$DUMP_URI" "${AWS[@]}"
 
 ADMIN_URL="$(
   bun -e "
@@ -54,10 +64,6 @@ psql "${ADMIN_URL}" -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"${TARGET_DB
 psql "${ADMIN_URL}" -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"${TARGET_DB}\";"
 
 echo "Streaming sanitized dump ${DUMP_URI} into local database \"${TARGET_DB}\"..."
-AWS=(aws)
-if [[ -n "${AWS_PROFILE:-}" ]]; then
-  AWS+=(--profile "$AWS_PROFILE")
-fi
 "${AWS[@]}" s3 cp "${DUMP_URI}" - | pg_dump_plain_pipe_to_psql "${DATABASE_URL}"
 
 echo "Applying Prisma migrations newer than the dump..."

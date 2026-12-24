@@ -31,6 +31,13 @@ async function makeHarness() {
   await executable(
     'aws',
     `printf 'aws' >> "$COMMAND_LOG"; printf ' %q' "$@" >> "$COMMAND_LOG"; printf '\\n' >> "$COMMAND_LOG"
+if [[ " $* " == *" head-object "* ]]; then
+  if [[ "\${DUMP_OBJECT_MISSING:-}" == "1" ]]; then
+    echo 'Not Found' >&2
+    exit 1
+  fi
+  exit 0
+fi
 if [[ " $* " == *" s3 cp "* ]]; then
   printf '%s\\n' '-- sanitized SQL' 'CREATE TABLE safe (id int);'
 fi`
@@ -111,9 +118,32 @@ describe('sanitized local production data restore', () => {
 
     expect(result.exitCode).not.toBe(0);
     expect(stderr).toContain('production.dump');
+    expect(stderr).toContain('PREVIEW_DB_DUMP_S3_URI');
+    expect(stderr).toContain('scripts/production-sync.env');
+    expect(stderr).toContain('s3://yawp-preview-videos/sanitized-preview.dump');
     expect(await readFile(harness.log, 'utf8').catch(() => '')).not.toContain(
       's3 cp'
     );
+    expect(await readFile(harness.log, 'utf8').catch(() => '')).not.toContain(
+      'DROP DATABASE'
+    );
+  });
+
+  test('sync checks the sanitized object exists before dropping the local database', async () => {
+    const harness = await makeHarness();
+    const result = run(scriptPath, {
+      ...harness.env,
+      DUMP_OBJECT_MISSING: '1',
+    });
+    const { stderr } = output(result);
+    const commands = await readFile(harness.log, 'utf8').catch(() => '');
+
+    expect(result.exitCode).not.toBe(0);
+    expect(stderr).toContain('sanitized-preview.dump');
+    expect(stderr).toContain('does not exist');
+    expect(commands).toContain('head-object');
+    expect(commands).not.toContain('DROP DATABASE');
+    expect(commands).not.toContain('s3 cp');
   });
 
   test('restore-local-from-s3 defaults to the sanitized dump', async () => {
@@ -123,7 +153,24 @@ describe('sanitized local production data restore', () => {
 
     expect(result.exitCode).toBe(0);
     expect(commands).toContain('s3://yawp-preview-videos/sanitized-preview.dump');
+    expect(commands).toContain('head-object');
     expect(commands).not.toContain('Mar03260636.dump');
     expect(commands).not.toContain('production.dump');
+  });
+
+  test('restore-local-from-s3 fails clearly when the sanitized object is missing', async () => {
+    const harness = await makeHarness();
+    const result = run(restorePath, {
+      ...harness.env,
+      DUMP_OBJECT_MISSING: '1',
+    });
+    const { stderr } = output(result);
+    const commands = await readFile(harness.log, 'utf8').catch(() => '');
+
+    expect(result.exitCode).not.toBe(0);
+    expect(stderr).toContain('sanitized-preview.dump');
+    expect(stderr).toContain('does not exist');
+    expect(commands).toContain('head-object');
+    expect(commands).not.toContain('s3 cp');
   });
 });
