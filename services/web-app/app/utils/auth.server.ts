@@ -16,6 +16,7 @@ import {
   setMembershipId,
 } from '~/cookies/membership-id.server';
 import { clearSchoolYearScope } from '~/cookies/school-year.server';
+import { ltiEmbedClearCookieHeader } from './lti/handshake.server';
 import { normalizeEmail } from './normalize-email';
 
 const membershipSelect = {
@@ -529,6 +530,7 @@ export async function logout(
       { 'set-cookie': await authSessionStorage.destroySession(authSession) },
       { 'set-cookie': await setMembershipId('') },
       { 'set-cookie': await clearSchoolYearScope() },
+      { 'set-cookie': ltiEmbedClearCookieHeader(request) },
       responseInit?.headers
     ),
   });

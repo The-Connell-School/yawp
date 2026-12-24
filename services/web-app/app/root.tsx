@@ -76,8 +76,10 @@ import { siteLicenseCourseAssetMiddleware } from './utils/site-license-course-as
 import { isLessonPlannerEnabledForOrganization } from './utils/lesson-planner/lesson-planner-access.server.ts';
 import { isLoungeCommunityEnabled } from './domain/feature-flags/feature-flags.server.ts';
 import { getRootMembershipWhere } from './utils/root-membership-filter.server.ts';
+import { securityHeadersMiddleware } from './utils/security-headers.server.ts';
 
 export const middleware = [
+  securityHeadersMiddleware,
   internalImpersonationMiddleware,
   siteLicenseCourseAssetMiddleware,
   previewAccessMiddleware,
@@ -435,7 +437,7 @@ function Document({
           content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
         />
         <meta name="theme-color" content="#ffffff" />
-        <Links />
+        <Links nonce={nonce} />
         {typeof __YAWP_DEV_PANEL_BUILD__ !== 'undefined' &&
         __YAWP_DEV_PANEL_BUILD__ ? (
           <script

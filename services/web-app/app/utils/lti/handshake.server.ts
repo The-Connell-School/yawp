@@ -1,6 +1,7 @@
 export const LTI_STATE_COOKIE = 'yawp_lti_state';
 export const LTI_NONCE_COOKIE = 'yawp_lti_nonce';
 export const LTI_CLIENT_COOKIE = 'yawp_lti_client';
+export const LTI_EMBED_COOKIE_NAME = 'yawp_lti_embed';
 
 export type LtiHandshakeCookies = {
   state: string;
@@ -8,7 +9,7 @@ export type LtiHandshakeCookies = {
   clientId: string;
 };
 
-export function readLtiHandshakeCookies(request: Request): LtiHandshakeCookies {
+function readCookieMap(request: Request): Record<string, string> {
   const raw = request.headers.get('cookie') || '';
   const out: Record<string, string> = {};
   for (const part of raw.split(';')) {
@@ -16,6 +17,11 @@ export function readLtiHandshakeCookies(request: Request): LtiHandshakeCookies {
     if (!k) continue;
     out[k.trim()] = decodeURIComponent((v || '').trim());
   }
+  return out;
+}
+
+export function readLtiHandshakeCookies(request: Request): LtiHandshakeCookies {
+  const out = readCookieMap(request);
   return {
     state: out[LTI_STATE_COOKIE] || '',
     nonce: out[LTI_NONCE_COOKIE] || '',
@@ -48,4 +54,23 @@ export function setLtiHandshakeCookieHeader(
     set(LTI_NONCE_COOKIE, nonce),
     set(LTI_CLIENT_COOKIE, clientId),
   ].join(', ');
+}
+
+function ltiEmbedCookieAttributes(request: Request) {
+  const https = new URL(request.url).protocol === 'https:';
+  // Cross-site LMS iframes drop SameSite=Lax cookies on later /app navigations.
+  // SameSite=None requires Secure, so local HTTP keeps Lax for the mock LMS.
+  return https ? 'HttpOnly; Path=/; SameSite=None; Secure' : 'HttpOnly; Path=/; SameSite=Lax';
+}
+
+export function readLtiEmbedCookie(request: Request) {
+  return readCookieMap(request)[LTI_EMBED_COOKIE_NAME] === '1';
+}
+
+export function ltiEmbedSetCookieHeader(request: Request) {
+  return `${LTI_EMBED_COOKIE_NAME}=1; ${ltiEmbedCookieAttributes(request)}`;
+}
+
+export function ltiEmbedClearCookieHeader(request: Request) {
+  return `${LTI_EMBED_COOKIE_NAME}=; ${ltiEmbedCookieAttributes(request)}; Max-Age=0`;
 }
