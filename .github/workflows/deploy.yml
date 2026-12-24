@@ -7,7 +7,9 @@ on:
 
 concurrency:
   group: deploy-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer merge must wait. Cancelling an in-flight production migrate or image
+  # push can leave schema applied without the matching App Runner release.
+  cancel-in-progress: false
 
 permissions:
   actions: write
@@ -117,6 +119,32 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2
 
+      - name: 🕒 Record image build timestamp
+        id: built-at
+        run: echo "built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: 🐳 Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      # Reuse CI and previous production layers. Image contents stay the same:
+      # same Dockerfile, platform, and build args as bun web-app:docker:build.
+      - name: 📦 Build Docker image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          file: services/web-app/Dockerfile
+          platforms: linux/amd64
+          tags: yawp-web-app:latest
+          load: true
+          push: false
+          build-args: |
+            YAWP_GIT_COMMIT=${{ github.sha }}
+            YAWP_BUILT_AT=${{ steps.built-at.outputs.built_at }}
+          cache-from: |
+            type=gha,scope=prod-web-app
+            type=gha,scope=ci-web-app
+          cache-to: type=gha,scope=prod-web-app,mode=max
+
       - name: 🔑 Prepare production bastion SSH key
         run: |
           mkdir -p "$(dirname "${PROD_SSH_KEY_PATH}")" "$(dirname "${PROD_SSH_KNOWN_HOSTS_PATH}")"
@@ -150,6 +178,11 @@ jobs:
       - name: 🧬 Generate Prisma client
         run: bun prisma:generate
 
+      # Build first so a failed image never leaves production schema ahead of a
+      # shippable artifact. Migrations still run before :latest is pushed, because
+      # App Runner auto-deploys that tag (infra/main.tf). Waiting until the new
+      # tasks are healthy before migrating needs auto_deployments_enabled=false
+      # and an explicit start-deployment, which is a Terraform apply.
       - name: 🧱 Apply production Prisma migrations
         run: bun prisma:migrate-remote production
         env:
@@ -160,9 +193,6 @@ jobs:
           PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
           PROD_SSH_KEY_PATH: ${{ runner.temp }}/yawp-production-bastion
           PROD_SSH_KNOWN_HOSTS_PATH: ${{ runner.temp }}/yawp-production-known-hosts
-
-      - name: 📦 Build Docker image
-        run: bun web-app:docker:build
 
       - name: 🏷️ Tag Docker image
         run: bun web-app:docker:production:tag
