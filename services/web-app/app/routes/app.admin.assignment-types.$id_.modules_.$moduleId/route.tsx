@@ -138,7 +138,7 @@ const teachLinkField = z
 const moduleSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   description: z.string().optional(),
-  isSelfGuided: z.union([z.literal('on'), z.literal(undefined)]),
+  isSelfGuided: z.union([z.literal('on'), z.literal(undefined)]).optional(),
   tutorInstructions: z.string().optional(),
   lessonUrl: teachLinkField,
   tutorialVideoUrl: teachLinkField,

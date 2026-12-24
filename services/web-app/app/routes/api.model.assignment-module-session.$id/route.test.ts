@@ -126,6 +126,31 @@ describe('api.model.assignment-module-session.$id', () => {
     expect(updateCall[0].data.messages).toBeUndefined();
   });
 
+  test('accepts increment form data instead of failing validation', async () => {
+    prisma.assignmentModuleSession.findFirst.mockResolvedValueOnce(baseCms);
+    prisma.assignmentModuleSession.findUnique.mockResolvedValueOnce(
+      updatedCmsShape
+    );
+    prisma.assignmentModuleSession.update.mockResolvedValue({
+      id: 'cms-1',
+      instructionsCompleted: 1,
+    });
+
+    const form = new FormData();
+    form.append('instructionsCompleted.increment', '1');
+
+    const response = (await action({
+      request: new Request(
+        'https://example.com/api/model/assignment-module-session/cms-1',
+        { method: 'POST', body: form }
+      ),
+      params: { id: 'cms-1' },
+    } as any)) as { init?: { status?: number } };
+
+    expect(response.init?.status).toBe(200);
+    expect(prisma.assignmentModuleSession.update).toHaveBeenCalledTimes(1);
+  });
+
   test('normal increment creates user and assistant messages', async () => {
     prisma.assignmentModuleSession.findFirst.mockResolvedValueOnce(baseCms);
     prisma.assignmentModuleSession.findUnique.mockResolvedValueOnce(
