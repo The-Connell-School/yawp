@@ -60,6 +60,18 @@ case "\${1:-}" in
 esac`
   );
   await executable(
+    'ssh-keyscan',
+    `printf 'ssh-keyscan' >> "$COMMAND_LOG"; printf ' %q' "$@" >> "$COMMAND_LOG"; printf '\\n' >> "$COMMAND_LOG"
+printf '%s\\n' 'bastion.example.test ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFixtureKeyForTestsOnly'`
+  );
+  await executable(
+    'ssh-keygen',
+    `printf 'ssh-keygen' >> "$COMMAND_LOG"; printf ' %q' "$@" >> "$COMMAND_LOG"; printf '\\n' >> "$COMMAND_LOG"
+if [[ " $* " == *" -lf "* ]]; then
+  echo '256 SHA256:fixtureBastionHostKeyFingerprintForTestsOnly bastion.example.test (ED25519)'
+fi`
+  );
+  await executable(
     'ssh',
     `printf 'ssh' >> "$COMMAND_LOG"; printf ' %q' "$@" >> "$COMMAND_LOG"; printf '\\n' >> "$COMMAND_LOG"
 printf '%s\\n' '-- production SQL stream' 'CREATE TABLE raw_source (id int);'`
@@ -101,7 +113,9 @@ ${options.sanitizerFails ? "echo 'sanitizer failed' >&2; exit 42" : "printf '%s\
       YAWP_PROD_PG_DB: 'yawpdb',
       YAWP_PROD_PG_PASSWORD: 'top-secret-production-password',
       PREVIEW_DB_DUMP_S3_URI:
-        's3://preview-fixtures.example.test/production.dump',
+        's3://preview-fixtures.example.test/sanitized-preview.dump',
+      YAWP_PROD_BASTION_HOST_FINGERPRINT:
+        'SHA256:fixtureBastionHostKeyFingerprintForTestsOnly',
       YAWP_GITHUB_REPOSITORY: 'The-Connell-School/yawp',
       YAWP_REFRESH_WORK_DIR: path.join(root, 'work'),
       YAWP_REFRESH_CONTAINER_NAME: 'yawp-refresh-test',
@@ -142,6 +156,35 @@ describe('refresh-sanitized-preview-data.sh', () => {
     expect(runbook).toContain('never writes the raw production dump to disk');
   });
 
+  test('defaults to the sanitized dump object and pins the bastion host key', async () => {
+    const script = await readFile(scriptPath, 'utf8');
+    const envExample = await readFile(
+      'scripts/production-sync.env.example',
+      'utf8'
+    );
+
+    expect(script).toContain('s3://yawp-preview-videos/sanitized-preview.dump');
+    expect(script).not.toContain('s3://yawp-preview-videos/production.dump');
+    expect(script).not.toContain('StrictHostKeyChecking=accept-new');
+    expect(script).toContain('YAWP_PROD_BASTION_HOST_FINGERPRINT');
+    expect(envExample).toContain('YAWP_PROD_BASTION_HOST_FINGERPRINT');
+  });
+
+  test('refuses to SSH when the bastion fingerprint is missing', async () => {
+    const harness = await makeHarness();
+    const result = run([], {
+      ...harness.env,
+      YAWP_PROD_BASTION_HOST_FINGERPRINT: undefined,
+    });
+    const { stderr } = output(result);
+
+    expect(result.exitCode).not.toBe(0);
+    expect(stderr).toContain('YAWP_PROD_BASTION_HOST_FINGERPRINT');
+    expect(await readFile(harness.log, 'utf8').catch(() => '')).not.toContain(
+      'ssh'
+    );
+  });
+
   test('documents safe usage without requiring configuration', () => {
     const result = run(['--help'], process.env);
     const { stdout } = output(result);
@@ -180,7 +223,7 @@ describe('refresh-sanitized-preview-data.sh', () => {
       'Stream production dump directly into temporary Postgres'
     );
     expect(stdout).toContain(
-      'Upload scrubbed dump to s3://preview-fixtures.example.test/production.dump'
+      'Upload scrubbed dump to s3://preview-fixtures.example.test/sanitized-preview.dump'
     );
     expect(stdout).not.toContain('top-secret-production-password');
     expect(await readFile(harness.log, 'utf8').catch(() => '')).toBe('');

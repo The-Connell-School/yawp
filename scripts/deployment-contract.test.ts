@@ -2495,6 +2495,95 @@ describe('Internal preview database classification', () => {
   });
 });
 
+describe('production data handling, WAF, and deploy OIDC', () => {
+  test('local production sync refuses unsanitized dumps and does not accept-new bastion keys', () => {
+    const sync = readRepoFile('scripts/sync-production-db-to-local.sh');
+    const restore = readRepoFile('scripts/restore-local-from-s3.sh');
+    const refresh = readRepoFile('scripts/refresh-sanitized-preview-data.sh');
+    const envExample = readRepoFile('scripts/production-sync.env.example');
+
+    expect(sync).not.toContain('tee "${DUMP_FILE}"');
+    expect(sync).not.toContain('production-live-');
+    expect(sync).not.toContain('StrictHostKeyChecking=accept-new');
+    expect(sync).toContain('sanitized-preview.dump');
+    expect(restore).not.toContain('Mar03260636.dump');
+    expect(restore).toContain('sanitized-preview.dump');
+    expect(refresh).not.toContain('StrictHostKeyChecking=accept-new');
+    expect(refresh).toContain('sanitized-preview.dump');
+    expect(envExample).toContain('YAWP_PROD_BASTION_HOST_FINGERPRINT');
+    expect(envExample).toContain('sanitized-preview.dump');
+    expect(envExample).not.toContain(
+      'PREVIEW_DB_DUMP_S3_URI=s3://yawp-preview-videos/production.dump'
+    );
+  });
+
+  test('preview defaults never load production.dump', () => {
+    const previewWorkflow = readRepoFile(
+      '.github/workflows/preview-environments.yml'
+    );
+    const deployScript = readRepoFile('scripts/preview/deploy.sh');
+    const configScript = readRepoFile('scripts/github-preview-config.sh');
+    const refresh = readRepoFile('scripts/refresh-sanitized-preview-data.sh');
+
+    expect(previewWorkflow).not.toContain(
+      "s3://yawp-preview-videos/production.dump"
+    );
+    expect(previewWorkflow).toContain(
+      "s3://yawp-preview-videos/sanitized-preview.dump"
+    );
+    expect(deployScript).toContain('sanitized-preview.dump');
+    expect(deployScript).toContain('ALLOW_UNSANITIZED_PREVIEW_DUMP');
+    expect(deployScript).toContain('production.dump');
+    expect(configScript).toContain('sanitized-preview.dump');
+    expect(configScript).not.toContain(
+      's3://yawp-preview-videos/production.dump'
+    );
+    expect(refresh).not.toContain(
+      's3://yawp-preview-videos/production.dump'
+    );
+  });
+
+  test('production CloudFront is protected by a count-mode managed WAF', () => {
+    const terraform = readRepoFile('infra/main.tf');
+    const waf = existsSync(join(repoRoot, 'infra/waf.tf'))
+      ? readRepoFile('infra/waf.tf')
+      : terraform;
+
+    expect(waf).toContain('aws_wafv2_web_acl');
+    expect(waf).toContain('CLOUDFRONT');
+    expect(waf).toContain('AWSManagedRulesCommonRuleSet');
+    expect(waf).toContain('AWSManagedRulesKnownBadInputsRuleSet');
+    expect(waf).toContain('AWSManagedRulesAmazonIpReputationList');
+    expect(waf).toContain('AWSManagedRulesSQLiRuleSet');
+    expect(waf).toMatch(/override_action\s*\{[\s\S]*count\s*\{\s*\}/);
+    expect(terraform).toContain('web_acl_id');
+  });
+
+  test('production deploy prefers GitHub OIDC and keeps access-key fallback', () => {
+    const deployWorkflow = readRepoFile('.github/workflows/deploy.yml');
+    const oidcTf = existsSync(
+      join(repoRoot, 'infra/production-github-oidc/main.tf')
+    )
+      ? readRepoFile('infra/production-github-oidc/main.tf')
+      : '';
+
+    expect(deployWorkflow).toContain('id-token: write');
+    expect(deployWorkflow).toContain('vars.PRODUCTION_DEPLOY_ROLE_ARN');
+    expect(deployWorkflow).toContain('role-to-assume');
+    expect(deployWorkflow).toContain('secrets.AWS_ACCESS_KEY_ID');
+    expect(deployWorkflow).toContain('secrets.AWS_SECRET_ACCESS_KEY');
+    expect(oidcTf).toContain('aws_iam_role');
+    expect(oidcTf).toContain('sts:AssumeRoleWithWebIdentity');
+    expect(oidcTf).toContain(
+      'repo:The-Connell-School/yawp:environment:production'
+    );
+    expect(oidcTf).toContain(
+      'repo:The-Connell-School@157837314/yawp@989330947:environment:production'
+    );
+    expect(oidcTf).toContain('yawp-production-web-app');
+  });
+});
+
 describe('isolated preview deployment contract', () => {
   test('preview policy uses the gated, shell-quoted detached transport', () => {
     const workflow = readRepoFile('.github/workflows/preview-environments.yml');
