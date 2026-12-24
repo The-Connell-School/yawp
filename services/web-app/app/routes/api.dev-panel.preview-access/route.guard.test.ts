@@ -5,7 +5,32 @@ import {
   getPreviewAccessSeat,
   PREVIEW_ACCESS_COOKIE_NAME,
 } from '~/utils/preview-access.server';
-import { resetPreviewAccessRateLimitForTests } from '~/utils/preview-access-rate-limit.server';
+const previewAccessFailures = new Map<string, number>();
+
+mock.module('~/utils/preview-access-rate-limit.server', () => ({
+  checkPreviewAccessAttempt: async (request: Request) => {
+    const failures =
+      previewAccessFailures.get(request.headers.get('x-forwarded-for') ?? '') ??
+      0;
+    return failures >= 10
+      ? { allowed: false, retryAfter: 60 }
+      : { allowed: true, retryAfter: 0 };
+  },
+  recordFailedPreviewAccessAttempt: async (request: Request) => {
+    const key = request.headers.get('x-forwarded-for') ?? '';
+    previewAccessFailures.set(key, (previewAccessFailures.get(key) ?? 0) + 1);
+  },
+  clearFailedPreviewAccessAttempts: async (request: Request) => {
+    previewAccessFailures.delete(request.headers.get('x-forwarded-for') ?? '');
+  },
+  resetPreviewAccessRateLimitForTests: async () => {
+    previewAccessFailures.clear();
+  },
+}));
+
+const { resetPreviewAccessRateLimitForTests } = await import(
+  '~/utils/preview-access-rate-limit.server'
+);
 
 const PRIMARY_SEAT_CODE = 'brave-otter-4193';
 const SECOND_SEAT_CODE = 'calm-panda-8127';
@@ -118,14 +143,14 @@ function postPreviewAccess(body: { code: string }, clientIp = '203.0.113.44') {
 describe('api.dev-panel.preview-access guard integration', () => {
   let previousEnv: Record<(typeof envKeys)[number], string | undefined>;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     previousEnv = snapshotEnv();
-    resetPreviewAccessRateLimitForTests();
+    await resetPreviewAccessRateLimitForTests();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     restoreEnv(previousEnv);
-    resetPreviewAccessRateLimitForTests();
+    await resetPreviewAccessRateLimitForTests();
   });
 
   test('with gate on and no cookie, a valid seat code unlocks and sets the seat cookie', async () => {

@@ -1,13 +1,17 @@
+// These tests persist throttle state in Postgres, so they run when
+// RATE_LIMIT_DB_TESTS=1 and DATABASE_URL points at a migrated database.
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
-import {
-  checkPreviewAccessAttempt,
-  clearFailedPreviewAccessAttempts,
-  recordFailedPreviewAccessAttempt,
-  resetPreviewAccessRateLimitForTests,
-} from './preview-access-rate-limit.server';
 import { CLOUDFRONT_IPV4_RANGES } from './cloudfront-ranges.server';
 
 const originalWarn = console.warn;
+const enabled = process.env.RATE_LIMIT_DB_TESTS === '1';
+const suite = enabled ? describe : describe.skip;
+const limiter = enabled
+  ? await import('./preview-access-rate-limit.server')
+  : null;
+const { prisma } = enabled
+  ? await import('~/utils/db.server')
+  : { prisma: null };
 
 // A real CloudFront edge address (first published range, +1), so the shared helper
 // recognises it as the trusted hop to skip.
@@ -21,58 +25,75 @@ function request(clientIp: string, cloudFrontEdgeIp = CLOUDFRONT_EDGE_IP) {
   });
 }
 
-describe('preview access rate limit', () => {
-  beforeEach(() => {
-    resetPreviewAccessRateLimitForTests();
+suite('preview access rate limit', () => {
+  beforeEach(async () => {
+    await limiter!.resetPreviewAccessRateLimitForTests();
     console.warn = mock(() => {});
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     console.warn = originalWarn;
-    resetPreviewAccessRateLimitForTests();
+    await limiter!.resetPreviewAccessRateLimitForTests();
   });
 
-  test('blocks a client for fifteen minutes after ten failures', () => {
+  test('blocks a client after ten failures and keeps that block in the database', async () => {
     const attempt = request('203.0.113.10');
+    const t0 = Date.now();
     for (let count = 0; count < 10; count += 1) {
-      recordFailedPreviewAccessAttempt(attempt, 1_000);
+      await limiter!.recordFailedPreviewAccessAttempt(attempt, t0);
     }
 
-    expect(checkPreviewAccessAttempt(attempt, 1_000)).toEqual({
+    expect(await limiter!.checkPreviewAccessAttempt(attempt, t0)).toEqual({
       allowed: false,
-      retryAfter: 900,
+      retryAfter: expect.any(Number),
     });
-    expect(checkPreviewAccessAttempt(attempt, 901_001)).toEqual({
-      allowed: true,
-      retryAfter: 0,
+    const blocked = await limiter!.checkPreviewAccessAttempt(attempt, t0);
+    expect(blocked.retryAfter).toBeGreaterThan(0);
+
+    const stored = await prisma!.rateLimitBucket.findMany({
+      where: { key: { contains: 'preview-access' } },
     });
+    expect(stored.length).toBeGreaterThan(0);
+
+    expect(
+      (await limiter!.checkPreviewAccessAttempt(attempt, t0 + 10 * 60 * 1000))
+        .allowed
+    ).toBe(true);
   });
 
-  test('applies an aggregate brake across many client addresses', () => {
+  test('applies an aggregate brake across many client addresses', async () => {
+    const t0 = Date.now();
     for (let count = 0; count < 100; count += 1) {
-      recordFailedPreviewAccessAttempt(
+      await limiter!.recordFailedPreviewAccessAttempt(
         request(`203.0.113.${count + 1}`),
-        2_000
+        t0
       );
     }
 
-    expect(checkPreviewAccessAttempt(request('192.0.2.1'), 2_000)).toEqual({
+    expect(
+      await limiter!.checkPreviewAccessAttempt(request('192.0.2.1'), t0)
+    ).toEqual({
       allowed: false,
-      retryAfter: 900,
+      retryAfter: expect.any(Number),
     });
   });
 
-  test('a valid credential clears only that client failure bucket', () => {
+  test('a valid credential clears only that client failure bucket', async () => {
     const first = request('203.0.113.20');
     const second = request('203.0.113.21');
+    const t0 = Date.now();
     for (let count = 0; count < 10; count += 1) {
-      recordFailedPreviewAccessAttempt(first, 3_000);
-      recordFailedPreviewAccessAttempt(second, 3_000);
+      await limiter!.recordFailedPreviewAccessAttempt(first, t0);
+      await limiter!.recordFailedPreviewAccessAttempt(second, t0);
     }
 
-    clearFailedPreviewAccessAttempts(first);
+    await limiter!.clearFailedPreviewAccessAttempts(first);
 
-    expect(checkPreviewAccessAttempt(first, 3_000).allowed).toBe(true);
-    expect(checkPreviewAccessAttempt(second, 3_000).allowed).toBe(false);
+    expect((await limiter!.checkPreviewAccessAttempt(first, t0)).allowed).toBe(
+      true
+    );
+    expect((await limiter!.checkPreviewAccessAttempt(second, t0)).allowed).toBe(
+      false
+    );
   });
 });

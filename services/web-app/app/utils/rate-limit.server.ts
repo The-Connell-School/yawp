@@ -880,6 +880,81 @@ export async function clearFailedLoginRateLimitsForTarget(params: {
   });
 }
 
+const PREVIEW_ACCESS_ROUTE = '/auth/preview-access';
+
+function previewAccessBuckets(request: Request, nowMs?: number): WindowSpec[] {
+  const limits = RATE_LIMITS.unauth.previewAccess;
+  const ip = getClientIp(request);
+  const ipKeyBase = `ip:${ipHash(ip)}:preview-access`;
+  const base = { route: PREVIEW_ACCESS_ROUTE, nowMs };
+  return [
+    {
+      ...base,
+      key: `${ipKeyBase}:10m`,
+      limit: limits.perIpPerTenMinutes,
+      windowMs: TEN_MINUTES_MS,
+      scope: 'ip',
+      subjectKey: ipKeyBase,
+    },
+    {
+      ...base,
+      key: 'global:preview-access:10m',
+      limit: limits.globalPerTenMinutes,
+      windowMs: TEN_MINUTES_MS,
+      scope: 'global',
+      subjectKey: 'global:preview-access',
+    },
+  ];
+}
+
+async function previewAccessLimitFailClosed(
+  work: () => Promise<LimitResult>
+): Promise<LimitResult> {
+  try {
+    return await withTimeout(work(), LIMITER_TIMEOUT_MS);
+  } catch (error) {
+    console.warn('preview_access_rate_limit_failed_closed', {
+      error: buildSafeErrorForLog(error),
+    });
+    return { allowed: false, scope: 'ip', retryAfterSeconds: 60 };
+  }
+}
+
+export async function checkPreviewAccessRateLimits(params: {
+  request: Request;
+  nowMs?: number;
+}): Promise<LimitResult> {
+  return previewAccessLimitFailClosed(() =>
+    peekConsumeAll(previewAccessBuckets(params.request, params.nowMs))
+  );
+}
+
+export async function recordFailedPreviewAccessRateLimits(params: {
+  request: Request;
+  nowMs?: number;
+}): Promise<LimitResult> {
+  return previewAccessLimitFailClosed(() =>
+    consumeAll(
+      previewAccessBuckets(params.request, params.nowMs).map((bucket) =>
+        windowBucket(bucket)
+      )
+    )
+  );
+}
+
+export async function clearPreviewAccessClientRateLimits(request: Request) {
+  const ipKeyBase = `ip:${ipHash(getClientIp(request))}:preview-access`;
+  await prisma.rateLimitBucket.deleteMany({
+    where: { key: `${ipKeyBase}:10m` },
+  });
+}
+
+export async function resetPreviewAccessRateLimitBucketsForTests() {
+  await prisma.rateLimitBucket.deleteMany({
+    where: { key: { contains: 'preview-access' } },
+  });
+}
+
 export async function enforceUnauthByIpOnly(params: {
   request: Request;
   route: string;

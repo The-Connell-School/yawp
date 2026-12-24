@@ -95,6 +95,10 @@ export const RATE_LIMITS = {
       /** Failed attempts from one IP across any login identifier (password spraying). */
       perIpFailedSprayPerHour: 300,
     },
+    previewAccess: {
+      perIpPerTenMinutes: 10,
+      globalPerTenMinutes: 100,
+    },
     joinLookup: {
       perIpPerMinute: 60,
       perIpPerHour: 600,

@@ -30,7 +30,7 @@ export async function action({ request }: ActionFunctionArgs) {
   if (!code) {
     return Response.json({ error: 'Enter an access code.' }, { status: 400 });
   }
-  const attempt = checkPreviewAccessAttempt(request);
+  const attempt = await checkPreviewAccessAttempt(request);
   if (!attempt.allowed) {
     return Response.json(
       { error: 'Too many attempts. Try again later.' },
@@ -39,7 +39,7 @@ export async function action({ request }: ActionFunctionArgs) {
   }
   const credential = await findPreviewAccessCredentialByCode(code);
   if (!credential) {
-    recordFailedPreviewAccessAttempt(request);
+    await recordFailedPreviewAccessAttempt(request);
     return Response.json({ error: 'That access code did not work.' }, { status: 401 });
   }
   const seat =
@@ -47,13 +47,13 @@ export async function action({ request }: ActionFunctionArgs) {
       ? credential.seat
       : getPreviewMasterPanelSeat();
   if (!seat) {
-    recordFailedPreviewAccessAttempt(request);
+    await recordFailedPreviewAccessAttempt(request);
     return Response.json(
       { error: 'That access code did not work.' },
       { status: 401 }
     );
   }
-  clearFailedPreviewAccessAttempts(request);
+  await clearFailedPreviewAccessAttempts(request);
   const accessCookie = await grantPreviewAccessCookie(seat);
   const unlockCookie = await grantDevPanelUnlockCookie(seat);
   const headers = new Headers({ 'cache-control': 'no-store' });
