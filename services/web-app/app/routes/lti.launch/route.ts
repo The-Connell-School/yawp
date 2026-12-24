@@ -14,7 +14,10 @@ import { authSessionStorage } from '~/cookie-session-storages/authentication.ser
 import { sessionKey, getSessionExpirationDate } from '~/utils/auth.server';
 import { setMembershipId } from '~/cookies/membership-id.server';
 import { combineHeaders, getDomainUrl } from '~/utils/misc';
-import { ltiHandshakeClearCookieHeader } from '~/utils/lti/handshake.server';
+import {
+  ltiEmbedSetCookieHeader,
+  ltiHandshakeClearCookieHeader,
+} from '~/utils/lti/handshake.server';
 import { verifyLtiLaunchIdToken } from '~/utils/lti/verify-id-token.server';
 
 export async function loader() {
@@ -105,7 +108,10 @@ export async function action({ request }: ActionFunctionArgs) {
       }
     }
     return redirect('/dev/blackboard-lti-mock/learn/courses', {
-      headers: handshakeClearHeader ? { 'set-cookie': handshakeClearHeader } : undefined,
+      headers: combineHeaders(
+        handshakeClearHeader ? { 'set-cookie': handshakeClearHeader } : undefined,
+        { 'set-cookie': ltiEmbedSetCookieHeader(request) }
+      ),
     });
   }
 
@@ -390,12 +396,15 @@ export async function action({ request }: ActionFunctionArgs) {
             }),
           },
           { 'set-cookie': await setMembershipId(membershipId) },
-          handshakeClearHeader ? { 'set-cookie': handshakeClearHeader } : {}
+          handshakeClearHeader ? { 'set-cookie': handshakeClearHeader } : {},
+          { 'set-cookie': ltiEmbedSetCookieHeader(request) }
         ),
       });
     }
   }
 
-  return redirect('/app');
+  return redirect('/app', {
+    headers: { 'set-cookie': ltiEmbedSetCookieHeader(request) },
+  });
 }
 

@@ -21,6 +21,11 @@ import {
   routeTemplateForLog,
 } from './utils/server-error-request-context.server';
 import { getBuildMetadata } from './utils/build-metadata.server';
+import { NonceProvider } from './contexts/nonce';
+import {
+  createCspNonce,
+  getRequestCspNonce,
+} from './utils/security-headers.server';
 
 startImpersonationEndDelivery();
 startApprovalDelivery();
@@ -44,9 +49,14 @@ export default function handleRequest(
         ? 'onAllReady'
         : 'onShellReady';
 
+    const nonce = getRequestCspNonce() || createCspNonce();
+
     const { pipe, abort } = renderToPipeableStream(
-      <ServerRouter context={routerContext} url={request.url} />,
+      <NonceProvider value={nonce}>
+        <ServerRouter context={routerContext} url={request.url} nonce={nonce} />
+      </NonceProvider>,
       {
+        nonce,
         [readyOption]() {
           shellRendered = true;
           const body = new PassThrough();

@@ -65,6 +65,7 @@ const OPEN_PATHS = new Set([
   // the Internal service cannot present a human access-code cookie.
   '/api/internal/v1/tester-feedback',
   '/lti/jwks',
+  '/api/csp-report',
   PREVIEW_ACCESS_PATH,
   `${PREVIEW_ACCESS_PATH}.data`,
 ]);
