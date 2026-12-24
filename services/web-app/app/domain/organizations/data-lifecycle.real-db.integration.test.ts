@@ -3,6 +3,7 @@ import { prisma } from '~/utils/db.server';
 import {
   cancelOrganizationDeletion,
   deleteOrganizationData,
+  executeDueOrganizationDeletions,
   exportOrganizationData,
   scheduleOrganizationDeletion,
 } from './data-lifecycle.server';
@@ -164,11 +165,21 @@ suite('organization data export and deletion', () => {
     await prisma.organizationDeletionSchedule.deleteMany({
       where: { organizationId: { in: createdOrgIds } },
     });
+    await prisma.googleDriveGrant.deleteMany({
+      where: { userId: { in: createdUserIds } },
+    });
     for (const orgId of createdOrgIds) {
       const remaining = await prisma.organization.findUnique({
         where: { id: orgId },
       });
       if (!remaining) continue;
+      const memberships = await prisma.orgMembership.findMany({
+        where: { organizationId: orgId },
+        select: { id: true },
+      });
+      await prisma.lessonPlanCourse.deleteMany({
+        where: { membershipId: { in: memberships.map((row) => row.id) } },
+      });
       await prisma.submission.deleteMany({
         where: { document: { membership: { organizationId: orgId } } },
       });
@@ -192,6 +203,12 @@ suite('organization data export and deletion', () => {
       await prisma.orgMembership.deleteMany({ where: { organizationId: orgId } });
       await prisma.organization.delete({ where: { id: orgId } });
     }
+    await prisma.assignment.deleteMany({
+      where: { assignmentTypeId: { in: createdAssignmentTypeIds } },
+    });
+    await prisma.assignmentType.deleteMany({
+      where: { id: { in: createdAssignmentTypeIds } },
+    });
     await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
     await prisma.$disconnect();
   });
@@ -326,5 +343,179 @@ suite('organization data export and deletion', () => {
     });
     expect(audit).not.toBeNull();
     expect(audit?.organizationName).toBe(orgA.org.name);
+  });
+
+  test('rejects a scheduled deletion date in the past', async () => {
+    const fixture = await createOrgFixture('past-schedule');
+    await expect(
+      scheduleOrganizationDeletion({
+        organizationId: fixture.org.id,
+        actor,
+        confirmation: fixture.org.name,
+        scheduledFor: new Date(Date.now() - 60_000),
+        actorMembershipOrganizationId: null,
+      })
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  test('due scheduled deletion runs and a cancelled schedule does not', async () => {
+    const due = await createOrgFixture('due-schedule');
+    const cancelled = await createOrgFixture('cancelled-schedule');
+
+    await scheduleOrganizationDeletion({
+      organizationId: due.org.id,
+      actor,
+      confirmation: due.org.name,
+      scheduledFor: new Date(Date.now() + 60_000),
+      actorMembershipOrganizationId: null,
+    });
+    await prisma.organizationDeletionSchedule.update({
+      where: { organizationId: due.org.id },
+      data: { scheduledFor: new Date(Date.now() - 60_000) },
+    });
+
+    await scheduleOrganizationDeletion({
+      organizationId: cancelled.org.id,
+      actor,
+      confirmation: cancelled.org.name,
+      scheduledFor: new Date(Date.now() + 60_000),
+      actorMembershipOrganizationId: null,
+    });
+    await cancelOrganizationDeletion({
+      organizationId: cancelled.org.id,
+      actor,
+    });
+    await prisma.organizationDeletionSchedule.update({
+      where: { organizationId: cancelled.org.id },
+      data: { scheduledFor: new Date(Date.now() - 60_000) },
+    });
+
+    const result = await executeDueOrganizationDeletions(new Date());
+    expect(result.executed).toContain(due.org.id);
+    expect(result.executed).not.toContain(cancelled.org.id);
+    expect(
+      await prisma.organization.findUnique({ where: { id: due.org.id } })
+    ).toBeNull();
+    expect(
+      await prisma.organization.findUnique({ where: { id: cancelled.org.id } })
+    ).not.toBeNull();
+
+    const audit = await prisma.organizationDataAudit.findFirst({
+      where: {
+        organizationId: due.org.id,
+        action: 'DELETE',
+        actorEmail: actor.email,
+      },
+    });
+    expect(audit).not.toBeNull();
+    const schedule = await prisma.organizationDeletionSchedule.findUnique({
+      where: { organizationId: due.org.id },
+    });
+    expect(schedule?.status).toBe('COMPLETED');
+  });
+
+  test('deletion removes lesson-planner courses and their groups', async () => {
+    const fixture = await createOrgFixture('planner');
+    const course = await prisma.lessonPlanCourse.create({
+      data: {
+        membershipId: fixture.teacher.id,
+        name: 'Planner course',
+      },
+    });
+    const group = await prisma.lessonPlanUnitGroup.create({
+      data: {
+        courseId: course.id,
+        title: 'Unit group',
+      },
+    });
+
+    await deleteOrganizationData({
+      organizationId: fixture.org.id,
+      actor,
+      confirmation: fixture.org.name,
+      actorMembershipOrganizationId: null,
+    });
+
+    expect(
+      await prisma.lessonPlanCourse.findUnique({ where: { id: course.id } })
+    ).toBeNull();
+    expect(
+      await prisma.lessonPlanUnitGroup.findUnique({ where: { id: group.id } })
+    ).toBeNull();
+  });
+
+  test('deletion removes Google Drive refresh tokens for users removed with the organization', async () => {
+    const fixture = await createOrgFixture('drive');
+    await prisma.googleDriveGrant.create({
+      data: {
+        userId: fixture.teacherUser.id,
+        refreshToken: 'encrypted-refresh-token',
+        scope: 'https://www.googleapis.com/auth/drive.file',
+      },
+    });
+
+    await deleteOrganizationData({
+      organizationId: fixture.org.id,
+      actor,
+      confirmation: fixture.org.name,
+      actorMembershipOrganizationId: null,
+    });
+
+    expect(
+      await prisma.googleDriveGrant.findUnique({
+        where: { userId: fixture.teacherUser.id },
+      })
+    ).toBeNull();
+  });
+
+  test('deleting an organization does not cascade into another organization assignment that uses its assignment type', async () => {
+    const owner = await createOrgFixture('type-owner');
+    const borrower = await createOrgFixture('type-borrower');
+    const sharedType = await prisma.assignmentType.create({
+      data: {
+        title: `${prefix} shared type`,
+        position: 9001,
+        ownerOrgId: owner.org.id,
+      },
+    });
+    createdAssignmentTypeIds.push(sharedType.id);
+    const borrowedAssignment = await prisma.assignment.create({
+      data: {
+        assignmentTypeId: sharedType.id,
+        title: 'Borrowed essay',
+        prompt: 'Keep this assignment.',
+      },
+    });
+    await prisma.classAssignment.create({
+      data: {
+        assignmentId: borrowedAssignment.id,
+        classId: borrower.klass.id,
+      },
+    });
+    await prisma.organizationAssignmentType.create({
+      data: {
+        organizationId: borrower.org.id,
+        assignmentTypeId: sharedType.id,
+      },
+    });
+
+    await deleteOrganizationData({
+      organizationId: owner.org.id,
+      actor,
+      confirmation: owner.org.name,
+      actorMembershipOrganizationId: null,
+    });
+
+    expect(
+      await prisma.assignment.findUnique({
+        where: { id: borrowedAssignment.id },
+      })
+    ).not.toBeNull();
+    expect(
+      await prisma.assignmentType.findUnique({ where: { id: sharedType.id } })
+    ).not.toBeNull();
+    expect(
+      await prisma.organization.findUnique({ where: { id: borrower.org.id } })
+    ).not.toBeNull();
   });
 });

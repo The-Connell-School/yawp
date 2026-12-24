@@ -56,14 +56,17 @@ async function loadOrganizationOrThrow(organizationId: string) {
   return organization;
 }
 
-async function writeAudit(input: {
-  actor: OrganizationPrivacyActor;
-  organizationId: string;
-  organizationName: string;
-  action: 'EXPORT' | 'SCHEDULE_DELETION' | 'CANCEL_DELETION' | 'DELETE';
-  details?: Record<string, unknown>;
-}) {
-  await prisma.organizationDataAudit.create({
+async function writeAudit(
+  db: DbClient,
+  input: {
+    actor: OrganizationPrivacyActor;
+    organizationId: string;
+    organizationName: string;
+    action: 'EXPORT' | 'SCHEDULE_DELETION' | 'CANCEL_DELETION' | 'DELETE';
+    details?: Record<string, unknown>;
+  }
+) {
+  await db.organizationDataAudit.create({
     data: {
       actorUserId: input.actor.id,
       actorEmail: input.actor.email ?? '',
@@ -77,19 +80,35 @@ async function writeAudit(input: {
   });
 }
 
-async function assertDeletionGuards(input: {
-  organizationId: string;
-  actorMembershipOrganizationId: string | null;
-}) {
+async function assertDeletionGuards(
+  db: DbClient,
+  input: {
+    organizationId: string;
+    actorMembershipOrganizationId: string | null;
+  }
+) {
   if (input.actorMembershipOrganizationId === input.organizationId) {
     throw new Response('Cannot delete organization you are assigned to it', {
       status: 400,
     });
   }
-  const totalOrganizations = await prisma.organization.count();
+  const totalOrganizations = await db.organization.count();
   if (totalOrganizations <= 1) {
     throw new Response('Cannot delete the only organization', { status: 400 });
   }
+}
+
+async function requesterMembershipOrganizationId(
+  db: DbClient,
+  actorUserId: string | null,
+  organizationId: string
+) {
+  if (!actorUserId) return null;
+  const membership = await db.orgMembership.findFirst({
+    where: { userId: actorUserId, organizationId, isActive: true },
+    select: { organizationId: true },
+  });
+  return membership?.organizationId ?? null;
 }
 
 export async function exportOrganizationData(input: {
@@ -287,7 +306,7 @@ export async function exportOrganizationData(input: {
     studentLicenses,
   };
 
-  await writeAudit({
+  await writeAudit(prisma, {
     actor: input.actor,
     organizationId: organization.id,
     organizationName: organization.name,
@@ -314,10 +333,15 @@ export async function scheduleOrganizationDeletion(input: {
     organizationName: organization.name,
     confirmation: input.confirmation,
   });
-  await assertDeletionGuards(input);
+  await assertDeletionGuards(prisma, input);
 
   if (Number.isNaN(input.scheduledFor.getTime())) {
     throw new Response('A valid deletion date is required', { status: 400 });
+  }
+  if (input.scheduledFor.getTime() <= Date.now()) {
+    throw new Response('Scheduled deletion must be in the future', {
+      status: 400,
+    });
   }
 
   const schedule = await prisma.organizationDeletionSchedule.upsert({
@@ -341,7 +365,7 @@ export async function scheduleOrganizationDeletion(input: {
     },
   });
 
-  await writeAudit({
+  await writeAudit(prisma, {
     actor: input.actor,
     organizationId: organization.id,
     organizationName: organization.name,
@@ -372,7 +396,7 @@ export async function cancelOrganizationDeletion(input: {
     },
   });
 
-  await writeAudit({
+  await writeAudit(prisma, {
     actor: input.actor,
     organizationId: organization.id,
     organizationName: organization.name,
@@ -467,7 +491,63 @@ async function deleteOrganizationOwnedRows(
     await db.school.deleteMany({ where: { id: { in: schoolIds } } });
   }
 
-  await db.assignmentType.deleteMany({ where: { ownerOrgId: organizationId } });
+  const ownedAssignmentTypes = await db.assignmentType.findMany({
+    where: { ownerOrgId: organizationId },
+    select: { id: true },
+  });
+  for (const assignmentType of ownedAssignmentTypes) {
+    const [foreignAssignment, foreignDocument, foreignOrgGrant] =
+      await Promise.all([
+        db.assignment.findFirst({
+          where: {
+            assignmentTypeId: assignmentType.id,
+            classAssignments: {
+              some: {
+                class: { school: { organizationId: { not: organizationId } } },
+              },
+            },
+          },
+          select: { id: true },
+        }),
+        db.document.findFirst({
+          where: {
+            assignmentTypeId: assignmentType.id,
+            OR: [
+              {
+                membership: { organizationId: { not: organizationId } },
+              },
+              {
+                classAssignment: {
+                  class: { school: { organizationId: { not: organizationId } } },
+                },
+              },
+            ],
+          },
+          select: { id: true },
+        }),
+        db.organizationAssignmentType.findFirst({
+          where: {
+            assignmentTypeId: assignmentType.id,
+            organizationId: { not: organizationId },
+          },
+          select: { organizationId: true },
+        }),
+      ]);
+    if (foreignAssignment || foreignDocument || foreignOrgGrant) {
+      await db.assignmentType.update({
+        where: { id: assignmentType.id },
+        data: { ownerOrgId: null, ownerMembershipId: null },
+      });
+    } else {
+      await db.assignmentType.delete({ where: { id: assignmentType.id } });
+    }
+  }
+
+  if (membershipIds.length > 0) {
+    await db.lessonPlanCourse.deleteMany({
+      where: { membershipId: { in: membershipIds } },
+    });
+  }
   await db.orgMembership.deleteMany({ where: { organizationId } });
   await db.invitation.deleteMany({ where: { organizationId } });
   await db.freeTierApplication.updateMany({
@@ -483,6 +563,7 @@ async function deleteOrganizationOwnedRows(
       select: { isAdmin: true, isSuperAdmin: true },
     });
     if (!user || user.isAdmin || user.isSuperAdmin) continue;
+    await db.googleDriveGrant.deleteMany({ where: { userId } });
     await db.signonIdentity.deleteMany({ where: { userId } });
     await db.session.deleteMany({ where: { userId } });
     await db.password.deleteMany({ where: { userId } });
@@ -490,6 +571,37 @@ async function deleteOrganizationOwnedRows(
   }
 
   await db.organization.delete({ where: { id: organizationId } });
+}
+
+async function performOrganizationDeletion(input: {
+  organizationId: string;
+  actor: OrganizationPrivacyActor;
+  actorMembershipOrganizationId: string | null;
+}) {
+  const organization = await loadOrganizationOrThrow(input.organizationId);
+  await assertDeletionGuards(prisma, input);
+
+  await prisma.$transaction(
+    async (tx) => {
+      await deleteOrganizationOwnedRows(tx, organization.id);
+      await tx.organizationDeletionSchedule.updateMany({
+        where: { organizationId: organization.id },
+        data: {
+          status: 'COMPLETED',
+          completedAt: new Date(),
+        },
+      });
+      await writeAudit(tx, {
+        actor: input.actor,
+        organizationId: organization.id,
+        organizationName: organization.name,
+        action: 'DELETE',
+      });
+    },
+    { timeout: 120_000, maxWait: 15_000 }
+  );
+
+  return { deleted: true, organizationId: organization.id };
 }
 
 export async function deleteOrganizationData(input: {
@@ -503,31 +615,7 @@ export async function deleteOrganizationData(input: {
     organizationName: organization.name,
     confirmation: input.confirmation,
   });
-  await assertDeletionGuards(input);
-
-  await prisma.$transaction(
-    async (tx) => {
-      await deleteOrganizationOwnedRows(tx, organization.id);
-    },
-    { timeout: 120_000, maxWait: 15_000 }
-  );
-
-  await prisma.organizationDeletionSchedule.updateMany({
-    where: { organizationId: organization.id },
-    data: {
-      status: 'COMPLETED',
-      completedAt: new Date(),
-    },
-  });
-
-  await writeAudit({
-    actor: input.actor,
-    organizationId: organization.id,
-    organizationName: organization.name,
-    action: 'DELETE',
-  });
-
-  return { deleted: true, organizationId: organization.id };
+  return performOrganizationDeletion(input);
 }
 
 export async function executeScheduledOrganizationDeletion(input: {
@@ -548,4 +636,58 @@ export async function executeScheduledOrganizationDeletion(input: {
     throw new Response('Scheduled deletion is not due yet', { status: 400 });
   }
   return deleteOrganizationData(input);
+}
+
+export async function executeDueOrganizationDeletions(now = new Date()) {
+  const due = await prisma.organizationDeletionSchedule.findMany({
+    where: {
+      status: 'PENDING',
+      scheduledFor: { lte: now },
+    },
+    orderBy: { scheduledFor: 'asc' },
+  });
+
+  const executed: string[] = [];
+  const skipped: Array<{ organizationId: string; reason: string }> = [];
+
+  for (const schedule of due) {
+    const organization = await prisma.organization.findUnique({
+      where: { id: schedule.organizationId },
+      select: { id: true },
+    });
+    if (!organization) {
+      await prisma.organizationDeletionSchedule.update({
+        where: { organizationId: schedule.organizationId },
+        data: { status: 'COMPLETED', completedAt: now },
+      });
+      skipped.push({
+        organizationId: schedule.organizationId,
+        reason: 'organization already deleted',
+      });
+      continue;
+    }
+
+    try {
+      await performOrganizationDeletion({
+        organizationId: schedule.organizationId,
+        actor: {
+          id: schedule.requestedByUserId ?? 'scheduled-organization-deletion',
+          email: schedule.requestedByEmail,
+        },
+        actorMembershipOrganizationId: await requesterMembershipOrganizationId(
+          prisma,
+          schedule.requestedByUserId,
+          schedule.organizationId
+        ),
+      });
+      executed.push(schedule.organizationId);
+    } catch (error) {
+      skipped.push({
+        organizationId: schedule.organizationId,
+        reason: error instanceof Error ? error.message : 'deletion failed',
+      });
+    }
+  }
+
+  return { executed, skipped, dueCount: due.length };
 }
