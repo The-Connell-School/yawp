@@ -6,7 +6,7 @@ export function signonValidationMessage(issue: ZodIssue): string {
     issue.path.length === 1 &&
     ['password', 'confirmPassword'].includes(String(issue.path[0])) &&
     issue.code === 'too_small' &&
-    issue.type === 'string'
+    issue.origin === 'string'
   )
     return `Use at least ${issue.minimum} characters.`;
   if (

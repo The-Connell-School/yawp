@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { validateUsername } from '../username';
 
 export const UsernameFieldSchema = z
-  .string({ required_error: 'Handle is required' })
+  .string({ error: 'Handle is required' })
   .superRefine((value, ctx) => {
     const result = validateUsername(value);
     if (!result.ok) {

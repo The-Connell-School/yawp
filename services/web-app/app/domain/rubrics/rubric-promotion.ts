@@ -5,12 +5,12 @@ import { validateScoreScale } from '../assignment-types/score-scale-steps';
 import { RUBRIC_SCORING_SCALE_TYPES } from '../assignment-types/assignment-type-rubric.shared';
 
 type Json = null | string | number | boolean | Json[] | { [key: string]: Json };
-const json: z.ZodType<Json> = z.lazy(() => z.union([z.null(), z.string(), z.number().finite(), z.boolean(), z.array(json), z.record(json)]));
+const json: z.ZodType<Json> = z.lazy(() => z.union([z.null(), z.string(), z.number().finite(), z.boolean(), z.array(json), z.record(z.string(), json)]));
 const text = z.string().trim().min(1);
 const number = z.number().finite();
 const scale = z.object({
   type: z.enum(RUBRIC_SCORING_SCALE_TYPES, {
-    errorMap: () => ({ message: `Scoring type must be one of ${RUBRIC_SCORING_SCALE_TYPES.join(', ')}.` }),
+    error: () => ({ message: `Scoring type must be one of ${RUBRIC_SCORING_SCALE_TYPES.join(', ')}.` }),
   }).default('weighted_1_5'),
   minScore: number, maxScore: number, step: number.int().min(1).optional(),
   compositeMin: number.optional(), compositeMax: number.optional(),
@@ -32,7 +32,7 @@ const input = z.object({
     instructionsPreset: z.string().optional(), systemMessageTemplate: z.string().optional(), userMessageTemplate: z.string().optional(),
     scoreInstructions: z.string().optional(), rubricInstructions: z.string().optional(),
   }).strict().optional(),
-  outputSchema: z.record(json).optional(), calibrationNotes: z.string().nullable().optional(),
+  outputSchema: z.record(z.string(), json).optional(), calibrationNotes: z.string().nullable().optional(),
   scoringMode: z.enum(['weighted_categories', 'holistic_tier']).optional(),
 }).strict();
 export type RubricValidationIssue = { path: string; message: string };
