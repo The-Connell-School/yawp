@@ -104,7 +104,7 @@ suite('preview access rate limit', () => {
     );
     prisma!.rateLimitBucket.deleteMany = mock(async () => {
       throw new Error('rate limit bucket unavailable');
-    }) as typeof prisma.rateLimitBucket.deleteMany;
+    }) as typeof originalDeleteMany;
 
     try {
       await limiter!.clearFailedPreviewAccessAttempts(attempt);
