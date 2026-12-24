@@ -1,86 +1,54 @@
-import { createHash } from 'node:crypto';
+import {
+  checkPreviewAccessRateLimits,
+  clearPreviewAccessClientRateLimits,
+  recordFailedPreviewAccessRateLimits,
+  resetPreviewAccessRateLimitBucketsForTests,
+} from './rate-limit.server';
 import { getClientIp } from './ip.server';
+import { createHash } from 'node:crypto';
 
-const WINDOW_MS = 10 * 60 * 1000;
-const BLOCK_MS = 15 * 60 * 1000;
-const PER_CLIENT_LIMIT = 10;
-const GLOBAL_LIMIT = 100;
-
-type AttemptBucket = {
-  failures: number;
-  windowStartedAt: number;
-  blockedUntil: number;
-};
-
-const buckets = new Map<string, AttemptBucket>();
-
-function clientKey(request: Request) {
-  return `client:${createHash('sha256')
+function clientFingerprint(request: Request) {
+  return createHash('sha256')
     .update(getClientIp(request))
     .digest('hex')
-    .slice(0, 24)}`;
+    .slice(0, 24);
 }
 
-function currentBucket(key: string, now: number) {
-  const bucket = buckets.get(key);
-  if (!bucket || now - bucket.windowStartedAt >= WINDOW_MS) {
-    const reset = { failures: 0, windowStartedAt: now, blockedUntil: 0 };
-    buckets.set(key, reset);
-    return reset;
-  }
-  return bucket;
-}
-
-function retryAfterSeconds(bucket: AttemptBucket, now: number) {
-  return Math.max(1, Math.ceil((bucket.blockedUntil - now) / 1000));
-}
-
-export function checkPreviewAccessAttempt(
+export async function checkPreviewAccessAttempt(
   request: Request,
   now = Date.now()
 ) {
-  const client = currentBucket(clientKey(request), now);
-  const global = currentBucket('global', now);
-  const blocked = [client, global].filter(
-    (bucket) => bucket.blockedUntil > now
-  );
-  return blocked.length === 0
+  const decision = await checkPreviewAccessRateLimits({
+    request,
+    nowMs: now,
+  });
+  return decision.allowed
     ? { allowed: true as const, retryAfter: 0 }
     : {
         allowed: false as const,
-        retryAfter: Math.max(
-          ...blocked.map((bucket) => retryAfterSeconds(bucket, now))
-        ),
+        retryAfter: decision.retryAfterSeconds,
       };
 }
 
-export function recordFailedPreviewAccessAttempt(
+export async function recordFailedPreviewAccessAttempt(
   request: Request,
   now = Date.now()
 ) {
-  const entries = [
-    { key: clientKey(request), limit: PER_CLIENT_LIMIT },
-    { key: 'global', limit: GLOBAL_LIMIT },
-  ];
-  for (const { key, limit } of entries) {
-    const bucket = currentBucket(key, now);
-    bucket.failures += 1;
-    if (bucket.failures >= limit) bucket.blockedUntil = now + BLOCK_MS;
-  }
+  await recordFailedPreviewAccessRateLimits({ request, nowMs: now });
 
   // Record only an irreversible client fingerprint. Never log the attempted code.
   console.warn(
     JSON.stringify({
       event: 'preview_access_failed',
-      client: clientKey(request).slice('client:'.length),
+      client: clientFingerprint(request),
     })
   );
 }
 
-export function clearFailedPreviewAccessAttempts(request: Request) {
-  buckets.delete(clientKey(request));
+export async function clearFailedPreviewAccessAttempts(request: Request) {
+  await clearPreviewAccessClientRateLimits(request);
 }
 
-export function resetPreviewAccessRateLimitForTests() {
-  buckets.clear();
+export async function resetPreviewAccessRateLimitForTests() {
+  await resetPreviewAccessRateLimitBucketsForTests();
 }

@@ -173,6 +173,11 @@ describe('demo web rollout', () => {
     expect(await readFile(harness.routerFile, 'utf8')).toContain(
       'Host(`demo.preview.yawp.school`) || Host(`ua-demo.preview.yawp.school`)'
     );
+    const cutoverRoute = await readFile(harness.routerFile, 'utf8');
+    expect(cutoverRoute).toContain('redirectScheme:');
+    expect(cutoverRoute).toContain('scheme: https');
+    expect(cutoverRoute).toContain('!PathPrefix(`/.well-known/acme-challenge/`)');
+    expect(cutoverRoute).toContain('Path(`/api/healthcheck`)');
 
     const commands = await readFile(harness.commandLog, 'utf8');
     const scaleIndex = commands.indexOf(

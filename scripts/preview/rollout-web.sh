@@ -182,12 +182,23 @@ write_candidate_route() {
   if [[ "$PREVIEW_TLS" == "true" ]]; then
     cat > "$temporary" <<YAML
 http:
+  middlewares:
+    ${router_base}-https-redirect:
+      redirectScheme:
+        scheme: https
+        permanent: true
   routers:
     ${router_base}-http:
-      rule: '${PREVIEW_HOST_RULE}'
+      rule: '(${PREVIEW_HOST_RULE}) && !PathPrefix(\`/.well-known/acme-challenge/\`) && !Path(\`/api/healthcheck\`)'
       entryPoints: [web]
+      middlewares: [${router_base}-https-redirect]
       service: ${router_base}
       priority: 10000
+    ${router_base}-http-health:
+      rule: '(${PREVIEW_HOST_RULE}) && Path(\`/api/healthcheck\`)'
+      entryPoints: [web]
+      service: ${router_base}
+      priority: 10001
     ${router_base}-https:
       rule: '${PREVIEW_HOST_RULE}'
       entryPoints: [websecure]

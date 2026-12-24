@@ -25,9 +25,9 @@ mock.module('~/utils/preview-access.server', () => ({
 }));
 mock.module('~/utils/preview-access-rate-limit.server', () => ({
   ...previewAccessRateLimit,
-  checkPreviewAccessAttempt: () => ({ allowed: true }),
-  clearFailedPreviewAccessAttempts: () => {},
-  recordFailedPreviewAccessAttempt: () => {},
+  checkPreviewAccessAttempt: async () => ({ allowed: true }),
+  clearFailedPreviewAccessAttempts: async () => {},
+  recordFailedPreviewAccessAttempt: async () => {},
 }));
 
 const { action } = await import('./route');

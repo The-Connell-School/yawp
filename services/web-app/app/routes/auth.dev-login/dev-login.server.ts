@@ -65,25 +65,32 @@ export function createDevLoginAction({
   return async ({ request }: ActionFunctionArgs) => {
     if (!localDevAuthEnabled()) return forbidden();
 
-    const formData = await request.formData();
-    const email = String(formData.get('email') ?? '')
-      .trim()
-      .toLowerCase();
-    if (isDevPanelSignedOutTester(email)) {
-      return Response.json({ error: 'This account cannot sign in.' }, { status: 403 });
-    }
     const gateEnabled = previewGateEnabled();
     const previewSeat = gateEnabled
       ? await previewSeatForRequest(request)
       : null;
     // The master access flow binds its cookie to one selected organization before this
     // route can run. Sanitized-production previews must honor that same boundary.
-
+    // Check the gate before reading the body: anonymous JSON or empty POSTs are
+    // not form-encoded, and formData() would otherwise throw a 500.
     if (gateEnabled && !previewSeat) {
       return Response.json(
         { error: 'Preview access code required.' },
         { status: 401 }
       );
+    }
+
+    let formData: FormData;
+    try {
+      formData = await request.formData();
+    } catch {
+      return Response.json({ error: 'Invalid form data.' }, { status: 400 });
+    }
+    const email = String(formData.get('email') ?? '')
+      .trim()
+      .toLowerCase();
+    if (isDevPanelSignedOutTester(email)) {
+      return Response.json({ error: 'This account cannot sign in.' }, { status: 403 });
     }
     if (!gateEnabled && !LOCAL_DEV_PERSONA_EMAILS.includes(email)) {
       return Response.json({ error: 'Unknown dev persona.' }, { status: 404 });

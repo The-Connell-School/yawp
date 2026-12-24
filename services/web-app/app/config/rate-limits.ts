@@ -113,6 +113,13 @@ export const RATE_LIMITS = {
       perEmailPerHour: 6,
     },
   },
+
+  // Preview/demo access-code guesses. Failed attempts only; a valid code
+  // clears that client's bucket. Shared across instances via RateLimitBucket.
+  previewAccess: {
+    perIpPerTenMinutes: 10,
+    globalPerTenMinutes: 100,
+  },
 } as const;
 
 export type RateLimitsConfig = typeof RATE_LIMITS;

@@ -47,12 +47,13 @@ type PreviewAccessRouteDependencies = {
   clearDevPanelUnlock?: () => Promise<string>;
   findOrganization?: (id: string) => Promise<PreviewOrganization | null>;
   listOrganizations?: () => Promise<PreviewOrganization[]>;
-  checkAttemptAllowed?: (request: Request) => {
-    allowed: boolean;
-    retryAfter: number;
-  };
-  recordFailedAttempt?: (request: Request) => void;
-  clearFailedAttempts?: (request: Request) => void;
+  checkAttemptAllowed?: (
+    request: Request
+  ) =>
+    | { allowed: boolean; retryAfter: number }
+    | Promise<{ allowed: boolean; retryAfter: number }>;
+  recordFailedAttempt?: (request: Request) => void | Promise<void>;
+  clearFailedAttempts?: (request: Request) => void | Promise<void>;
 };
 
 async function databaseFindOrganization(id: string) {
@@ -263,7 +264,7 @@ export function createPreviewAccessAction(
       throw new Error('Preview organization selection did not redirect.');
     }
 
-    const rateLimit = checkAttemptAllowed(request);
+    const rateLimit = await checkAttemptAllowed(request);
     if (!rateLimit.allowed) {
       return Response.json(
         { error: 'Too many access-code attempts. Try again later.' },
@@ -280,13 +281,13 @@ export function createPreviewAccessAction(
     const code = String(formData.get('code') ?? '');
     const credential = await findCredential(code);
     if (!credential) {
-      recordFailedAttempt(request);
+      await recordFailedAttempt(request);
       return Response.json(
         { error: 'That access code was not recognized.' },
         { status: 400, headers: { 'Cache-Control': 'no-store' } }
       );
     }
-    clearFailedAttempts(request);
+    await clearFailedAttempts(request);
 
     if (credential.kind === 'master') {
       await signOut(

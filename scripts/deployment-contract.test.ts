@@ -2526,6 +2526,26 @@ describe('demo environment deployment contract', () => {
     expect(deployScript).toContain('$ROOT/ops/publish-demo-backup.sh');
     expect(deployScript).not.toContain('crontab');
     expect(backupWorkflow).toContain("cron: '17 3 * * *'");
+    expect(backupWorkflow).toContain('DEMO_SSH_HOST_FINGERPRINT');
+    expect(backupWorkflow).toContain('observed_fingerprint');
+    expect(backupWorkflow).toContain(
+      '"${observed_fingerprint}" != "${DEMO_SSH_HOST_FINGERPRINT}"'
+    );
+    expect(backupWorkflow).toContain(
+      '::warning::DEMO_SSH_HOST_FINGERPRINT is not configured'
+    );
+    expect(backupWorkflow).toContain(
+      'if [[ -z "${DEMO_SSH_HOST_FINGERPRINT}" ]]; then'
+    );
+    expect(backupWorkflow).toContain(
+      'ssh-keyscan -H "$PREVIEW_HOST" >> ~/.ssh/known_hosts'
+    );
+    expect(backupWorkflow).toContain(
+      'Demo host key mismatch. Observed ${observed_fingerprint}.'
+    );
+    expect(backupWorkflow).not.toContain(
+      'test -n "$DEMO_SSH_HOST_FINGERPRINT"'
+    );
     expect(backupWorkflow).toContain('group: demo-environment');
     expect(backupWorkflow).toContain('Checkout reviewed backup control plane');
     expect(backupWorkflow).toContain('Install reviewed backup tooling');

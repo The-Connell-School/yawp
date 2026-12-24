@@ -38,10 +38,14 @@ jobs:
       - name: Check backup configuration
         env:
           DEMO_SSH_PRIVATE_KEY: ${{ secrets.DEMO_SSH_PRIVATE_KEY }}
+          DEMO_SSH_HOST_FINGERPRINT: ${{ secrets.DEMO_SSH_HOST_FINGERPRINT }}
         run: |
           set -euo pipefail
           test -n "$PREVIEW_HOST" || { echo "Missing repository variable DEMO_HOST"; exit 1; }
           test -n "$DEMO_SSH_PRIVATE_KEY" || { echo "Missing demo secret DEMO_SSH_PRIVATE_KEY"; exit 1; }
+          if [[ -z "$DEMO_SSH_HOST_FINGERPRINT" ]]; then
+            echo "::warning::DEMO_SSH_HOST_FINGERPRINT is not configured; backup SSH will use ssh-keyscan until the pin is set."
+          fi
           [[ "$PREVIEW_ROOT" =~ ^/[A-Za-z0-9._/-]+$ ]] || { echo "Invalid DEMO_ROOT"; exit 1; }
           if [[ ! "$BACKUP_RETENTION_COUNT" =~ ^[1-9][0-9]{0,2}$ ]] \
             || (( BACKUP_RETENTION_COUNT < 1 || BACKUP_RETENTION_COUNT > 365 )); then
@@ -56,13 +60,32 @@ jobs:
       - name: Prepare SSH
         env:
           DEMO_SSH_PRIVATE_KEY: ${{ secrets.DEMO_SSH_PRIVATE_KEY }}
+          DEMO_SSH_HOST_FINGERPRINT: ${{ secrets.DEMO_SSH_HOST_FINGERPRINT }}
         run: |
           set -euo pipefail
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
           printf '%s\n' "$DEMO_SSH_PRIVATE_KEY" > ~/.ssh/demo_key
           chmod 600 ~/.ssh/demo_key
-          ssh-keyscan -H "$PREVIEW_HOST" >> ~/.ssh/known_hosts
+
+          if [[ -z "${DEMO_SSH_HOST_FINGERPRINT}" ]]; then
+            echo "::warning::DEMO_SSH_HOST_FINGERPRINT is not configured; falling back to ssh-keyscan until the pin is set."
+            ssh-keyscan -H "$PREVIEW_HOST" >> ~/.ssh/known_hosts
+          else
+            scanned_key="$(ssh-keyscan -t ed25519 "$PREVIEW_HOST" 2>/dev/null \
+              | awk '$2 == "ssh-ed25519" { print; exit }')"
+            test -n "${scanned_key}"
+            observed_fingerprint="$(printf '%s\n' "${scanned_key}" \
+              | ssh-keygen -lf - -E sha256 \
+              | awk '{ print $2 }')"
+            if [[ "${observed_fingerprint}" != "${DEMO_SSH_HOST_FINGERPRINT}" ]]; then
+              echo "::error::Demo host key mismatch. Observed ${observed_fingerprint}."
+              exit 1
+            fi
+            printf '%s\n' "${scanned_key}" > ~/.ssh/known_hosts
+            ssh-keygen -H -f ~/.ssh/known_hosts
+            rm -f ~/.ssh/known_hosts.old
+          fi
 
       - name: Install reviewed backup tooling
         run: |
