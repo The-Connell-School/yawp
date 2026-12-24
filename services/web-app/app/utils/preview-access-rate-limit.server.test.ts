@@ -96,4 +96,20 @@ suite('preview access rate limit', () => {
       false
     );
   });
+
+  test('a valid unlock still succeeds if clearing the client bucket fails', async () => {
+    const attempt = request('203.0.113.30');
+    const originalDeleteMany = prisma!.rateLimitBucket.deleteMany.bind(
+      prisma!.rateLimitBucket
+    );
+    prisma!.rateLimitBucket.deleteMany = mock(async () => {
+      throw new Error('rate limit bucket unavailable');
+    }) as typeof prisma.rateLimitBucket.deleteMany;
+
+    try {
+      await limiter!.clearFailedPreviewAccessAttempts(attempt);
+    } finally {
+      prisma!.rateLimitBucket.deleteMany = originalDeleteMany;
+    }
+  });
 });

@@ -944,9 +944,16 @@ export async function recordFailedPreviewAccessRateLimits(params: {
 
 export async function clearPreviewAccessClientRateLimits(request: Request) {
   const ipKeyBase = `ip:${ipHash(getClientIp(request))}:preview-access`;
-  await prisma.rateLimitBucket.deleteMany({
-    where: { key: `${ipKeyBase}:10m` },
-  });
+  try {
+    await prisma.rateLimitBucket.deleteMany({
+      where: { key: `${ipKeyBase}:10m` },
+    });
+  } catch (error) {
+    // A valid unlock must still succeed if the client bucket cannot be cleared.
+    console.warn('preview_access_rate_limit_clear_failed', {
+      error: buildSafeErrorForLog(error),
+    });
+  }
 }
 
 export async function resetPreviewAccessRateLimitBucketsForTests() {
