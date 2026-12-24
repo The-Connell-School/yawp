@@ -53,10 +53,34 @@ versioning, public access blocks, TLS-only bucket policy, and lifecycle
 expiration. The default current-object retention is 365 days and can be adjusted
 with `cloudtrail_log_retention_days` before plan review.
 
+## Production CloudFront WAF
+
+Production plans create a CloudFront-scoped WAFv2 web ACL and attach it to the
+production distribution. Managed rule groups run in **count** mode so teacher
+and student traffic, LTI launches, and webhooks are not blocked during the first
+rollout. Apply this with the production Terraform root after merge:
+
+```bash
+terraform -chdir=infra plan
+terraform -chdir=infra apply
+```
+
+Do not apply from an agent. After apply, review WAF sampled requests before
+switching any managed group from count to block.
+
+## Production GitHub Actions OIDC
+
+The production deploy workflow keeps long-lived AWS access keys until
+`PRODUCTION_DEPLOY_ROLE_ARN` is set. Create the role with the isolated stack in
+`infra/production-github-oidc`. See that directory's README for apply and GitHub
+variable steps. Do not delete the existing access keys in this change.
+
 ## Tests
 
 ```bash
 terraform -chdir=infra test -filter=internal-integration.tftest.hcl
+terraform -chdir=infra test -filter=waf.tftest.hcl
+terraform -chdir=infra/production-github-oidc test
 ```
 
 The project agent CLI runs the same contract in CI when infra paths change.

@@ -62,5 +62,5 @@ Emergency SQL-only rollback is **not** a full substitute for a restore: `package
 
 ## Related scripts
 
-- `bun run db:sync-local-from-production` — pull live prod → local + `migrate deploy`.
-- `bun run db:restore-local-from-s3` — older S3 snapshot → local + `migrate deploy`.
+- `bun run db:sync-local-from-production` — restore the sanitized preview dump locally + `migrate deploy`.
+- `bun run db:restore-local-from-s3` — sanitized S3 snapshot → local + `migrate deploy`.
