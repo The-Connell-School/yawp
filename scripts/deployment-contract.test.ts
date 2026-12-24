@@ -316,8 +316,8 @@ describe('production deployment contract', () => {
       '../services/web-app/e2e/smoke-specs.ts'
     );
     const assigned: string[] = [];
-    for (let shard = 1; shard <= 6; shard += 1) {
-      assigned.push(...E2E_SMOKE_SHARDS[shard as 1 | 2 | 3 | 4 | 5 | 6]);
+    for (let shard = 1; shard <= 8; shard += 1) {
+      assigned.push(...E2E_SMOKE_SHARDS[shard as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8]);
     }
     expect(assigned.length).toBe(E2E_SMOKE_SPECS.length);
     expect(new Set(assigned).size).toBe(E2E_SMOKE_SPECS.length);
@@ -698,6 +698,116 @@ describe('production deployment contract', () => {
     expect(remoteBackfillIndex).toBeGreaterThan(remoteMigrateIndex);
     expect(remoteReleaseGateIndex).toBeGreaterThan(remoteBackfillIndex);
     expect(remoteBundleSeedIndex).toBeGreaterThan(remoteReleaseGateIndex);
+  });
+
+  test('production deploy does not cancel an in-flight main release', () => {
+    const deployWorkflow = readRepoFile('.github/workflows/deploy.yml');
+    const parsed = Bun.YAML.parse(deployWorkflow) as {
+      concurrency: { group: string; 'cancel-in-progress': boolean };
+    };
+
+    expect(parsed.concurrency.group).toBe('deploy-${{ github.ref }}');
+    expect(parsed.concurrency['cancel-in-progress']).toBe(false);
+    expect(deployWorkflow).toContain('cancel-in-progress: false');
+    expect(deployWorkflow).not.toContain('cancel-in-progress: true');
+  });
+
+  test('production Docker build reuses GitHub Actions layer cache without changing the image tag flow', () => {
+    const deployWorkflow = readRepoFile('.github/workflows/deploy.yml');
+    const buildIndex = deployWorkflow.indexOf('Build Docker image');
+    const tagIndex = deployWorkflow.indexOf('bun web-app:docker:production:tag');
+    const pushIndex = deployWorkflow.indexOf(
+      'bun web-app:docker:production:push'
+    );
+
+    expect(deployWorkflow).toContain('docker/setup-buildx-action@');
+    expect(deployWorkflow).toContain('docker/build-push-action@');
+    expect(deployWorkflow).toContain('cache-from: type=gha,scope=prod-web-app');
+    expect(deployWorkflow).toContain('cache-to: type=gha,scope=prod-web-app,mode=max');
+    expect(deployWorkflow).toContain('type=gha,scope=ci-web-app');
+    expect(deployWorkflow).toContain('yawp-web-app:latest');
+    expect(deployWorkflow).toContain('services/web-app/Dockerfile');
+    expect(deployWorkflow).toContain('YAWP_GIT_COMMIT=');
+    expect(deployWorkflow).toContain('YAWP_BUILT_AT=');
+    expect(buildIndex).toBeGreaterThan(-1);
+    expect(tagIndex).toBeGreaterThan(buildIndex);
+    expect(pushIndex).toBeGreaterThan(tagIndex);
+  });
+
+  test('production deploy builds the image before applying remote Prisma migrations', () => {
+    const deployWorkflow = readRepoFile('.github/workflows/deploy.yml');
+    const buildIndex = deployWorkflow.indexOf('Build Docker image');
+    const migrateIndex = deployWorkflow.indexOf(
+      'bun prisma:migrate-remote production'
+    );
+    const pushIndex = deployWorkflow.indexOf(
+      'bun web-app:docker:production:push'
+    );
+
+    expect(buildIndex).toBeGreaterThan(-1);
+    expect(migrateIndex).toBeGreaterThan(-1);
+    expect(pushIndex).toBeGreaterThan(-1);
+    expect(buildIndex).toBeLessThan(migrateIndex);
+    expect(migrateIndex).toBeLessThan(pushIndex);
+  });
+
+  test('CI rebalances the slow Prisma, sign-on, and smoke jobs without dropping coverage', () => {
+    const ciWorkflow = readRepoFile('.github/workflows/ci.yml');
+    const parsed = Bun.YAML.parse(ciWorkflow) as {
+      jobs: Record<
+        string,
+        {
+          name?: string;
+          needs?: string[] | string;
+          if?: string;
+          strategy?: { matrix?: { shard?: number[] } };
+        }
+      >;
+    };
+
+    expect(parsed.jobs['e2e-smoke'].strategy?.matrix?.shard).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8,
+    ]);
+    expect(ciWorkflow).toContain('name: 🐳 Production image');
+    expect(ciWorkflow).toContain('Build production image (cached layers)');
+    expect(ciWorkflow).toContain('Boot production image (healthcheck + course gate)');
+    expect(parsed.jobs['validate-prisma-migrations'].name).not.toBe(
+      'Prisma migrations'
+    );
+    expect(parsed.jobs['prisma-migrations'].name).toBe('Prisma migrations');
+    expect(parsed.jobs['prisma-migrations'].needs).toEqual(
+      expect.arrayContaining([
+        'paths',
+        'validate-prisma-migrations',
+        'validate-prisma-migrations-factory-l0',
+        'build-production-image',
+      ])
+    );
+
+    expect(ciWorkflow).toContain('Unified sign-on local-handler browser flows');
+    expect(ciWorkflow).toContain(
+      'Sign-on teacher prompts browser flows (mocked flag reads)'
+    );
+    expect(ciWorkflow).toContain(
+      'Unified sign-on isolated-preview resend browser flows'
+    );
+    expect(ciWorkflow).toContain(
+      'Unified sign-on inactive recovery browser flows'
+    );
+    expect(ciWorkflow).toContain(
+      'Unified sign-on mocked-provider browser flows'
+    );
+    expect(parsed.jobs['e2e-signon'].name).toBe('🔐 Sign-on browser flows');
+    expect(parsed.jobs['e2e-signon'].needs).toEqual(
+      expect.arrayContaining([
+        'paths',
+        'e2e-signon-local',
+        'e2e-signon-prompts',
+        'e2e-signon-recovery',
+      ])
+    );
+    expect(ciWorkflow).toContain('assignment-type-release-gate');
+    expect(ciWorkflow).toContain('seed-local-dev');
   });
 
   test('production QA pins and verifies the bastion host key before opening a tunnel', () => {
