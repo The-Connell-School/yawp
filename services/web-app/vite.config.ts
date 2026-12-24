@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { reactRouter } from '@react-router/dev/vite';
-import { defineConfig, type Plugin } from 'vite';
+import { defaultClientConditions, defineConfig, type Plugin } from 'vite';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import { createPreviewIngressReactRouterSsrAliasPlugin } from './vite/preview-ingress-ssr-alias';
 
@@ -92,7 +92,7 @@ export default defineConfig({
     tsconfigPaths(),
   ],
   resolve: {
-    conditions: ['import', 'require'],
+    conditions: ['import', 'require', ...defaultClientConditions],
     dedupe: [
       'prosemirror-model',
       'prosemirror-state',
