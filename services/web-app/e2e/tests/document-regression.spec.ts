@@ -200,6 +200,40 @@ test.describe.serial('Document Regression Suite', () => {
     await helpers.waitForSaved();
   });
 
+  for (const closeMethod of ['escape', 'outside'] as const) {
+    test(`editor remains functional after closing history sheet via ${closeMethod}`, async ({
+      page,
+      signIn,
+      e2eContext,
+      helpers,
+    }) => {
+      await signIn(e2eContext.userEmail, 'johndoe');
+      await helpers.openDocument(e2eContext.editedDocumentId);
+
+      await helpers.openDocumentHistory();
+      const sheet = page.locator('[role="dialog"]').first();
+      await expect(sheet).toBeVisible({ timeout: 5000 });
+
+      if (closeMethod === 'escape') {
+        await page.keyboard.press('Escape');
+      } else {
+        // Click the dimmed page behind the sheet, away from the right-side panel.
+        await page.mouse.click(24, 24);
+      }
+      await expect(sheet).not.toBeVisible({ timeout: 5000 });
+
+      const editor = helpers.getEditor();
+      await editor.click();
+      const text = uniqueText(`post-history-${closeMethod}`);
+      await editor.pressSequentially(text, { delay: 30 });
+      await expect(editor).toContainText(text);
+      await helpers.waitForSaved();
+
+      await page.getByTestId('document-actions-menu').click();
+      await expect(page.getByTestId('document-action-history')).toBeVisible();
+    });
+  }
+
   test('save indicator shows correct states', async ({
     page,
     signIn,
