@@ -77,12 +77,12 @@ test('ci.yml wires Playwright install through bounded helper and cache hardening
     workflow.match(
       /bash \.\.\/\.\.\/scripts\/ci\/install-playwright-chromium\.sh/g
     ) ?? [];
-  expect(installCalls.length).toBe(4);
+  expect(installCalls.length).toBe(6);
 
   const installBlocks = workflow.match(
     /- name: Install Playwright chromium[\s\S]*?(?=\n      - name:)/g
   );
-  expect(installBlocks?.length ?? 0).toBe(4);
+  expect(installBlocks?.length ?? 0).toBe(6);
   for (const block of installBlocks ?? []) {
     expect(block).toContain('timeout-minutes: 28');
     expect(block).toContain('PLAYWRIGHT_INSTALL_ATTEMPT_TIMEOUT: 12m');

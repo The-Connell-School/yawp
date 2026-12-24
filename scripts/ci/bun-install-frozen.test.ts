@@ -104,7 +104,7 @@ const workflowsRequiringBoundedFrozenInstall = [
   {
     file: '.github/workflows/ci.yml',
     installStepName: '📦 Install dependencies',
-    expectedCallCount: 9,
+    expectedCallCount: 12,
   },
   {
     file: '.github/workflows/migration-integration.yml',
