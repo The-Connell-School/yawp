@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # Staging rehearsal against a production database copy (local only).
 #
-# Loads a fresh production snapshot, runs precheck → migrate deploy → staging verify,
+# Loads a sanitized production snapshot, runs precheck → migrate deploy → staging verify,
 # then optional automated tests and app build.
 #
 # Prerequisites:
 #   cp scripts/production-sync.env.example scripts/production-sync.env
 #   # fill bastion + RDS + local DATABASE_URL (dedicated local DB name)
 #
-# Full rehearsal from live production:
+# Full rehearsal from the sanitized preview dump:
 #   set -a && source scripts/production-sync.env && set +a
 #   YAWP_CONFIRM=yes ./scripts/staging-org-membership-rehearsal.sh
 #
-# Rehearsal from an existing plain SQL dump (skip bastion):
-#   YAWP_CONFIRM=yes PRELOADED_DUMP=/path/to/production-live.sql ./scripts/staging-org-membership-rehearsal.sh
+# Rehearsal from an existing sanitized SQL dump:
+#   YAWP_CONFIRM=yes PRELOADED_DUMP=/path/to/sanitized-preview.sql ./scripts/staging-org-membership-rehearsal.sh
 #
 # Skip e2e (faster):
 #   YAWP_SKIP_E2E=1 YAWP_CONFIRM=yes ./scripts/staging-org-membership-rehearsal.sh
@@ -71,6 +71,10 @@ echo "== Staging rehearsal on branch $(git -C "${ROOT}" rev-parse --short HEAD) 
 if [[ -n "${PRELOADED_DUMP:-}" ]]; then
   if [[ ! -f "${PRELOADED_DUMP}" ]]; then
     echo "Dump not found: ${PRELOADED_DUMP}" >&2
+    exit 1
+  fi
+  if [[ "${PRELOADED_DUMP}" == *"production-live"* || "${PRELOADED_DUMP}" == *"production.dump"* ]]; then
+    echo "Refusing unsanitized production dump: ${PRELOADED_DUMP}" >&2
     exit 1
   fi
   recreate_local_db

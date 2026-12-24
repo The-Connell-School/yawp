@@ -43,7 +43,7 @@ if [[ ! "$DEMO_BACKUP_RETENTION" =~ ^[0-9]+$ ]] \
   exit 1
 fi
 source "$SCRIPT_DIR/demo-reset-guard.sh"
-DUMP_URI="${PREVIEW_DB_DUMP_S3_URI:-s3://yawp-preview-videos/production.dump}"
+DUMP_URI="${PREVIEW_DB_DUMP_S3_URI:-s3://yawp-preview-videos/sanitized-preview.dump}"
 DUMP_VERSION="${PREVIEW_DB_DUMP_VERSION:-unversioned}"
 POSTGRES_CONTAINER="${PREVIEW_POSTGRES_CONTAINER:-preview-postgres}"
 POSTGRES_PROJECT="${PREVIEW_POSTGRES_PROJECT:-yawp-preview-db}"
@@ -54,6 +54,12 @@ fi
 if [[ "$DATA_MODE" == "sanitized-production" && "$DUMP_VERSION" == "unversioned" ]]; then
   echo "PREVIEW_DB_DUMP_VERSION is required for sanitized production previews" >&2
   exit 1
+fi
+if [[ "$DATA_MODE" == "production-dump" || "$DATA_MODE" == "sanitized-production" ]]; then
+  if [[ "$DUMP_URI" == *"production.dump"* && "${ALLOW_UNSANITIZED_PREVIEW_DUMP:-false}" != "true" ]]; then
+    echo "Refusing to restore production.dump into preview without ALLOW_UNSANITIZED_PREVIEW_DUMP=true" >&2
+    exit 1
+  fi
 fi
 safe_dump_version="$(printf '%s' "$DUMP_VERSION" | tr '.-' '__' | cut -c1-28)"
 if [[ "$DATA_MODE" == "sanitized-production" ]]; then

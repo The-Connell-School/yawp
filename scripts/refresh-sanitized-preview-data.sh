@@ -3,6 +3,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=/dev/null
+source "${ROOT}/scripts/lib/preview-dump-guard.sh"
+# shellcheck source=/dev/null
+source "${ROOT}/scripts/lib/pin-bastion-ssh.sh"
 DEFAULT_ENV_FILE="${ROOT}/scripts/production-sync.env"
 ENV_FILE="${YAWP_PRODUCTION_SYNC_ENV_FILE:-${DEFAULT_ENV_FILE}}"
 DRY_RUN=false
@@ -80,7 +84,7 @@ require_value() {
   fi
 }
 
-PREVIEW_DB_DUMP_S3_URI="${PREVIEW_DB_DUMP_S3_URI:-s3://yawp-preview-videos/production.dump}"
+PREVIEW_DB_DUMP_S3_URI="${PREVIEW_DB_DUMP_S3_URI:-s3://yawp-preview-videos/sanitized-preview.dump}"
 YAWP_GITHUB_REPOSITORY="${YAWP_GITHUB_REPOSITORY:-${GITHUB_REPOSITORY:-The-Connell-School/yawp}}"
 
 for required_name in \
@@ -91,6 +95,9 @@ for required_name in \
   YAWP_PROD_PG_DB; do
   require_value "$required_name"
 done
+if [[ "$DRY_RUN" != true ]]; then
+  require_value YAWP_PROD_BASTION_HOST_FINGERPRINT
+fi
 
 PROD_PASSWORD="${YAWP_PROD_PG_PASSWORD:-${PGPASSWORD:-}}"
 if [[ -z "$PROD_PASSWORD" ]]; then
@@ -102,6 +109,7 @@ if [[ ! "$PREVIEW_DB_DUMP_S3_URI" =~ ^s3://[^/]+/.+ ]]; then
   echo "PREVIEW_DB_DUMP_S3_URI must be an s3://bucket/key URI" >&2
   exit 1
 fi
+assert_preview_dump_is_sanitized "$PREVIEW_DB_DUMP_S3_URI"
 
 BASTION_USER="${YAWP_PROD_BASTION_USER:-ec2-user}"
 PROD_PORT="${YAWP_PROD_PG_PORT:-5432}"
@@ -127,7 +135,7 @@ if [[ ! -f "$YAWP_PROD_BASTION_KEY" ]]; then
   exit 1
 fi
 
-for command_name in docker ssh aws gh bun gzip shasum sed; do
+for command_name in docker ssh ssh-keyscan ssh-keygen aws gh bun gzip shasum sed; do
   command -v "$command_name" >/dev/null 2>&1 || {
     echo "Required command not found: $command_name" >&2
     exit 1
@@ -255,10 +263,13 @@ printf -v quoted_prod_user '%q' "$YAWP_PROD_PG_USER"
 printf -v quoted_prod_db '%q' "$YAWP_PROD_PG_DB"
 remote_dump_command="export PGPASSWORD=${quoted_prod_password}; exec pg_dump -h ${quoted_prod_host} -p ${quoted_prod_port} -U ${quoted_prod_user} -d ${quoted_prod_db} --format=plain --no-owner --no-acl"
 
+echo "Pinning production bastion host key..."
+pin_bastion_host_key "$YAWP_PROD_BASTION_HOST" "${WORK_DIR}/known_hosts"
+
 echo "Streaming production directly into temporary Postgres..."
 ssh -i "$YAWP_PROD_BASTION_KEY" \
   -o BatchMode=yes \
-  -o StrictHostKeyChecking=accept-new \
+  -o StrictHostKeyChecking=yes \
   -o "UserKnownHostsFile=${WORK_DIR}/known_hosts" \
   "${BASTION_USER}@${YAWP_PROD_BASTION_HOST}" \
   "$remote_dump_command" \
