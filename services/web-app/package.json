@@ -110,7 +110,7 @@
     "lucide-react": "^0.503.0",
     "marked": "^7.0.4",
     "openai": "^4.98.0",
-    "pdfkit": "^0.19.1",
+    "pdfkit": "^0.21.0",
     "pg": "^8.13.1",
     "pg-connection-string": "^2.7.0",
     "posthog-js": "^1.184.1",
